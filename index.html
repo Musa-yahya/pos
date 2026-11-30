@@ -74,7 +74,8 @@
 <title>نظام نقطة البيع</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- الخطوط ما بتوقف أول رسمة للصفحة (كانت بتخليها بيضا لحدي ما قوقل يرد لو النت تقيل) -->
+<link id="spl-fonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" onerror="this.setAttribute('data-failed','1')">
 <style>
 /* IBM Plex fonts load from Google Fonts above when online; falls back to
    system sans-serif automatically (see font-family stacks below) when offline. */
@@ -122,8 +123,90 @@
   }
 
 </style>
+<style>
+  /* ✦ شاشة البداية (2026-11-30؛ اتبسّطت 2026-12-01 «خليهو يكون بسيط وخفيف وما يعلق»).
+     الملف ٣ ميقا: المتصفح كان بيرسم القالب الخام (كل الشاشات فوق بعض، بالأقواس) وهو لسه بيقرا
+     الملف — المحرك بيخفيه بس بعد ١٫٣ ميقا. هنا بيتخفى من أول لحظة، وفوقو شاشة فاتحة بلون النظام:
+     الشعار والاسم وشريط صغير. الشريط بيتحرك بـtransform بس، فما بيقيف لمن المتصفح مشغول بالملف. */
+  x-dc{display:none!important}
+  #spl-root{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    background:#eef2f7;color:#16294a;font-family:'IBM Plex Sans Arabic','IBM Plex Sans','Segoe UI',Tahoma,sans-serif;direction:rtl;
+    -webkit-user-select:none;user-select:none;transition:opacity .25s ease}
+  #spl-root.spl-out{opacity:0;pointer-events:none}
+  #spl-root.spl-gone{display:none}
+  #spl-root img{width:64px;height:64px;border-radius:50%;object-fit:contain;display:none}
+  #spl-root.spl-has img{display:block}
+  #spl-root .spl-name{font-size:17px;font-weight:600;max-width:84vw;text-align:center}
+  #spl-root .spl-bar{width:120px;height:3px;border-radius:3px;background:#dde4ee;overflow:hidden}
+  #spl-root .spl-bar i{display:block;width:40%;height:100%;border-radius:3px;background:#152a4a;will-change:transform;animation:splBar .9s ease-in-out infinite alternate}
+  #spl-root .spl-msg{font-size:12px;color:#7d8aa0;min-height:16px}
+  @keyframes splBar{from{transform:translateX(0)}to{transform:translateX(-150%)}}
+  @media (prefers-reduced-motion:reduce){#spl-root .spl-bar i{animation:none}}
+  @media print{#spl-root{display:none!important}}
+</style>
 </head>
 <body>
+<!-- ✦ شاشة البداية — أول حاجة بتترسم. بتفضل لحدي ما المنطق يقول «جاهز» (splashTick):
+     البيانات اتحملت من الجهاز، وفي نسخة الموقع لحدي ما بيانات المحل تنزل من القاعدة.
+     الاسم والشعار من آخر فتحة (spl cache) أو من الإعدادات — من غير ما نستنى باقي الملف. -->
+<div id="spl-root" role="status" aria-live="polite">
+  <img alt="">
+  <div class="spl-name">نظام نقطة البيع</div>
+  <div class="spl-bar"><i></i></div>
+  <div class="spl-msg"></div>
+</div>
+<script>
+(function () {
+  var el = document.getElementById('spl-root'); if (!el) return;
+  var q = function (c) { return el.querySelector('.' + c); };
+  var state = 'on', msg = '', guard = 0, hideT = 0, closing = 0, t0 = Date.now();
+  // ---- الاسم والشعار: من آخر فتحة، وإلا من الإعدادات المحفوظة ----
+  function brand(b) {
+    if (!b) return;
+    var n = String(b.n || '').trim(), l = String(b.l || ''), img = el.querySelector('img');
+    if (n && n !== 'اسم الشركة') q('spl-name').textContent = n;
+    if (l && img.getAttribute('src') !== l) {
+      img.onload = function () { el.classList.add('spl-has'); };
+      img.onerror = function () { el.classList.remove('spl-has'); };
+      img.src = l;
+    }
+  }
+  var cached = null;
+  try { cached = JSON.parse(localStorage.getItem('pos_splash') || 'null'); } catch (e) {}
+  if (!cached) { try { var st = JSON.parse(localStorage.getItem('pos_settings') || 'null'); if (st) cached = { n: st.companyName, l: st.logoData }; } catch (e) {} }
+  try { brand(cached); } catch (e) {}
+
+  function arm(ms) { clearTimeout(guard); guard = setTimeout(function () { api.done(); }, ms); }
+  var api = window.tmSplash = {
+    brand: function (b) { try { brand(b); } catch (e) {} },
+    // رسالة صغيرة تحت الشريط — ولو الشاشة كانت اختفت (نسخة الموقع بعد الدخول) بترجع تظهر
+    status: function (m, ms) {
+      if (m && m !== msg) { msg = m; q('spl-msg').textContent = m; }
+      closing = 0;
+      if (state !== 'on') { clearTimeout(hideT); state = 'on'; t0 = Date.now(); el.classList.remove('spl-gone', 'spl-out'); }
+      arm(ms || 60000);
+    },
+    // بتختفي طوالي (أقل حاجة ربع ثانية من ظهورها، عشان ما «ترمش»)
+    done: function () {
+      if (state !== 'on' || closing) return;
+      var my = ++closing;
+      setTimeout(function () {
+        if (closing !== my || state !== 'on') return;
+        state = 'out'; clearTimeout(guard);
+        el.classList.add('spl-out');
+        hideT = setTimeout(function () { if (state === 'out') { state = 'gone'; el.classList.add('spl-gone'); } }, 300);
+      }, Math.max(0, 250 - (Date.now() - t0)));
+    },
+    isOn: function () { return state === 'on'; }
+  };
+  // أمان: لو المنطق ما اشتغل خالص (خطأ في الملف) الشاشة ما بتقفل النظام — بتمشي براها
+  arm(15000);
+  var errPoll = setInterval(function () {
+    if (state === 'gone') { clearInterval(errPoll); return; }
+    if (document.querySelector('.sc-logic-error')) { clearInterval(errPoll); api.done(); }
+  }, 500);
+})();
+</script>
 <x-dc>
 
 <helmet>
@@ -11833,10 +11916,64 @@ class Component extends DCLogic {
     Component.SAVE_MAP.forEach(([, fields]) => fields.forEach(f => { this._snap[f] = this.state[f]; }));
   }
 
+  // ✦ شاشة البداية (2026-11-30): الغطاء نفسو في أول الـ<body> (window.tmSplash). هنا بس بنقول
+  // «لسه بيحمّل» ولا «جاهز». جاهز = البيانات اتحملت من الجهاز. نسخة الموقع: كمان لحدي ما بيانات
+  // المحل تنزل من القاعدة بعد الدخول — شاشة «بيتأكد من الحساب… بيحمّل…» الصغيرة ما بتظهر، الغطاء
+  // بيرجع بنفس الشكل. لو حصل خطأ (gui.err) بيمشي، عشان رسالة الخطأ و«حاول تاني» تبان.
+  splashTick() {
+    if (typeof window === 'undefined') return;
+    const S = this.state, sp = window.tmSplash;
+    if (!S.loaded || !this._ready) return;
+    if (sp && Component.ONLINE_BUILD) {
+      const gsy = this.syncState(), gsess = this.cloudSess(), gui = S.cloudUi || {};
+      if (gsess && (!gsy.on || gui.busy === 'join') && !gui.err) {
+        sp.status(gui.busy === 'join' ? 'جاري تحميل بيانات المحل…' : (gui.me ? 'جاري التجهيز…' : 'جاري التحقق من الحساب…'));
+        return;
+      }
+    }
+    if (sp && sp.isOn()) sp.done();
+    // الاسم والشعار للفتحة الجاية: بيظهروا في الغطاء من أول لحظة (قبل ما باقي الملف يتقرا)
+    const st = S.settings || {}, b0 = this._splB, l = this._splashLogo || '';
+    if (b0 && b0.n === (st.companyName || '') && b0.src === l) return;
+    const b = this._splB = { n: st.companyName || '', src: l };
+    const save = (logo) => { try { const raw = JSON.stringify({ n: b.n, l: logo }); if (localStorage.getItem('pos_splash') !== raw) localStorage.setItem('pos_splash', raw); } catch (e) {} };
+    if (!l) save(''); else this.splashTrimLogo(l).then(save);
+  }
+  // الشعار بيتقص على حدوده (الأبيض والشفاف حواليه بيتشال) ويتوسّط في مربع — عشان يقعد دائرة نضيفة
+  // في شاشة البداية. الشعار في باقي النظام ما بيتغيّر. بيشتغل بعد ما النظام فتح، مش وقت التحميل.
+  splashTrimLogo(src) {
+    return new Promise(res => {
+      const im = new Image();
+      im.onerror = () => res(src);
+      im.onload = () => {
+        try {
+          const w = im.naturalWidth, h = im.naturalHeight;
+          if (!w || !h) return res(src);
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+          const d = x.getImageData(0, 0, w, h).data;
+          let x0 = w, y0 = h, x1 = -1, y1 = -1;
+          for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) {
+            const k = (y * w + i) * 4;
+            if (d[k + 3] < 24 || (d[k] > 235 && d[k + 1] > 235 && d[k + 2] > 235)) continue;
+            if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          }
+          if (x1 < 0) return res(src);
+          const side = Math.max(x1 - x0 + 1, y1 - y0 + 1), cx = (x0 + x1 + 1) / 2, cy = (y0 + y1 + 1) / 2, out = Math.min(160, side);
+          const o = document.createElement('canvas'); o.width = out; o.height = out;
+          o.getContext('2d').drawImage(c, cx - side / 2, cy - side / 2, side, side, 0, 0, out, out);
+          res(o.toDataURL('image/png'));
+        } catch (e) { res(src); }
+      };
+      im.src = src;
+    });
+  }
+
   componentDidUpdate() {
     this.syncPrintCss();   // رقم المستند المفتوح في ترويسة/تذييل الورق — حتى لو طبع بـCtrl+P
     this.syncTitle();      // عنوان التبويب = اسم الشركة
     if (!this._ready) return;
+    this.splashTick();
     // نافذة الحساب المجمّع لحساب ما بقى موجود (دين من غير ملف عميل واتسدّد) بتتقفل
     // براها — وإلا بترجع تفتح فجأة لو جا دين جديد بنفس الاسم.
     if (this.state.acctDoc && !this.state.activeInvoice && !this.state.xfDoc && !this.acctFile(this.state.acctDoc.key)) this.setState({ acctDoc: null });
@@ -11874,6 +12011,7 @@ class Component extends DCLogic {
   componentDidMount() {
     const K = Component.KEYS;
     this._dirty = {}; this._snap = {}; this._settingsTimers = {}; this._ready = false;
+    try { if (window.tmSplash && window.tmSplash.isOn()) window.tmSplash.status('جاري تحميل البيانات…', 20000); } catch (e) {}
     try { if (localStorage.getItem('pos_seed_v') !== '7') { localStorage.removeItem('pos_products'); localStorage.setItem('pos_seed_v', '7'); } } catch (e) {}
     fetch((typeof window !== 'undefined' && window.__resources && window.__resources.catalog) || ('data/products_final.json?v=' + Date.now())).then(r => r.json()).then(raw => {
       let products = raw.map((p, i) => {
@@ -12243,6 +12381,7 @@ class Component extends DCLogic {
         this.markClean();
         this._ready = true;
         this.startEngine();
+        this.splashTick();
         // Re-coded products must be written back immediately, otherwise the same
         // repair would run again next time and hand them different numbers.
         if (this._fixedPn) {
@@ -12251,7 +12390,7 @@ class Component extends DCLogic {
           this.toast('تم إصلاح ' + this._fixedPn + ' منتجاً كانوا يتشاركون رقم قطعة واحد', 'ok');
         }
       });
-    }).catch(() => this.setState({ loaded: true }, () => { this.markClean(); this._ready = true; this.startEngine(); }));
+    }).catch(() => this.setState({ loaded: true }, () => { this.markClean(); this._ready = true; this.startEngine(); this.splashTick(); }));
   }
 
   startEngine() {
@@ -34570,6 +34709,7 @@ class Component extends DCLogic {
     out.setSetupOwner = this.setSetupField('owner');
     out.saveSetup = this.saveSetup; out.skipSetup = this.skipSetup;
     out.setupPinHint = (S.settings.users || []).some(u => u.role === 'manager' && String(u.pin) === '1234');
+    this._splashLogo = /^data:image\//.test(out.logoSrc || '') ? out.logoSrc : '';   // شاشة البداية بتحفظو للفتحة الجاية
     out.hasCustomLogo = !!S.settings.logoData;
     out.uploadLogo = this.uploadLogo; out.removeLogo = this.removeLogo;
     out.tgLogo = this.toggleSetting('showLogo', 'إظهار الشعار'); out.tgTax = this.toggleSetting('showTax', 'إظهار الضريبة'); out.tgEmployee = this.toggleSetting('showEmployee', 'إظهار اسم الموظف');
