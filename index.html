@@ -2261,7 +2261,7 @@
                       <button sc-camel-on-click="{{ q.toggle }}" style="border:1px solid #dbe2ec;background:#fff;color:#1d3a63;border-radius:7px;padding:6px 10px;font-size:11.5px;font-family:inherit;cursor:pointer">{{ q.toggleLabel }}</button>
                       <button sc-camel-on-click="{{ q.copy }}" title="نسخ الطلب كنص — للواتساب" style="border:1px solid #dbe2ec;background:#fff;color:#1d3a63;border-radius:7px;padding:6px 9px;font-size:11.5px;font-family:inherit;cursor:pointer">⧉</button>
                       <sc-if value="{{ q.canFulfil }}" hint-placeholder-val="{{ false }}">
-                        <button sc-camel-on-click="{{ q.fulfil }}" title="بيفتح إذن تحويل جاهز بأصناف الطلب للفرع الطالب" style="border:none;background:#1f8a5b;color:#fff;border-radius:8px;padding:8px 13px;font-size:12.5px;font-family:inherit;font-weight:700;cursor:pointer">⇄ جهّز وحوّل</button>
+                        <button sc-camel-on-click="{{ q.fulfil }}" title="{{ q.fulfilTitle }}" style="border:none;background:#1f8a5b;color:#fff;border-radius:8px;padding:8px 13px;font-size:12.5px;font-family:inherit;font-weight:700;cursor:pointer">{{ q.fulfilLabel }}</button>
                       </sc-if>
                       <sc-if value="{{ q.canReject }}" hint-placeholder-val="{{ false }}">
                         <button sc-camel-on-click="{{ q.reject }}" style="border:1px solid #e6b4ad;background:#fff;color:#c0392b;border-radius:7px;padding:6px 10px;font-size:11.5px;font-family:inherit;cursor:pointer">✕ رفض</button>
@@ -13324,8 +13324,24 @@ class Component extends DCLogic {
   }
   xfIncomingCount() { const mine = this.xfMineSet(); return (this.state.transfers || []).filter(t => this.xfIsPending(t) && mine[t.toId]).length; }
   xfCanReceive(t) {
-    return this.xfIsPending(t) && this.can('receiveTransfer') && (!!this.xfMineSet()[t.toId] || this.canSeeAllBranches());
+    return this.xfIsPending(t) && this.can('receiveTransfer') && (!!this.xfMineSet()[t.toId] || this.canProxyBranch());
   }
+  // 🔑 نيابة عن فرع تاني (2026-12-01): المدير (كل الفروع) بيجهّز طلب البضاعة، بيرفضو،
+  // وبيأكّد استلام الإذن بتاع أي فرع — من غير ما يغيّر الفرع. الكاشير والموظف لا.
+  canProxyBranch() { return this.canSeeAllBranches(); }
+  // الفرع اللي الإذن المفتوح طالع منو: فرعك، أو الفرع المطلوب منو لمن المدير بيجهّز طلبو نيابة عنو
+  xfSrcBranch() {
+    const S = this.state;
+    const r = S.xfReqId && !S.xfEditId ? this.reqById(S.xfReqId) : null;
+    return r && r.toId !== S.branchId && this.canProxyBranch() && this.branches().some(b => b.id === r.toId) ? r.toId : S.branchId;
+  }
+  // الفرع صاحب المكان (المخزن تابع لفرعو)
+  xfOwnerBranch(loc) { const w = this.whById(loc); return w ? w.branchId : loc; }
+  // ⚠ فوق المسجّل (2026-12-01): الجرد لسه ما خلص فالنظام شايف صفر والبضاعة موجودة فعلاً —
+  // المدير بيمشّي الطلب والتحويل برضو (بتأكيد). رصيد المرسل بيقيف عند صفر والجرد بيظبطو.
+  canOverStock() { return this.state.role === 'manager'; }
+  // المحجوز لعملاء في فرع معيّن (reservedQty بتاعة الفرع المفتوح بس)
+  resQtyIn(bid, pn) { return (this.state.reservations || []).filter(r => r.pn === pn && r.branchId === bid).reduce((s, r) => s + (Number(r.qty) || 0), 0); }
   xfAgeText(ts) {
     const d = Math.floor((new Date(this.localIso()).getTime() - new Date(this.localIso(ts)).getTime()) / 86400000);
     return d <= 0 ? 'اتصدر النهارده' : d === 1 ? 'في الطريق من أمس' : 'في الطريق من ' + d + ' يوم';
@@ -13335,7 +13351,7 @@ class Component extends DCLogic {
     if (st === 'pending') return '🚚 في الطريق — لسه ما اتأكّد الاستلام';
     if (st === 'cancelled') return '✕ ملغي' + (t.cancelBy ? ' — ' + t.cancelBy : '') + (t.cancelDate ? ' ' + t.cancelDate : '') + (t.cancelReason ? ' (' + t.cancelReason + ')' : '');
     const df = this.xfDiffOf(t);
-    return '✔ اتستلم' + (t.recvBy ? ' — ' + t.recvBy : '') + (t.recvDate ? ' ' + t.recvDate : '')
+    return '✔ اتستلم' + (t.recvBy ? ' — ' + t.recvBy : '') + (t.recvProxy ? ' (نيابة عن ' + (t.toName || 'المستلم') + ')' : '') + (t.recvDate ? ' ' + t.recvDate : '')
       + (df.short ? ' — ناقص ' + df.short + (t.shortMode === 'lost' ? ' (فاقد)' : ' (رجع لـ ' + (t.fromName || 'المرسل') + ')') : '')
       + (df.extra ? ' — زيادة ' + df.extra : '');
   }
@@ -13391,11 +13407,11 @@ class Component extends DCLogic {
   closeTransfer = () => this.setState({ showTransfer: false, xfEditId: '', xfNow: false, xfReqId: '' });
   // التحويل ممكن يطلع من المحل أو من أي مخزن تابع للفرع — وفي التعديل من مكان الإذن الأصلي
   xfFromId() {
-    const f = this.state.xfFrom;
-    if (f && this.branchWarehouses().some(w => w.id === f)) return f;
+    const f = this.state.xfFrom, src = this.xfSrcBranch();
+    if (f && this.branchWarehouses(src).some(w => w.id === f)) return f;
     const ed = this.xfEditRec();
     if (ed && f && f === ed.fromId) return f;
-    return this.state.branchId;
+    return src;
   }
   // المتاح للتحويل — في تعديل إذن «في الطريق» الكمية اللي طالعة فيهو أصلاً محسوبة ليك
   xfHave(pn) {
@@ -13508,11 +13524,16 @@ class Component extends DCLogic {
     const shortTxt = short ? ('ناقص ' + short + (rec.shortMode === 'lost' ? ' (فاقد)' : ' (رجع لـ ' + t.fromName + ')')) : '';
     const sumTxt = 'وصل ' + gotSum + ' من ' + sentSum + (shortTxt ? ' — ' + shortTxt : '') + (extra ? ' — زيادة ' + extra : '');
     if (R.edit) rec.edits = [...(t.edits || []), { ts: stp.ts, by: me, what: 'تعديل الاستلام: ' + sumTxt }];
+    // المدير بيأكّد استلام إذن لفرع تاني نيابة عنهم
+    const rProxy = !R.edit && !this.xfMineSet()[t.toId];
+    if (rProxy && !this.canProxyBranch()) return this.toast('الإذن ده لـ ' + t.toName + ' — هم البيأكّدوا استلامو، أو المدير', 'err');
+    if (rProxy) Object.assign(rec, { recvProxy: true, recvAt: this.currentBranch() });
     const { neg } = this.xfApply(this.state.stock, t, rec);
     if (neg.length && !confirm('الكميات دي اتصرف منها قبل كدا — حتقيف عند صفر:\n' + this.xfNegText(neg, t) + '\n\nتواصل؟')) return;
     this.xfCommit(t.id, rec, { xfRecv: null });
-    this.audit(R.edit ? 'تعديل استلام تحويل' : 'استلام تحويل', this.xfLabel(t) + ' — ' + sumTxt + ' — في ' + t.toName + (rec.recvNote ? ' — ' + rec.recvNote : ''));
-    this.toast((R.edit ? 'اتعدّل الاستلام ✔ ' : 'اتأكّد الاستلام ✔ ') + this.xfLabel(t) + ' — ' + sumTxt, short ? 'err' : '');
+    this.audit(R.edit ? 'تعديل استلام تحويل' : 'استلام تحويل', this.xfLabel(t) + ' — ' + sumTxt + ' — في ' + t.toName
+      + (rProxy ? ' — نيابة عنهم (المدير من ' + this.currentBranch() + ')' : '') + (rec.recvNote ? ' — ' + rec.recvNote : ''));
+    this.toast((R.edit ? 'اتعدّل الاستلام ✔ ' : 'اتأكّد الاستلام ✔ ') + this.xfLabel(t) + (rProxy ? ' نيابة عن ' + t.toName : '') + ' — ' + sumTxt, short ? 'err' : '');
   };
   // ↩ رجّع إذن مستلم «في الطريق» — الكمية بتطلع من المستلم لحدي ما يتأكّد تاني
   undoXfRecv = (id) => () => {
@@ -13536,18 +13557,18 @@ class Component extends DCLogic {
   xfAdd = (pn) => () => {
     const p = this.state.products.find(x => x.pn === pn);
     if (!p) return this.toast('لم يتم العثور على الصنف', 'err');
-    const have = this.xfHave(pn);
-    if (have <= 0) { this.setState({ xfQuery: '' }); return this.toast('لا توجد كمية من «' + p.ar + '» في ' + this.branchName(this.xfFromId()), 'err'); }
+    const have = this.xfHave(pn), over = this.canOverStock();
+    if (have <= 0 && !over) { this.setState({ xfQuery: '' }); return this.toast('لا توجد كمية من «' + p.ar + '» في ' + this.branchName(this.xfFromId()), 'err'); }
     const lines = (this.state.xfLines || []).slice();
     const i = lines.findIndex(l => l.pn === pn);
     if (i >= 0) {
       const nq = (Number(lines[i].qty) || 0) + 1;
-      if (nq > have) { this.setState({ xfQuery: '' }); return this.toast('المتاح من «' + p.ar + '» هو ' + have + ' فقط', 'err'); }
+      if (nq > have && !over) { this.setState({ xfQuery: '' }); return this.toast('المتاح من «' + p.ar + '» هو ' + have + ' فقط', 'err'); }
       lines[i] = { ...lines[i], qty: nq };
-      this.toast('الكمية الآن ' + nq + ' × ' + p.ar);
+      this.toast('الكمية الآن ' + nq + ' × ' + p.ar + (nq > have ? ' — فوق المسجّل في النظام (' + have + ')، بيمشي كمدير' : ''));
     } else {
       lines.unshift({ pn: p.pn, ar: p.ar, qty: 1, price: this.salePrice(p) });
-      this.toast('أُضيف «' + p.ar + '» إلى الإذن');
+      this.toast('أُضيف «' + p.ar + '» إلى الإذن' + (have <= 0 ? ' — مسجّل ' + have + ' في النظام، بيمشي كمدير' : ''));
     }
     this.setState({ xfLines: lines, xfQuery: '' });
   };
@@ -13556,11 +13577,12 @@ class Component extends DCLogic {
     this.setState(s => ({ xfLines: (s.xfLines || []).map(l => l.pn === pn ? { ...l, qty: raw === '' ? '' : Number(raw) } : l) }));
   };
   xfStep = (pn, d) => () => {
-    const have = this.xfHave(pn);
+    const have = this.xfHave(pn), over = this.canOverStock();
     this.setState(s => ({
       xfLines: (s.xfLines || []).map(l => {
         if (l.pn !== pn) return l;
-        return { ...l, qty: Math.min(have, Math.max(1, (Number(l.qty) || 0) + d)) };
+        const q = Math.max(1, (Number(l.qty) || 0) + d);
+        return { ...l, qty: over ? q : Math.min(have, q) };
       })
     }));
   };
@@ -13584,20 +13606,33 @@ class Component extends DCLogic {
     if (!to) return this.toast('اختر الفرع المستقبِل', 'err');
     if (to === from) return this.toast('ما ينفع تحوّل لنفس المكان', 'err');
     const short = lines.filter(l => l.qty > this.xfHave(l.pn));
-    if (short.length) {
+    if (short.length && !this.canOverStock()) {
       return this.toast('كمية غير متاحة: ' + short.map(l => l.ar + ' (المتاح ' + this.xfHave(l.pn) + ')').join('، '), 'err');
     }
-    // القطع المحجوزة لعملاء في هذا الفرع — تحذير لا منع
-    const held = from !== S.branchId ? [] : lines.filter(l => this.reservedQty(l.pn) > 0 && (this.xfHave(l.pn) - this.reservedQty(l.pn)) < l.qty);
+    // المدير: الجرد لسه ما خلص والبضاعة موجودة فعلاً — بيمشّيها بتأكيد
+    if (short.length && !confirm('الكميات دي أكتر من المسجّل في ' + this.branchName(from) + ' في النظام:\n'
+      + short.map(l => '• ' + l.ar + ': بتحوّل ' + l.qty + ' — المسجّل ' + Math.max(0, this.xfHave(l.pn))).join('\n')
+      + '\n\nلو البضاعة موجودة فعلاً (الجرد لسه ما خلص) امشيها كمدير:\n• رصيد ' + this.branchName(from) + ' بيقيف عند صفر (ما بينزل تحت الصفر) — الجرد بيظبطو بعدين\n• '
+      + this.branchName(to) + ' بتستلم الكمية كاملة لمن يتأكّد الاستلام\n\nتمشيها؟')) return;
+    const overRows = short.map(l => ({ pn: l.pn, ar: l.ar, qty: l.qty, had: Math.max(0, this.xfHave(l.pn)) }));
+    // القطع المحجوزة لعملاء في الفرع الطالع منو (فرعك، أو الفرع اللي المدير شغال نيابة عنو) — تحذير لا منع
+    const fromBr = this.branches().some(b => b.id === from) ? from : '';
+    const resQ = pn => fromBr ? this.resQtyIn(fromBr, pn) : 0;
+    const held = lines.filter(l => resQ(l.pn) > 0 && (this.xfHave(l.pn) - resQ(l.pn)) < l.qty);
     if (held.length && !confirm('تنبيه: التحويل حيأكل من قطع محجوزة لعملاء في ' + this.branchName(from) + ':\n'
-      + held.map(l => '• ' + l.ar + ': التحويل ' + l.qty + ' — المتاح غير المحجوز ' + Math.max(0, this.xfHave(l.pn) - this.reservedQty(l.pn)) + ' (محجوز ' + this.reservedQty(l.pn) + ')').join('\n')
+      + held.map(l => '• ' + l.ar + ': التحويل ' + l.qty + ' — المتاح غير المحجوز ' + Math.max(0, this.xfHave(l.pn) - resQ(l.pn)) + ' (محجوز ' + resQ(l.pn) + ')').join('\n')
       + '\n\nتواصل مع التحويل؟')) return;
 
     const now = new Date(), stp = this.xfStamp(now), me = this.currentUser();
     const rows = lines.map(l => ({ pn: l.pn, ar: l.ar, qty: l.qty, price: Number(l.price) || 0 }));
+    // المدير بيصدر الإذن نيابة عن فرع تاني: الإذن بتاع الفرع داك — رقمو بحرفو (K-…) والكمية من مخزونو
+    const ownerBr = this.xfOwnerBranch(from);
+    const proxy = !ed && ownerBr !== S.branchId;
+    if (proxy && !this.canProxyBranch()) return this.toast('الإذن ده طالع من ' + this.branchName(from) + ' — بس المدير البيصدرو نيابة عنهم', 'err');
     const base = ed ? { ...ed } : {
       id: 'x' + now.getTime().toString(36) + Math.random().toString(36).slice(2, 5),
-      no: this.nextXfNo(), ts: stp.ts, date: stp.date, time: stp.time, user: me
+      no: this.nextXfNo(ownerBr), ts: stp.ts, date: stp.date, time: stp.time, user: me,
+      ...(proxy ? { proxyBy: me, proxyAt: this.currentBranch() } : {})
     };
     const rec = {
       ...base,
@@ -13612,6 +13647,8 @@ class Component extends DCLogic {
       toId: to, toName: this.branchName(to),
       note: (S.xfNote || '').trim()
     };
+    if (overRows.length) { rec.overStock = overRows; rec.overBy = me; }
+    else delete rec.overStock;
     if (ed) {
       rec.editedBy = me; rec.editedTs = stp.ts;
       rec.edits = [...(ed.edits || []), { ts: stp.ts, by: me, what: this.xfEditWhat(ed, rec) }];
@@ -13632,23 +13669,27 @@ class Component extends DCLogic {
         products: this.applyBranchStock(s.products, stock, s.branchId),
         transfers: this.xfTrim(list),
         ...(reqHit ? { stockReqs: (s.stockReqs || []).map(q => q.id === s.xfReqId
-          ? { ...q, status: 'sent', xfId: rec.id, xfNo: rec.no, sentBy: me, sentTs: stp.ts, sentQty: rec.totalQty } : q) } : {}),
+          ? { ...q, status: 'sent', xfId: rec.id, xfNo: rec.no, sentBy: me, sentTs: stp.ts, sentQty: rec.totalQty, sentProxy: proxy } : q) } : {}),
         xfReqId: '',
         showTransfer: false, xfLines: [], xfNote: '', xfQuery: '', xfEditId: '', xfNow: false,
         xfDoc: rec, xfShareOpen: false, activeInvoice: null
       };
     }, () => this.saveNow('stock', 'products', 'transfers', 'stockReqs'));
     const reqDone = !ed && S.xfReqId ? this.reqById(S.xfReqId) : null;
-    if (reqDone) this.audit('تنفيذ طلب بضاعة', this.reqLabel(reqDone) + ' من ' + reqDone.fromName + ' — اتجهّز ' + rec.totalQty + ' من ' + this.reqQtySum(reqDone) + ' قطعة بـ' + this.xfLabel(rec));
+    const proxyTxt = (proxy ? ' — نيابة عن ' + this.branchName(ownerBr) + ' (المدير من ' + this.currentBranch() + ')' : '')
+      + (overRows.length ? ' — ⚠ فوق المسجّل في النظام بإذن المدير: ' + overRows.map(o => o.ar + ' ' + o.qty + ' (المسجّل ' + o.had + ')').join('، ') : '');
+    if (reqDone) this.audit('تنفيذ طلب بضاعة', this.reqLabel(reqDone) + ' من ' + reqDone.fromName + ' — اتجهّز ' + rec.totalQty + ' من ' + this.reqQtySum(reqDone) + ' قطعة بـ' + this.xfLabel(rec) + proxyTxt);
     if (ed) {
-      this.audit('تعديل إذن تحويل', this.xfLabel(rec) + ' — ' + rec.edits[rec.edits.length - 1].what);
+      this.audit('تعديل إذن تحويل', this.xfLabel(rec) + ' — ' + rec.edits[rec.edits.length - 1].what + proxyTxt);
       this.toast('اتعدّل ' + this.xfLabel(rec) + ' ✔ — ' + rec.totalQty + ' قطعة في الطريق لـ ' + rec.toName);
     } else {
       this.audit('تحويل مخزون', this.xfLabel(rec) + ' — ' + rec.totalItems + ' صنف / ' + rec.totalQty + ' قطعة من '
-        + rec.fromName + ' إلى ' + rec.toName + (recvNow ? ' — استلام فوري' : ' — في الطريق') + (rec.note ? ' — ' + rec.note : ''));
+        + rec.fromName + ' إلى ' + rec.toName + (recvNow ? ' — استلام فوري' : ' — في الطريق') + proxyTxt + (rec.note ? ' — ' + rec.note : ''));
+      const toMine = !!this.xfMineSet()[to];
       this.toast(recvNow
         ? ('تم التحويل والاستلام ✔ ' + this.xfLabel(rec) + ' — ' + rec.totalQty + ' قطعة في ' + rec.toName)
-        : ('اتصدر ' + this.xfLabel(rec) + ' 🚚 — ' + rec.totalQty + ' قطعة في الطريق لـ ' + rec.toName + '. بتدخل مخزونهم لمن يأكّدوا الاستلام'));
+        : ('اتصدر ' + this.xfLabel(rec) + ' 🚚 — ' + rec.totalQty + ' قطعة في الطريق لـ ' + rec.toName
+          + (toMine ? '. أكّد استلامها من «🚚 تحويلات في الطريق» لمن توصل' : '. بتدخل مخزونهم لمن يأكّدوا الاستلام')));
     }
   };
 
@@ -13689,10 +13730,11 @@ class Component extends DCLogic {
   reqStatusText(r) {
     const st = this.reqStatus(r), xn = r.xfNo ? ' — إذن #' + r.xfNo : '';
     const part = r.sentQty != null && Number(r.sentQty) < this.reqQtySum(r) ? ' (اتجهّز ' + r.sentQty + ' من ' + this.reqQtySum(r) + ')' : '';
+    const px = r.sentProxy ? ' • جهّزو ' + (r.sentBy || 'المدير') + ' نيابة عن ' + r.toName : '';
     if (st === 'open') return r.status === 'sent' ? '⏳ مفتوح تاني — إذن التحويل اتلغى' : '⏳ مستني ' + r.toName + ' يجهّزو';
-    if (st === 'sent') return '🚚 اتجهّز وفي الطريق' + xn + part;
-    if (st === 'received') return '✔ وصل' + xn + part;
-    if (st === 'rejected') return '✕ ' + r.toName + ' رفضو' + (r.rejectReason ? ' — ' + r.rejectReason : '');
+    if (st === 'sent') return '🚚 اتجهّز وفي الطريق' + xn + part + px;
+    if (st === 'received') return '✔ وصل' + xn + part + px;
+    if (st === 'rejected') return (r.rejectProxy ? '✕ اترفض — ' + (r.rejectBy || 'المدير') + ' نيابة عن ' + r.toName : '✕ ' + r.toName + ' رفضو') + (r.rejectReason ? ' — ' + r.rejectReason : '');
     return '✕ اتلغى' + (r.cancelBy ? ' — ' + r.cancelBy : '');
   }
   reqIncoming() { const me = this.state.branchId; return (this.state.stockReqs || []).filter(r => r.toId === me && this.reqStatus(r) === 'open'); }
@@ -13760,7 +13802,7 @@ class Component extends DCLogic {
     const short = lines.filter(l => l.qty > this.branchTotalQty(F.toId, l.pn));
     if (short.length && !confirm('الكميات دي أكتر من الموجود في ' + toName + ':\n'
       + short.map(l => '• ' + l.ar + ': طالب ' + l.qty + ' — عندهم ' + this.branchTotalQty(F.toId, l.pn)).join('\n')
-      + '\n\nترسل الطلب برضو؟ (هم بيجهّزوا الموجود)')) return;
+      + '\n\nترسل الطلب برضو؟ (هم بيجهّزوا الموجود' + (this.canOverStock() ? ' — ولو الجرد لسه ما خلص والبضاعة موجودة، المدير بيجهّزو بالكمية الكاملة' : '') + ')')) return;
     const now = new Date(), stp = this.xfStamp(now);
     const rec = {
       id: 'q' + now.getTime().toString(36) + Math.random().toString(36).slice(2, 5), no: this.nextReqNo(),
@@ -13785,12 +13827,14 @@ class Component extends DCLogic {
   rejectReq = (id) => () => {
     const r = this.reqById(id);
     if (!r || this.reqStatus(r) !== 'open') return this.toast('الطلب ده ما مفتوح', 'err');
-    if (r.toId !== this.state.branchId) return this.toast('الطلب ده لفرع ' + r.toName + ' — هم بس البيرفضوه', 'err');
-    const why = prompt('رفض ' + this.reqLabel(r) + ' من ' + r.fromName + '\nالسبب (بيظهر ليهم):', '');
+    const proxy = r.toId !== this.state.branchId;
+    if (proxy && !this.canProxyBranch()) return this.toast('الطلب ده لـ ' + r.toName + ' — هم بس البيرفضوه، أو المدير', 'err');
+    const why = prompt('رفض ' + this.reqLabel(r) + ' من ' + r.fromName + (proxy ? '\n🔑 نيابة عن ' + r.toName + ' (صلاحية المدير)' : '') + '\nالسبب (بيظهر ليهم):', '');
     if (why === null) return;
-    this.reqPatch(id, { status: 'rejected', rejectBy: this.currentUser(), rejectTs: Date.now(), rejectReason: String(why).trim() });
-    this.audit('رفض طلب بضاعة', this.reqLabel(r) + ' من ' + r.fromName + (String(why).trim() ? ' — ' + String(why).trim() : ''));
-    this.toast('اترفض ' + this.reqLabel(r) + ' — ' + r.fromName + ' بيشوفوا السبب عندهم');
+    this.reqPatch(id, { status: 'rejected', rejectBy: this.currentUser(), rejectTs: Date.now(), rejectReason: String(why).trim(),
+      ...(proxy ? { rejectProxy: true, rejectAt: this.currentBranch() } : {}) });
+    this.audit('رفض طلب بضاعة', this.reqLabel(r) + ' من ' + r.fromName + (proxy ? ' — نيابة عن ' + r.toName + ' (المدير من ' + this.currentBranch() + ')' : '') + (String(why).trim() ? ' — ' + String(why).trim() : ''));
+    this.toast('اترفض ' + this.reqLabel(r) + (proxy ? ' نيابة عن ' + r.toName : '') + ' — ' + r.fromName + ' بيشوفوا السبب عندهم');
   };
   // ⇄ تنفيذ: بيفتح إذن التحويل جاهز بأصناف الطلب (بالموجود في المحل) وموجّه للفرع الطالب
   fulfilReq = (id) => () => {
@@ -13798,25 +13842,34 @@ class Component extends DCLogic {
     const r = this.reqById(id);
     if (!r || this.reqStatus(r) !== 'open') return this.toast('الطلب ده ما مفتوح', 'err');
     const me = this.state.branchId;
-    if (r.toId !== me) return this.toast('الطلب ده لفرع ' + r.toName + ' — افتح فرع ' + r.toName + ' الأول وبعدين جهّزو', 'err');
-    const got = [], miss = [];
+    // الطلب لفرع تاني: المدير بيجهّزو نيابة عنهم من مخزونهم — غيرو لازم يفتح الفرع داك
+    const proxy = r.toId !== me;
+    if (proxy && !this.canProxyBranch()) return this.toast('الطلب ده لـ ' + r.toName + ' — هم البيجهّزوه، أو المدير من أي فرع', 'err');
+    if (proxy && !this.branches().some(b => b.id === r.toId)) return this.toast('الفرع «' + r.toName + '» ما موجود في الفروع — ما بنقدر نجهّز منو', 'err');
+    const src = r.toId, shopTxt = proxy ? 'محل ' + r.toName : 'المحل';
+    // المدير: الصنف بيدخل الإذن بالكمية المطلوبة كاملة حتى لو المسجّل في النظام صفر (الجرد لسه ما خلص)
+    const over = this.canOverStock();
+    const got = [], miss = [], overTxt = [];
     (r.lines || []).forEach(l => {
       const p = this.state.products.find(x => x.pn === l.pn);
-      const want = Number(l.qty) || 0, have = this.qtyIn(me, l.pn);
-      const q = Math.min(want, have);
+      const want = Number(l.qty) || 0, have = Math.max(0, this.qtyIn(src, l.pn));
+      const q = over ? want : Math.min(want, have);
       if (p && q > 0) got.push({ pn: l.pn, ar: p.ar, qty: q, price: this.salePrice(p) });
       if (!p) miss.push(l.ar + ' (ما في الكتالوج)');
-      else if (q < want) {
-        const inWh = this.branchTotalQty(me, l.pn) - have;
-        miss.push(l.ar + ': طالبين ' + want + '، في المحل ' + have + (inWh > 0 ? ' و' + inWh + ' في المخزن' : ''));
+      else if (have < want) {
+        const inWh = this.branchTotalQty(src, l.pn) - have;
+        (over ? overTxt : miss).push(l.ar + ': طالبين ' + want + '، ' + (over ? 'المسجّل في' : 'في') + ' ' + shopTxt + ' ' + have + (inWh > 0 ? ' و' + inWh + ' في المخزن' : ''));
       }
     });
-    if (!got.length) return this.toast('ولا صنف من ' + this.reqLabel(r) + ' موجود في المحل هسه — ' + miss.join('، ')
+    if (!got.length) return this.toast('ولا صنف من ' + this.reqLabel(r) + ' موجود في ' + shopTxt + ' هسه — ' + miss.join('، ')
       + '. لو في المخزن حوّلو للمحل الأول، أو ارفض الطلب', 'err');
     this.setState({ showTransfer: true, xfEditId: '', xfNow: false, xfFrom: '', xfTo: r.fromId, xfQuery: '',
       xfNote: 'تنفيذ ' + this.reqLabel(r) + (r.note ? ' — ' + r.note : ''), xfLines: got, xfReqId: id,
       xfDoc: null, xfShareOpen: false, xfRecv: null });
-    if (miss.length) this.toast('ناقص: ' + miss.join('، ') + ' — الإذن فيهو الموجود بس', 'err');
+    if (miss.length || overTxt.length) this.toast([
+      miss.length ? 'ناقص: ' + miss.join('، ') + ' — الإذن فيهو الموجود بس' : '',
+      overTxt.length ? '⚠ فوق المسجّل في النظام (دخلت بالكمية المطلوبة كمدير — راجعها قبل الإصدار): ' + overTxt.join('، ') : ''
+    ].filter(Boolean).join(' • '), 'err');
   };
   toggleReqRow = (id) => () => this.setState(s => ({ reqOpenId: s.reqOpenId === id ? '' : id }));
   reqText(r) {
@@ -30955,7 +31008,8 @@ class Component extends DCLogic {
         othChips: oth.map(o => ({ t: o.name + ' ' + this.fmt(o.total), tip: o.wh ? ('في محل ' + o.name + ' ' + o.shop + ' + في مخازنو ' + o.wh) : ('كلها في محل ' + o.name) })),
         othNone: stkMulti && oth.length === 0,
         othAll: 'كل الفروع: ' + this.fmt(p.qty + whSum + othSum),
-        othCanReq: oth.length > 0,
+        // المدير بيطلب حتى لو الفروع التانية مسجّلة صفر (الجرد لسه ما خلص)
+        othCanReq: oth.length > 0 || (stkMulti && this.canOverStock()),
         othReq: this.reqAdd(p.pn, false),
         othReqLabel: stDraft[p.pn] ? ('📥 في الطلب ' + stDraft[p.pn] + ' ＋') : '📥 اطلب',
         othReqStyle: 'margin-top:4px;border-radius:7px;padding:4px 10px;font-size:11px;font-family:inherit;font-weight:700;cursor:pointer;white-space:nowrap;'
@@ -34824,8 +34878,9 @@ class Component extends DCLogic {
     const xfEd = this.xfEditRec();
     out.xfEditing = !!xfEd;
     const xfReq = !xfEd && S.xfReqId ? this.reqById(S.xfReqId) : null;
+    const xfSrc = this.xfSrcBranch(), xfProxy = xfSrc !== S.branchId;
     out.xfModalTitle = xfEd ? ('✎ تعديل ' + this.xfLabel(xfEd) + ' — لسه في الطريق')
-      : xfReq ? ('📥 تجهيز ' + this.reqLabel(xfReq) + ' لـ ' + xfReq.fromName) : '⇄ إذن تحويل مخزون (فروع ومخازن)';
+      : xfReq ? ('📥 تجهيز ' + this.reqLabel(xfReq) + (xfProxy ? ' نيابة عن ' + xfReq.toName : '') + ' لـ ' + xfReq.fromName) : '⇄ إذن تحويل مخزون (فروع ومخازن)';
     out.xfNow = !!S.xfNow;
     out.toggleXfNow = this.toggleXfNow;
     out.xfNowBox = S.xfNow ? '☑' : '☐';
@@ -34850,8 +34905,9 @@ class Component extends DCLogic {
     out.xfNoResults = !!xq && out.xfResults.length === 0;
     out.xfFromName = this.branchName(xfFrom);
     out.xfFrom = xfFrom;
-    out.onXfFrom = e => this.setState({ xfFrom: e.target.value === S.branchId ? '' : e.target.value });
-    out.xfFromOpts = [{ v: S.branchId, t: this.currentBranch() + ' (المحل)' }, ...this.branchWarehouses().map(w => ({ v: w.id, t: '🏬 ' + w.name }))];
+    out.onXfFrom = e => this.setState({ xfFrom: e.target.value === xfSrc ? '' : e.target.value });
+    // نيابة عن فرع تاني: محلّهم ومخازنهم — غير كدا محلّك ومخازنك
+    out.xfFromOpts = [{ v: xfSrc, t: this.branchName(xfSrc) + ' (المحل)' }, ...this.branchWarehouses(xfSrc).map(w => ({ v: w.id, t: '🏬 ' + w.name }))];
     // تعديل إذن طالع من مكان تاني (فرع/مخزن ما تابع ليك): مكانو الأصلي لازم يظهر
     if (xfEd && !out.xfFromOpts.some(o => o.v === xfEd.fromId)) out.xfFromOpts.push({ v: xfEd.fromId, t: xfEd.fromName || this.branchName(xfEd.fromId) });
     out.xfFromPick = out.xfFromOpts.length > 1;
@@ -34869,17 +34925,21 @@ class Component extends DCLogic {
     out.xfClearLines = this.xfClearLines;
     out.xfEmpty = xfLines.length === 0;
     out.xfHasLines = xfLines.length > 0;
+    const xfOverOk = this.canOverStock();
+    let xfOverN = 0;
     out.xfCartRows = xfLines.map((l, i) => {
       const have = this.xfHave(l.pn);
       const q = Number(l.qty) || 0;
       const over = q > have;
+      if (over) xfOverN++;
       return {
         idx: String(i + 1), ar: l.ar, pn: l.pn || '—',
         have: String(have), qty: l.qty === '' ? '' : String(l.qty),
         value: this.money(q * (Number(l.price) || 0)),
         qtyStyle: 'width:58px;text-align:center;border-radius:7px;padding:6px 4px;font-family:\'IBM Plex Sans\',sans-serif;font-weight:700;outline:none;border:1px solid '
-          + (over ? '#e6b4ad;background:#fff6f5;color:#c0392b' : '#cfd8e6;color:#152a4a'),
-        warn: over ? ('المتاح ' + have + ' فقط') : '',
+          + (over ? (xfOverOk ? '#e8c98a;background:#fffaf0;color:#9a6b12' : '#e6b4ad;background:#fff6f5;color:#c0392b') : '#cfd8e6;color:#152a4a'),
+        // المدير: فوق المسجّل مسموح (الجرد لسه ما خلص) — تنبيه بس
+        warn: over ? (xfOverOk ? ('المسجّل ' + Math.max(0, have) + ' — بيمشي كمدير') : ('المتاح ' + have + ' فقط')) : '',
         hasWarn: over,
         onQty: this.xfSetQty(l.pn), inc: this.xfStep(l.pn, 1), dec: this.xfStep(l.pn, -1), drop: this.xfDrop(l.pn)
       };
@@ -34890,9 +34950,10 @@ class Component extends DCLogic {
     out.xfSumValue = this.money(xfLines.reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.price) || 0), 0));
     out.xfTitleCount = xfLines.length ? (xfLines.length + ' صنف — ' + xfSumQty + ' قطعة') : 'لم تُضف أصناف بعد';
     const xfToNm = S.xfTo ? this.branchName(S.xfTo) : 'المكان المستلم';
-    out.xfFootNote = S.xfNow
+    out.xfFootNote = (xfProxy ? '🔑 بتجهّز نيابة عن ' + this.branchName(xfSrc) + ' (صلاحية المدير) — الإذن برقم فرعهم. ' : '')
+      + (xfOverN && xfOverOk ? '⚠ ' + xfOverN + ' صنف فوق المسجّل في النظام — بيمشي كمدير، ورصيد ' + this.branchName(xfFrom) + ' بيقيف عند صفر لحدي ما الجرد يظبطو. ' : '') + (S.xfNow
       ? ('استلام فوري: الكمية بتنقص من ' + this.branchName(xfFrom) + ' وبتزيد في ' + xfToNm + ' هسه، والإذن بيتقفل «اتستلم».')
-      : ('الكمية بتنقص من ' + this.branchName(xfFrom) + ' هسه، وما بتدخل ' + xfToNm + ' إلا لمن يأكّدوا الاستلام بالكميات اللي وصلت فعلاً.');
+      : ('الكمية بتنقص من ' + this.branchName(xfFrom) + ' هسه، وما بتدخل ' + xfToNm + ' إلا لمن يأكّدوا الاستلام بالكميات اللي وصلت فعلاً.'));
     out.xfSaveLabel = xfEd ? '💾 حفظ تعديل الإذن' : (S.xfNow ? '⇄ إصدار الإذن واستلامه' : '🚚 إصدار الإذن (في الطريق)');
 
     // =====================================================================
@@ -34916,41 +34977,58 @@ class Component extends DCLogic {
       const inc = all.filter(r => r.toId === me && this.reqStatus(r) === 'open');
       const mineOut = all.filter(r => r.fromId === me).slice(0, 15);
       const canXf = this.can('transfer');
+      // 🔑 المدير: الطلبات المفتوحة بين فروع تانية (لا طالعة منك ولا جاياك) — بيجهّزها أو يرفضها نيابة عنهم
+      const canProxy = this.canProxyBranch();
+      const reqOthers = canProxy ? all.filter(r => r.fromId !== me && r.toId !== me && this.reqStatus(r) === 'open') : [];
       const ageOf = ts => { const d = Math.floor((new Date(this.localIso()).getTime() - new Date(this.localIso(ts)).getTime()) / 86400000); return d <= 0 ? 'النهارده' : d === 1 ? 'أمس' : 'من ' + d + ' يوم'; };
       const rowOf = (r, dir) => {
         const st = this.reqStatus(r), open = S.reqOpenId === r.id;
-        const isIn = dir === 'in';
+        const isIn = dir === 'in', isOther = dir === 'other';
+        // طلب لفرع تاني ولسه مفتوح: المدير بيقدر يجهّزو من هنا من مخزونهم
+        const proxy = !isIn && st === 'open' && canProxy;
+        const shopQ = pn => this.qtyIn(r.toId, pn), allQ = pn => this.branchTotalQty(r.toId, pn);
         return {
           no: '#' + r.no,
-          dirLabel: isIn ? '📥 جاك من ' + r.fromName : '📤 طلبتو من ' + r.toName,
+          dirLabel: isIn ? '📥 جاك من ' + r.fromName : isOther ? '↔ ' + r.fromName + ' طالب من ' + r.toName : '📤 طلبتو من ' + r.toName,
           dirStyle: 'padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap;'
-            + (isIn ? 'background:#e3f4f6;color:#0f6470' : 'background:#eef1f6;color:#3a4a63'),
+            + (isIn ? 'background:#e3f4f6;color:#0f6470' : isOther ? 'background:#f3eefc;color:#4c3a86' : 'background:#eef1f6;color:#3a4a63'),
           summary: this.reqSummary(r),
           sub: (r.lines || []).length + ' صنف • ' + this.reqQtySum(r) + ' قطعة • ' + ageOf(r.ts) + (r.user ? ' • ' + r.user : ''),
-          status: isIn && st === 'open' ? (r.status === 'sent' ? '⏳ مفتوح تاني — إذن التحويل اتلغى، جهّزو من جديد' : '⏳ مستنيك تجهّزو') : this.reqStatusText(r),
+          status: isIn && st === 'open' ? (r.status === 'sent' ? '⏳ مفتوح تاني — إذن التحويل اتلغى، جهّزو من جديد' : '⏳ مستنيك تجهّزو')
+            : proxy && canXf ? (this.reqStatusText(r) + ' — 🔑 كمدير تقدر تجهّزو نيابة عنهم من هنا') : this.reqStatusText(r),
           statusStyle: 'font-size:11.5px;font-weight:700;color:' + (st === 'open' ? '#b9822a' : st === 'sent' ? '#1d4f91' : st === 'received' ? '#1f8a5b' : '#8592a6'),
           note: r.note || '', hasNote: !!r.note,
           open, toggle: this.toggleReqRow(r.id), toggleLabel: open ? 'إخفاء' : 'الأصناف',
-          canFulfil: isIn && st === 'open' && canXf, fulfil: this.fulfilReq(r.id),
-          canReject: isIn && st === 'open', reject: this.rejectReq(r.id),
-          canCancel: !isIn && st === 'open', cancel: this.cancelReq(r.id),
+          canFulfil: (isIn || proxy) && st === 'open' && canXf, fulfil: this.fulfilReq(r.id),
+          fulfilLabel: proxy ? '⇄ جهّز نيابة عن ' + r.toName : '⇄ جهّز وحوّل',
+          fulfilTitle: proxy ? 'صلاحية المدير: بيفتح إذن تحويل من ' + r.toName + ' لـ ' + r.fromName + ' بأصناف الطلب — من غير ما تغيّر الفرع'
+            : 'بيفتح إذن تحويل جاهز بأصناف الطلب للفرع الطالب',
+          // طلبك إنت بيتقفل بـ«إلغاء الطلب»؛ الرفض نيابة عن الفرع التاني لطلب جاي من فرع تالت
+          canReject: (isIn || (proxy && isOther)) && st === 'open', reject: this.rejectReq(r.id),
+          canCancel: !isIn && !isOther && st === 'open', cancel: this.cancelReq(r.id),
           copy: this.copyReq(r.id),
-          rowStyle: 'background:#fff;border:1px solid ' + (isIn ? '#bfe0e5' : '#e6ebf3') + ';border-radius:10px;padding:10px 12px',
+          rowStyle: 'background:#fff;border:1px solid ' + (isIn ? '#bfe0e5' : isOther ? '#ddd3f2' : '#e6ebf3') + ';border-radius:10px;padding:10px 12px',
           lines: (r.lines || []).map((l, i) => {
             const mineQ = this.branchTotalQty(me, l.pn);
+            // نيابة: الإذن بيطلع من محلّهم، فبنوري المحل والمخزن براهم
+            const thereTxt = proxy ? ('عند ' + r.toName + ' في المحل ' + shopQ(l.pn) + (allQ(l.pn) > shopQ(l.pn) ? ' (+' + (allQ(l.pn) - shopQ(l.pn)) + ' مخزن)' : ''))
+              : ('عندهم هسه ' + allQ(l.pn));
             return { idx: String(i + 1), ar: l.ar, pn: l.pn || '—', qty: String(l.qty),
-              have: isIn ? ('عندك ' + this.qtyIn(me, l.pn) + (mineQ > this.qtyIn(me, l.pn) ? ' (+' + (mineQ - this.qtyIn(me, l.pn)) + ' مخزن)' : ''))
-                         : ('عندهم هسه ' + this.branchTotalQty(r.toId, l.pn)),
-              haveStyle: 'font-size:11.5px;font-family:\'IBM Plex Sans\',sans-serif;' + ((isIn ? this.qtyIn(me, l.pn) : this.branchTotalQty(r.toId, l.pn)) >= (Number(l.qty) || 0) ? 'color:#1f8a5b' : 'color:#c0392b;font-weight:700') };
+              have: isIn ? ('عندك ' + this.qtyIn(me, l.pn) + (mineQ > this.qtyIn(me, l.pn) ? ' (+' + (mineQ - this.qtyIn(me, l.pn)) + ' مخزن)' : '')) : thereTxt,
+              haveStyle: 'font-size:11.5px;font-family:\'IBM Plex Sans\',sans-serif;' + ((isIn ? this.qtyIn(me, l.pn) : proxy ? shopQ(l.pn) : allQ(l.pn)) >= (Number(l.qty) || 0) ? 'color:#1f8a5b' : 'color:#c0392b;font-weight:700') };
           })
         };
       };
-      out.reqRows = inc.map(r => rowOf(r, 'in')).concat(mineOut.map(r => rowOf(r, 'out')));
+      out.reqRows = inc.map(r => rowOf(r, 'in')).concat(reqOthers.map(r => rowOf(r, 'other'))).concat(mineOut.map(r => rowOf(r, 'out')));
       out.reqHasRows = out.reqRows.length > 0;
       out.reqInCount = inc.length;
-      out.reqInOn = inc.length > 0;
-      out.reqInText = 'جاتك ' + inc.length + (inc.length === 1 ? ' طلب' : ' طلبات') + ' من فروع تانية'
-        + (canXf ? ' — اضغط «⇄ جهّز وحوّل» يفتح ليك إذن التحويل جاهز' : ' — تجهيزها محتاج صلاحية تحويل المخزون');
+      const proxyN = canProxy && canXf ? reqOthers.length + mineOut.filter(r => this.reqStatus(r) === 'open').length : 0;
+      out.reqInOn = inc.length > 0 || proxyN > 0;
+      out.reqInText = [
+        inc.length ? ('جاتك ' + inc.length + (inc.length === 1 ? ' طلب' : ' طلبات') + ' من فروع تانية'
+          + (canXf ? ' — اضغط «⇄ جهّز وحوّل» يفتح ليك إذن التحويل جاهز' : ' — تجهيزها محتاج صلاحية تحويل المخزون')) : '',
+        proxyN ? ('🔑 ' + (proxyN === 1 ? 'طلب واحد مستني فرع تاني يجهّزو' : proxyN + ' طلبات مستنية فروع تانية تجهّزها') + ' — كمدير تقدر «⇄ تجهّز نيابة عنهم» من هنا من غير ما تغيّر الفرع') : ''
+      ].filter(Boolean).join(' • ');
       out.reqNoRows = !out.reqHasRows && !out.reqDraftOn;
       // ---- النافذة ----
       out.showReqForm = !!(RF && RF.open);
@@ -35019,6 +35097,7 @@ class Component extends DCLogic {
       const st = this.xfStatus(t), b = xfStBadge(t), df = this.xfDiffOf(t);
       const sent = this.xfQtySum(t), gotN = this.xfGotSum(t);
       const both = xfMine[t.fromId] && xfMine[t.toId];
+      const elsewhere = !xfMine[t.fromId] && !xfMine[t.toId];   // بين فروع تانية — بيظهر للمدير بس
       return {
         id: t.id,
         no: t.no ? ('#' + t.no) : '—',
@@ -35031,8 +35110,8 @@ class Component extends DCLogic {
         age: st === 'pending' ? this.xfAgeText(t.ts) : (st === 'received' && t.recvBy ? ('استلم: ' + t.recvBy + (t.recvDate ? ' ' + t.recvDate : '')) : ''),
         stLabel: b.label, stStyle: b.style,
         dirStyle: 'padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap;'
-          + (both ? 'background:#e8f0fb;color:#1d4f91' : xfMine[t.fromId] ? 'background:#fbecea;color:#c0392b' : 'background:#eaf7f0;color:#1f8a5b'),
-        dirLabel: both ? '⇄ داخلي' : xfMine[t.fromId] ? '▼ صادر' : '▲ وارد',
+          + (both ? 'background:#e8f0fb;color:#1d4f91' : elsewhere ? 'background:#f3eefc;color:#4c3a86' : xfMine[t.fromId] ? 'background:#fbecea;color:#c0392b' : 'background:#eaf7f0;color:#1f8a5b'),
+        dirLabel: both ? '⇄ داخلي' : elsewhere ? '↔ فروع تانية' : xfMine[t.fromId] ? '▼ صادر' : '▲ وارد',
         canRecv: this.xfCanReceive(t),
         canEdit: st === 'pending' && xfCanEdit,
         canCancel: st === 'pending' && xfCanEdit,
@@ -35064,16 +35143,21 @@ class Component extends DCLogic {
     out.transfersEmptyText = myTransfers.length ? 'ما في أذونات بالفلتر ده.' : 'لا توجد تحويلات بين الفروع بعد.';
     out.transferRows = xfShownList.slice(0, 60).map(xfRowOf);
     // ---- 🚚 في الطريق: جاي ليك (أكّد استلامو) + طالع منك (لسه ما اتأكّد) ----
-    const xfPend = myTransfers.filter(t => this.xfIsPending(t));
+    // 🔑 المدير بيشوف كل الأذونات اللي في الطريق — حتى البين فروع تانية — وبيأكّد استلامها نيابة عنهم
+    const xfProxyOk = this.canProxyBranch();
+    const xfPend = (xfProxyOk ? (S.transfers || []) : myTransfers).filter(t => this.xfIsPending(t));
     const xfIn = xfPend.filter(t => xfMine[t.toId]);
-    const xfOut = xfPend.filter(t => !xfMine[t.toId]);
+    const xfOut = xfPend.filter(t => xfMine[t.fromId] && !xfMine[t.toId]);
+    const xfOth = xfPend.filter(t => !xfMine[t.fromId] && !xfMine[t.toId]);
     out.xfPendOn = xfPend.length > 0 && (out.canTransfer || canRecvAny);
     out.xfPendTitle = '🚚 تحويلات في الطريق'
-      + (xfIn.length ? ' — ' + xfIn.length + ' جاية ليك' : '') + (xfOut.length ? ' — ' + xfOut.length + ' طالعة منك' : '');
-    out.xfPendSub = xfIn.length
+      + (xfIn.length ? ' — ' + xfIn.length + ' جاية ليك' : '') + (xfOut.length ? ' — ' + xfOut.length + ' طالعة منك' : '')
+      + (xfOth.length ? ' — ' + xfOth.length + ' بين فروع تانية' : '');
+    out.xfPendSub = (xfIn.length
       ? 'عدّ البضاعة لمن تصل واضغط «✔ تأكيد الاستلام» — لو جات ناقصة عدّل الكمية هناك. الكمية ما بتدخل مخزونك قبل التأكيد.'
-      : 'البضاعة طلعت من عندك ومستنية الطرف التاني يأكّد الاستلام.';
-    out.xfPendRows = [...xfIn, ...xfOut].map(xfRowOf);
+      : 'البضاعة طلعت ومستنية الطرف التاني يأكّد الاستلام.')
+      + (xfProxyOk && (xfOut.length || xfOth.length) && this.can('receiveTransfer') ? ' 🔑 كمدير تقدر تأكّد استلام أي إذن نيابة عن الفرع المستلم.' : '');
+    out.xfPendRows = [...xfIn, ...xfOut, ...xfOth].map(xfRowOf);
 
     // =====================================================================
     //  مستند التحويل (فاتورة التحويل) — عرض وطباعة ومشاركة
@@ -35121,9 +35205,10 @@ class Component extends DCLogic {
       out.xfDocValue = this.money(xval);
       out.xfDocHasValue = xval > 0;
       out.xfDocDirIn = xd.toId === S.branchId;
-      out.xfDocDirLabel = xd.toId === S.branchId ? '▲ وارد إلى فرعك' : '▼ صادر من فرعك';
+      const xdElse = !xfMine[xd.fromId] && !xfMine[xd.toId];
+      out.xfDocDirLabel = xd.toId === S.branchId ? '▲ وارد إلى فرعك' : xdElse ? '↔ بين ' + (xd.fromName || '') + ' و' + (xd.toName || '') : '▼ صادر من فرعك';
       out.xfDocDirStyle = 'padding:4px 12px;border-radius:20px;font-size:11.5px;font-weight:700;'
-        + (xd.toId === S.branchId ? 'background:#eaf7f0;color:#1f8a5b' : 'background:#fbecea;color:#c0392b');
+        + (xd.toId === S.branchId ? 'background:#eaf7f0;color:#1f8a5b' : xdElse ? 'background:#f3eefc;color:#4c3a86' : 'background:#fbecea;color:#c0392b');
       // ---- الحالة + أزرار الإذن ----
       const xdDf = this.xfDiffOf(xd), xdGot = this.xfGotSum(xd);
       out.xfDocStatus = this.xfStatusText(xd);
