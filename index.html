@@ -847,6 +847,7 @@
             </div>
           </div>
         </div>
+        <div id="pos-acc-dash"></div>
       </sc-if>
 
       <!-- POS -->
@@ -4470,6 +4471,10 @@
 
       <!-- ================= PROFIT — الأرباح والتكلفة الحقيقية ================= -->
       <sc-if value="{{ isProfit }}" hint-placeholder-val="{{ false }}">
+        <div id="pos-acc-root" data-view="report" data-arg="pl" data-only="1"></div>
+      </sc-if>
+      <!-- شاشة الأرباح القديمة — اتبدّلت بقائمة الدخل (2026-12-02)، فاضلة هنا للرجوع لو احتجناها -->
+      <sc-if value="{{ isProfitOld }}" hint-placeholder-val="{{ false }}">
         <!-- الشريط العلوي: الفترة والنطاق -->
         <div style="background:#fff;border:1px solid #e6ebf3;border-radius:14px;padding:14px 16px;margin-bottom:14px;display:flex;gap:9px;align-items:center;flex-wrap:wrap">
           <span style="font-weight:700;font-size:14px;color:#152a4a">％ الأرباح</span>
@@ -4627,6 +4632,11 @@
             </div>
           </div>
         </div>
+      </sc-if>
+
+      <!-- ================= 💼 الحسابات والمالية (جزيرة ACC — .claude/patches/acct-*.js) ================= -->
+      <sc-if value="{{ isAcct }}" hint-placeholder-val="{{ false }}">
+        <div id="pos-acc-root"></div>
       </sc-if>
 
       <!-- ================= PURCHASES — المشتريات والمصاريف ================= -->
@@ -12009,6 +12019,7 @@ class Component extends DCLogic {
   }
 
   componentDidMount() {
+    try { window.TMAPP = this; if (window.ACC) window.ACC.attach(this); } catch (e) {}
     const K = Component.KEYS;
     this._dirty = {}; this._snap = {}; this._settingsTimers = {}; this._ready = false;
     try { if (window.tmSplash && window.tmSplash.isOn()) window.tmSplash.status('جاري تحميل البيانات…', 20000); } catch (e) {}
@@ -13111,7 +13122,7 @@ class Component extends DCLogic {
       ['inventory', 'المخزون'], ['swaps', 'البدل مع الجيران'], ['shelves', 'الرفوف وأماكن الأصناف'], ['customers', 'العملاء'], ['debts', 'الديون'],
       ['advances', 'الدفعات المقدمة'],
       ['dashboard', 'لوحة التحكم'], ['intel', 'Business Intelligence — ذكاء الأعمال (للإدارة)'], ['pricing', 'إدارة الأسعار'], ['rivals', 'أسعار المنافسين'],
-      ['reports', 'التقارير'], ['profit', 'الأرباح والتكلفة'], ['purchases', 'المشتريات والمصاريف'], ['staff', 'الموظفين'],
+      ['reports', 'التقارير'], ['profit', 'قائمة الدخل (الأرباح)'], ['acct', 'الحسابات والمالية'], ['purchases', 'المشتريات والمصاريف'], ['staff', 'الموظفين'],
       ['branches', 'مقارنة الفروع'], ['ai', 'المساعد الذكي'], ['audit', 'سجل النشاط'],
       ['settings', 'الإعدادات']
     ];
@@ -13137,6 +13148,7 @@ class Component extends DCLogic {
       ['manageStaff', 'إدارة الموظفين والرواتب والتقييم'],
       ['managePurchases', 'تسجيل فواتير الشراء من الخارج'],
       ['manageExpenses', 'تسجيل المصاريف التشغيلية'],
+      ['manageAccounts', 'إدارة الحسابات: القيود والتحويلات والتسوية البنكية والإقفال'],
       // صلاحية أخف: مشرف الكاونتر بيسجّل الحضور ويكتب الملاحظات اليومية
       // من غير ما يشوف الرواتب أو يعدّل ملف الموظف.
       ['attendance', 'تسجيل الحضور والغياب والملاحظات اليومية'],
@@ -29529,7 +29541,7 @@ class Component extends DCLogic {
       ['advances', 'الدفعات المقدمة', '◎'],
       ['staff', 'الموظفين', '☺'],
       ['pricing', 'إدارة الأسعار', '◇'], ['rivals', 'أسعار المنافسين', '⚖'],
-      ['reports', 'التقارير', '▥'], ['profit', 'الأرباح', '％'], ['purchases', 'المشتريات', '⇩'],
+      ['reports', 'التقارير', '▥'], ['profit', 'قائمة الدخل', '％'], ['acct', 'الحسابات والمالية', '💼'], ['purchases', 'المشتريات', '⇩'],
       ['branches', 'مقارنة الفروع', '⌗'],
       ['ai', 'المساعد الذكي', '◆'],
       ['audit', 'سجل النشاط', '☰'], ['settings', 'الإعدادات', '⚙']
@@ -29559,7 +29571,7 @@ class Component extends DCLogic {
       };
     });
 
-    const titles = { swaps: ['البدل مع الجيران', 'اللي شلتو من جيرانك أو شالوه منك — لحد ما يرجع'], returns: ['المرتجعات', 'كل اللي رجع من الفواتير المعتمدة'], intel: ['BUSINESS INTELLIGENCE', 'ذكاء الأعمال — تحليل من بيانات المحل الحقيقية'], dashboard: ['لوحة التحكم', 'نظرة عامة على أداء المحل'], pos: ['نقطة البيع', 'إنشاء عرض سعر ثم اعتماده كفاتورة'], invoices: ['الفواتير', 'كل الفواتير — مراجعة وتفاصيل وأرقام اليوم'], items: ['الأصناف المباعة', 'كل صنف اتباع منو كم — والأكثر مبيعاً'], products: ['المنتجات', 'كتالوج قطع الغيار'], inventory: ['المخزون', 'متابعة الكميات والحالة'], shelves: ['الرفوف', 'كل صنف محطوط وين — ظاهر ليك وللموظفين بس، ما بيطلع في فاتورة العميل'], customers: ['العملاء', 'إدارة قاعدة العملاء'], debts: ['الديون', 'متابعة مديونيات العملاء ومواعيد السداد'], advances: ['الدفعات المقدمة', 'فلوس وصلت والبضاعة لسه ما خرجت — أمانة عند المحل'], reports: ['التقارير', 'تحليل المبيعات'], ai: ['المساعد الذكي', 'تحليل ذكي لبياناتك'], pricing: ['إدارة الأسعار', 'اضرب سعر الوون لكل منتج'], quotes: ['عروض الأسعار', 'الفواتير المبدئية بانتظار اعتماد العميل'], audit: ['سجل النشاط', 'كل عملية تمت داخل النظام — من، متى، وأين'], branches: ['مقارنة الفروع', 'أداء كل فرع جنباً إلى جنب'], staff: ['الموظفين', 'ملفات الموظفين — الرواتب والتقييم'], rivals: ['أسعار المنافسين', 'كشوف أسعار الموردين — قارن سعرك بسعر السوق'], profit: ['الأرباح', 'الربح الحقيقي بعد تكلفة الوصول والمصاريف'], purchases: ['المشتريات والمصاريف', 'فواتير الشراء من بره + المصاريف التشغيلية'], settings: ['الإعدادات', 'بيانات الشركة والنظام والنسخ الاحتياطي'] };
+    const titles = { swaps: ['البدل مع الجيران', 'اللي شلتو من جيرانك أو شالوه منك — لحد ما يرجع'], returns: ['المرتجعات', 'كل اللي رجع من الفواتير المعتمدة'], intel: ['BUSINESS INTELLIGENCE', 'ذكاء الأعمال — تحليل من بيانات المحل الحقيقية'], dashboard: ['لوحة التحكم', 'نظرة عامة على أداء المحل'], pos: ['نقطة البيع', 'إنشاء عرض سعر ثم اعتماده كفاتورة'], invoices: ['الفواتير', 'كل الفواتير — مراجعة وتفاصيل وأرقام اليوم'], items: ['الأصناف المباعة', 'كل صنف اتباع منو كم — والأكثر مبيعاً'], products: ['المنتجات', 'كتالوج قطع الغيار'], inventory: ['المخزون', 'متابعة الكميات والحالة'], shelves: ['الرفوف', 'كل صنف محطوط وين — ظاهر ليك وللموظفين بس، ما بيطلع في فاتورة العميل'], customers: ['العملاء', 'إدارة قاعدة العملاء'], debts: ['الديون', 'متابعة مديونيات العملاء ومواعيد السداد'], advances: ['الدفعات المقدمة', 'فلوس وصلت والبضاعة لسه ما خرجت — أمانة عند المحل'], reports: ['التقارير', 'تحليل المبيعات'], ai: ['المساعد الذكي', 'تحليل ذكي لبياناتك'], pricing: ['إدارة الأسعار', 'اضرب سعر الوون لكل منتج'], quotes: ['عروض الأسعار', 'الفواتير المبدئية بانتظار اعتماد العميل'], audit: ['سجل النشاط', 'كل عملية تمت داخل النظام — من، متى، وأين'], branches: ['مقارنة الفروع', 'أداء كل فرع جنباً إلى جنب'], staff: ['الموظفين', 'ملفات الموظفين — الرواتب والتقييم'], rivals: ['أسعار المنافسين', 'كشوف أسعار الموردين — قارن سعرك بسعر السوق'], profit: ['قائمة الدخل', 'الأرباح والخسائر من القيود — المبيعات ناقص التكلفة والمصاريف والرواتب'], acct: ['الحسابات والمالية', 'دليل الحسابات، القيود، الخزنة والبنوك، القوائم المالية — بتتولّد من مستنداتك'], purchases: ['المشتريات والمصاريف', 'فواتير الشراء من بره + المصاريف التشغيلية'], settings: ['الإعدادات', 'بيانات الشركة والنظام والنسخ الاحتياطي'] };
     const now = new Date();
     // شاشة مش في القايمة (صلاحية اتشالت مثلاً) ما تكسّرش الرسمة
     const tt = titles[screen] || ['نظام نقطة البيع', ''];
@@ -29588,7 +29600,7 @@ class Component extends DCLogic {
       isQuotes: screen === 'quotes', isAudit: screen === 'audit', isBranches: screen === 'branches',
       isInvoices: screen === 'invoices', isReturns: screen === 'returns', isSwaps: screen === 'swaps', isItems: screen === 'items', isStaff: screen === 'staff',
       isRivals: screen === 'rivals', isAdvances: screen === 'advances',
-      isProfit: screen === 'profit', isPurchases: screen === 'purchases', isShelves: screen === 'shelves',
+      isProfit: screen === 'profit', isProfitOld: false, isAcct: screen === 'acct', isPurchases: screen === 'purchases', isShelves: screen === 'shelves',
       co: S.settings, employeeName: S.settings.employee,
       isManager, notManager: !this.can('discount'),
       canEditPrices: this.can('editPrices'), notEditPrices: !this.can('editPrices'),
@@ -35540,5 +35552,1117 @@ class Component extends DCLogic {
 }
 </script>
 
+<script id="pos-acct">
+/* =====================================================================
+   💼 الحسابات والمالية — جزيرة مستقلة جوّه النظام (2026-12-02)
+   القيود ما بتتخزّن: بتتولّد كل مرة من مستندات النظام نفسها (الفواتير،
+   السداد، المرتجعات، الأمانات، المشتريات، المصاريف، الرواتب، السلف، الصرف
+   الداخلي) + القيود اليدوية. يعني أي تعديل في مستند بيتصلّح في الدفاتر
+   لوحده، وما في رقم بيتخزّن مرتين. بيانات المحاسبة نفسها (الدليل، القيود
+   اليدوية، التسويات، الموازنات…) جوّه settings.acct — بتتحفظ وتتنسخ
+   وتتزامن مع الإعدادات.
+   ===================================================================== */
+(function () {
+'use strict';
+if (window.ACC) return;
+const ACC = window.ACC = { v: 1 };
+let APP = null, VER = 0, PEND = null;
+ACC.attach = app => { APP = app; VER++; };
+ACC.app = () => APP || (window.TMAPP ? (APP = window.TMAPP) : null);
+(function tryAttach() { if (!APP && window.TMAPP) APP = window.TMAPP; if (!APP) setTimeout(tryAttach, 300); })();
+
+/* ---------------- أدوات ---------------- */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r2 = n => { n = +n || 0; const s = n < 0 ? -1 : 1; const v = s * Math.round(Math.abs(n) * 100 + 1e-7) / 100; return v === 0 ? 0 : v; };
+const num = v => { if (typeof v === 'number') return isFinite(v) ? v : 0; v = String(v ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫]/g, '.').replace(/[,\s٬]/g, ''); const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad = n => String(n).padStart(2, '0');
+const ds = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => ds(new Date());
+const pd = s => { const [y, m, d] = String(s || today()).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+const isoOk = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+const isoOf = ts => ts ? ds(new Date(ts)) : today();
+const addDays = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return ds(d); };
+const addMonths = (s, n) => { const d = pd(s); const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(day, last)); return ds(d); };
+const daysBetween = (a, b) => Math.round((pd(b) - pd(a)) / 864e5);
+const mStart = s => s.slice(0, 8) + '01';
+const mEnd = s => { const d = pd(s); return ds(new Date(d.getFullYear(), d.getMonth() + 1, 0)); };
+const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const mShort = s => MONTHS[pd(s).getMonth()];
+const mName = s => MONTHS[pd(s).getMonth()] + ' ' + pd(s).getFullYear();
+const fdt = s => { if (!s) return ''; const [y, m, d] = String(s).split('-'); return d + '/' + m + '/' + y; };
+const sum = (a, f = x => x) => r2((a || []).reduce((s, x) => s + (+f(x) || 0), 0));
+const fmt = n => { n = Math.round(+n || 0); if (Object.is(n, -0)) n = 0; return (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('en-US'); };
+const N = (n, cls = '') => `<span class="an ${cls}">${fmt(n)}</span>`;
+const CUR = () => { try { return (APP && APP.cur && APP.cur()) || 'ج.س'; } catch (e) { return 'ج.س'; } };
+const money = n => fmt(n) + ' ' + CUR();
+Object.assign(ACC, { $, $$, esc, r2, num, uid, today, pd, isoOk, isoOf, addDays, addMonths, daysBetween, mStart, mEnd, MONTHS, mShort, mName, fdt, sum, fmt, N, CUR, money });
+
+/* ---------------- أنواع الحسابات ---------------- */
+const AT = {
+  bank: { n: 'الخزنة والبنوك', c: 'A' }, ar: { n: 'ذمم العملاء', c: 'A' }, oca: { n: 'أصول متداولة أخرى', c: 'A' }, fa: { n: 'أصول ثابتة', c: 'A' },
+  ap: { n: 'ذمم الموردين', c: 'L' }, ocl: { n: 'خصوم متداولة أخرى', c: 'L' }, ltl: { n: 'خصوم طويلة الأجل', c: 'L' },
+  eq: { n: 'حقوق الملكية', c: 'E' }, inc: { n: 'الإيرادات', c: 'I' }, cogs: { n: 'تكلفة المبيعات', c: 'X' }, exp: { n: 'المصروفات', c: 'X' },
+  oi: { n: 'إيرادات أخرى', c: 'I' }, oe: { n: 'مصروفات أخرى', c: 'X' }
+};
+const AT_ORDER = ['bank', 'ar', 'oca', 'fa', 'ap', 'ocl', 'ltl', 'eq', 'inc', 'cogs', 'exp', 'oi', 'oe'];
+const PL_TYPES = ['inc', 'cogs', 'exp', 'oi', 'oe'], BS_TYPES = ['bank', 'ar', 'oca', 'fa', 'ap', 'ocl', 'ltl', 'eq'];
+const nat = a => ['A', 'X'].includes(AT[a && a.type] && AT[a.type].c) ? 1 : -1;
+const isPL = a => !!a && PL_TYPES.includes(a.type);
+Object.assign(ACC, { AT, AT_ORDER, PL_TYPES, BS_TYPES, nat, isPL });
+
+/* ---------------- الإعدادات المحاسبية (settings.acct) ---------------- */
+const st = () => (APP ? APP.state : {}) || {};
+function branchesAll() { try { return (APP.branches() || []).filter(b => b && b.id); } catch (e) { return []; } }
+function bName(id) { try { return APP.branchName(id); } catch (e) { return id || ''; } }
+function defaultChart() {
+  const A = (code, name, type, sys = '', desc = '') => ({ id: 'ac' + code, code: String(code), name, type, sys, desc, parent: '', active: true });
+  const out = [A(1010, 'الخزنة (عام)', 'bank', 'cash', 'الكاش اللي ما مربوط بفرع')];
+  branchesAll().forEach((b, i) => out.push({ id: 'ac1010_' + b.id, code: '101' + (i + 1), name: 'خزنة ' + b.name, type: 'bank', sys: 'cash:' + b.id, desc: 'الكاش في درج الفرع', parent: '', active: true }));
+  out.push(
+    A(1020, 'البنك — التحويلات', 'bank', 'bank', 'كل التحويلات البنكية من وإلى المحل'),
+    A(1100, 'ذمم العملاء (الديون)', 'ar', 'ar'), A(1150, 'سلف الموظفين', 'oca', 'adv'),
+    A(1200, 'المخزون', 'oca', 'inv', 'بتكلفة الوصول — متوسط مرجّح'), A(1250, 'ضريبة المدخلات', 'oca', 'taxin'),
+    A(1500, 'الأصول الثابتة (أثاث، رفوف، عربات)', 'fa'), A(1590, 'مجمع الإهلاك', 'fa', '', 'حساب مقابل (رصيده دائن)'),
+    A(2100, 'ذمم الموردين', 'ap', 'ap'), A(2200, 'أمانات العملاء (الدفعات المقدمة)', 'ocl', 'custadv'),
+    A(2250, 'ضريبة القيمة المضافة المستحقة', 'ocl', 'taxout'), A(2400, 'قروض', 'ltl'),
+    A(3100, 'رأس المال', 'eq', 'cap'), A(3150, 'أرصدة افتتاحية', 'eq', 'obe', 'الطرف المقابل للأرصدة الافتتاحية والمخزون الافتتاحي'),
+    A(3200, 'مسحوبات المالك', 'eq', 'draw'), A(3300, 'أرباح محتجزة', 'eq', 're'),
+    A(4100, 'المبيعات', 'inc', 'sales'), A(4110, 'مرتجعات المبيعات', 'inc', 'ret', 'حساب مقابل يقلّل المبيعات'), A(4120, 'خصم مسموح به', 'inc', 'disc', 'خصم الفاتورة وخصم السداد'),
+    A(5100, 'تكلفة البضاعة المباعة', 'cogs', 'cogs'), A(5200, 'فروقات الجرد والتالف', 'cogs', 'invadj'),
+    A(6100, 'الرواتب والأجور', 'exp', 'wages'), A(6200, 'الإيجار', 'exp', 'exp:rent'), A(6300, 'الكهرباء والمياه', 'exp', 'exp:power'),
+    A(6400, 'المواصلات والترحيل', 'exp', 'exp:transport'), A(6450, 'الأدوات والمستلزمات', 'exp', 'exp:supplies'), A(6500, 'الرسوم الحكومية والضرائب', 'exp', 'exp:gov'),
+    A(6550, 'الصيانة', 'exp', 'exp:maint'), A(6600, 'الصرف الداخلي والهدايا', 'exp', 'writeoff'), A(6900, 'مصروفات أخرى', 'exp', 'exp:other'),
+    A(7100, 'فروق العملة', 'oi', 'fx'), A(7200, 'إيرادات أخرى', 'oi'), A(8100, 'مصروفات أخرى غير تشغيلية', 'oe'));
+  return out;
+}
+function freshCfg() {
+  let rate = 0; try { rate = num((st().settings || {}).taxRate); } catch (e) {}
+  return { v: 1, created: new Date().toISOString(), accounts: defaultChart(), journals: [], recons: [], recDraft: {}, budgets: [], recurring: [], supRets: [],
+    closeDate: '', closeHash: '', closeSalt: '', vatRate: rate || 17, startDate: '', seq: {}, map: {} };
+}
+function cfg() {
+  if (PEND) return PEND;
+  const c = (st().settings || {}).acct;
+  return c && Array.isArray(c.accounts) && c.accounts.length ? c : null;
+}
+function ensureCfg() {
+  let c = cfg();
+  if (!c) { c = freshCfg(); put(c); return c; }
+  // فرع جديد اتضاف بعد كده → خزنته بتتضاف لوحدها
+  const have = new Set(c.accounts.map(a => a.sys).filter(Boolean)), add = [];
+  branchesAll().forEach((b, i) => { if (!have.has('cash:' + b.id)) add.push({ id: 'ac1010_' + b.id, code: '10' + (10 + c.accounts.filter(a => (a.sys || '').startsWith('cash:')).length + add.length + 1), name: 'خزنة ' + b.name, type: 'bank', sys: 'cash:' + b.id, desc: 'الكاش في درج الفرع', parent: '', active: true }); });
+  freshCfg().accounts.forEach(a => { if (a.sys && !have.has(a.sys) && !a.sys.startsWith('cash:')) add.push(a); });
+  if (add.length) { c = { ...c, accounts: c.accounts.concat(add) }; put(c); }
+  return c;
+}
+// كتابة: بتمشي عبر setState بتاع النظام، فالحفظ التلقائي والنسخ الاحتياطي والمزامنة بيشتغلوا براهم
+function put(next) {
+  PEND = next; VER++;
+  APP.setState(s => ({ settings: { ...s.settings, acct: next } }), () => { if (PEND === next) PEND = null; try { APP.saveNow('settings'); } catch (e) {} });
+}
+function mutate(fn, auditAct, auditTxt) {
+  const c = JSON.parse(JSON.stringify(ensureCfg()));
+  const r = fn(c);
+  if (r === false) return false;
+  put(c);
+  if (auditAct) { try { APP.audit(auditAct, auditTxt || ''); } catch (e) {} }
+  return true;
+}
+function nextNo(c, k, base) { const n = (c.seq[k] || base || 0) + 1; c.seq[k] = n; return n; }
+Object.assign(ACC, { st, cfg, ensureCfg, put, mutate, nextNo, branchesAll, bName, ver: () => VER });
+
+/* ---------------- فهارس ---------------- */
+let _mv = -1, _m = null;
+function M() {
+  const c = cfg() || { accounts: [] };
+  if (_m && _mv === c) return _m;
+  const m = { acc: {}, sys: {}, kids: {} };
+  c.accounts.forEach(a => { m.acc[a.id] = a; if (a.sys) m.sys[a.sys] = a.id; if (a.parent) (m.kids[a.parent] || (m.kids[a.parent] = [])).push(a.id); });
+  _m = m; _mv = c; return m;
+}
+const S = k => M().sys[k];
+const acc = id => M().acc[id];
+const accName = id => { const a = acc(id); return a ? (a.code ? a.code + ' · ' : '') + a.name : '—'; };
+const accSort = (a, b) => (AT_ORDER.indexOf(a.type) - AT_ORDER.indexOf(b.type)) || String(a.code).localeCompare(String(b.code), 'en', { numeric: true });
+function cashAcc(bid) { const c = cfg() || {}; return ((c.map || {}).cash || {})[bid] || S('cash:' + bid) || S('cash'); }
+function bankAcc() { return ((cfg() || {}).map || {}).xfer || S('bank'); }
+const isXfer = m => /تحويل|بنك|xfer/i.test(String(m || ''));
+function payAcc(method, bid) { return isXfer(method) ? bankAcc() : cashAcc(bid); }
+function expAcc(kind) { const c = cfg() || {}; return ((c.map || {}).exp || {})[kind] || S('exp:' + kind) || S('exp:other'); }
+Object.assign(ACC, { M, S, acc, accName, accSort, cashAcc, bankAcc, payAcc, expAcc, isXfer });
+
+/* =====================================================================
+   المحرك: بيحوّل مستندات النظام لقيود مزدوجة متوازنة
+   ===================================================================== */
+const PRIO = { open: 0, je: 1, pu: 2, sr: 3, sale: 4, ret: 5, sd: 6, pay: 7, adv: 7, advr: 8, pupay: 8, exp: 9, sal: 9, loan: 9, loanr: 9, wo: 9, adj: 99 };
+function safe(fn, d) { try { return fn(); } catch (e) { return d; } }
+function build() {
+  const s = st(), c = cfg() || freshCfg(), ev = [];
+  const finals = safe(() => APP.finals('all'), []).filter(v => v && !v.deleted);
+  const purchases = (s.purchases || []).filter(p => p && p.id);
+  const ret = v => safe(() => APP.invReturns(v), []);
+  const pays = v => safe(() => APP.payList(v), []);
+  const prodBy = {}; (s.products || []).forEach(p => { if (p && p.pn) prodBy[p.pn] = p; });
+  const estCost = pn => safe(() => num(APP.landedCostOf(pn)), 0);
+  const label = { sale: 'فاتورة', pay: 'سداد دين', ret: 'مرتجع', sd: 'خصم سداد', adv: 'دفعة مقدمة', advr: 'استرداد دفعة مقدمة', pu: 'فاتورة شراء', pupay: 'سداد مورّد', exp: 'مصروف', sal: 'راتب', loan: 'سلفة موظف', loanr: 'سداد سلفة', wo: 'صرف داخلي', je: 'قيد يومية', sr: 'مرتجع لمورّد', open: 'مخزون افتتاحي', adj: 'تسوية المخزون' };
+  const E = (ty, d, ts, sid, no, bid, memo, party, fn) => ev.push({ ty, d: isoOk(d) ? d : isoOf(ts), ts: ts || pd(d).getTime(), sid, no: no == null ? '' : String(no), bid: bid || '', memo: memo || '', party: party || '', fn, lbl: label[ty] || ty });
+
+  // ---- المبيعات ----
+  finals.forEach(v => {
+    const bid = v.branchId || '', no = safe(() => APP.invLabel(v), v.no), cust = v.customer || '';
+    const rs = ret(v), sds = Array.isArray(v.settleDiscounts) ? v.settleDiscounts : [];
+    const total = num(v.total) + sum(rs, r => num(r.value)) + sum(sds, x => num(x.amount));
+    const tax = num(v.tax), discAt = Math.max(0, num(v.discount) - sum(sds, x => num(x.amount)));
+    const split = safe(() => APP.invPaySplit(v), { cash: num(v.paid), xfer: 0 });
+    const qty = {}; (v.rows || []).forEach(r => { if (r.pn) qty[r.pn] = (qty[r.pn] || 0) + num(r.qty); });
+    rs.forEach(r => (r.rows || []).forEach(x => { if (x.pn) qty[x.pn] = (qty[x.pn] || 0) + num(x.qty); }));
+    E('sale', '', v.ts, v.id, no, bid, cust ? 'بيع — ' + cust : 'بيع', cust, (P, I) => {
+      const ar = r2(total - split.cash - split.xfer);
+      P(cashAcc(bid), split.cash); P(bankAcc(), split.xfer); P(S('ar'), ar, { party: cust });
+      P(S('sales'), -(total - tax + discAt)); P(S('disc'), discAt); P(S('taxout'), -tax, { tx: 'out', txb: total - tax });
+      Object.keys(qty).forEach(pn => { const q = qty[pn]; if (q > 0) { const cost = I.out(pn, q); P(S('cogs'), cost, { pn }); P(S('inv'), -cost, { pn }); } });
+    });
+    pays(v).forEach(p => {
+      const via = p.advanceId || p.method === 'دفعة مقدمة' ? 'adv' : p.offsetId || p.method === 'مقاصة' ? 'off' : '';
+      E('pay', '', p.ts, v.id + ':' + (p.id || p.ts), no, bid, 'تحصيل من ' + cust + (via === 'adv' ? ' (من الأمانة)' : via === 'off' ? ' (مقاصة)' : ''), cust, P => {
+        const a = num(p.amount); P(S('ar'), -a, { party: cust });
+        P(via === 'adv' ? S('custadv') : via === 'off' ? S('ap') : payAcc(p.method, bid), a);
+      });
+    });
+    sds.forEach((x, i) => E('sd', '', x.ts, v.id + ':sd' + i, no, bid, 'خصم عند السداد — ' + cust, cust, P => { P(S('disc'), num(x.amount)); P(S('ar'), -num(x.amount), { party: cust }); }));
+    rs.forEach(r => E('ret', '', r.ts, v.id + ':' + r.id, (r.no ? 'مرتجع #' + r.no + ' — ' : '') + no, bid, 'مرتجع من ' + cust, cust, (P, I) => {
+      const val = num(r.value), cut = num(r.debtCut), ref = num(r.refund);
+      P(S('ret'), val); P(S('ar'), -cut, { party: cust }); P(payAcc(r.method, bid), -ref); P(S('custadv'), -(val - cut - ref));
+      if (r.restock) (r.rows || []).forEach(x => { const q = num(x.qty); if (x.pn && q > 0) { const cost = I.in(x.pn, q); P(S('inv'), cost, { pn: x.pn }); P(S('cogs'), -cost, { pn: x.pn }); } });
+    }));
+  });
+  // ---- الدفعات المقدمة (أمانات العملاء) ----
+  (s.advances || []).forEach(a => {
+    if (!a || !a.id) return;
+    const bid = a.branchId || '', who = a.customer || a.name || '';
+    E('adv', '', a.ts, a.id, a.no ? 'دفعة #' + a.no : '', bid, 'دفعة مقدمة من ' + who, who, P => { const x = num(a.amount); P(payAcc(a.method, bid), x); P(S('custadv'), -x); });
+    if (a.status === 'refunded' || Array.isArray(a.refunds)) {
+      const hist = Array.isArray(a.refunds) ? a.refunds : [{ ts: a.refundTs || a.ts, amount: safe(() => APP.advRefundLast(a), 0), method: a.refundMethod || a.method }];
+      hist.forEach((r, i) => E('advr', '', r.ts, a.id + ':r' + i, a.no ? 'دفعة #' + a.no : '', bid, 'استرداد أمانة لـ' + who, who, P => { const x = num(r.amount); P(S('custadv'), x); P(payAcc(r.method || a.refundMethod || a.method, bid), -x); }));
+    }
+  });
+  // ---- المشتريات ----
+  purchases.forEach(p => {
+    const bid = p.branchId || '', who = p.supplier || '', no = p.no ? 'شراء #' + p.no : '';
+    const tot = num(p.totalSdg);
+    const d = isoOk(p.date) ? p.date : isoOf(p.ts);
+    if (p.status === 'received' && tot > 0) {
+      const rows = safe(() => APP.puCompute(p).rows, []) || [];
+      E('pu', d, p.ts, p.id, no, bid, 'استلام بضاعة من ' + who, who, (P, I) => {
+        let used = 0;
+        rows.forEach(r => { const q = num(r.qty), v = r2(num(r.landed) * q || num(r.landedTotal)); if (r.pn && q > 0 && v > 0) { I.in(r.pn, q, v); used += v; } });
+        P(S('inv'), tot); P(S('ap'), -tot, { party: who });
+        const rest = r2(tot - used); if (rest && rows.length) { /* فرق تقريب التوزيع بيفضل في المخزون */ }
+      });
+    }
+    const pl = Array.isArray(p.payments) ? p.payments : [];
+    const first = r2(num(p.paid) - sum(pl, x => num(x.amount)));
+    if (first > 0) E('pupay', d, p.ts, p.id + ':0', no, bid, 'دفع للمورّد ' + who + ' مع الفاتورة', who, P => { P(S('ap'), first, { party: who }); P(payAcc(p.payMethod || p.method, bid), -first); });
+    pl.forEach(x => {
+      if (x.method === 'مقاصة' || x.offsetId) return;   // المقاصة اتقيّدت من جهة الفاتورة
+      if (x.method === 'مرتجع' || x.returnId) return;   // المرتجع للمورّد اتقيّد من مستند المرتجع نفسه
+      E('pupay', isoOk(x.date) ? x.date : '', x.ts, p.id + ':' + (x.id || x.ts), no, bid, 'سداد للمورّد ' + who, who, P => { P(S('ap'), num(x.amount), { party: who }); P(payAcc(x.method, bid), -num(x.amount)); });
+    });
+  });
+  // ---- المرتجع للمورّد (مستند جديد من الحسابات) ----
+  (c.supRets || []).forEach(r => {
+    if (!r || r.void) return;
+    E('sr', r.date, r.ts, r.id, 'مرتجع مورّد #' + r.no, r.bid, 'مرتجع لـ' + (r.supplier || ''), r.supplier, (P, I) => {
+      let v = 0; (r.rows || []).forEach(x => { const q = num(x.qty); if (x.pn && q > 0) { const cost = num(x.cost) > 0 ? r2(q * num(x.cost)) : null; const out = I.out(x.pn, q, cost); P(S('inv'), -out, { pn: x.pn }); v += out; } });
+      const amt = num(r.amount) || r2(v), diff = r2(amt - v);
+      if (r.settle === 'cash' || r.settle === 'xfer') P(payAcc(r.settle === 'xfer' ? 'تحويل' : 'كاش', r.bid), amt); else P(S('ap'), amt, { party: r.supplier });
+      if (diff) P(S('invadj'), -diff);
+    });
+  });
+  // ---- المصاريف ----
+  (s.expenses || []).forEach(x => {
+    if (!x || !x.id) return;
+    const k = x.kind || 'other';
+    E('exp', x.date, x.ts, x.id, '', x.branchId, (safe(() => APP.expKindLabel(k), k)) + (x.note ? ' — ' + x.note : ''), '', P => { P(expAcc(k), num(x.amount)); P(payAcc(x.method, x.branchId), -num(x.amount)); });
+  });
+  // ---- الرواتب والسلف ----
+  const emp = id => safe(() => APP.empName(id), '');
+  (s.payroll || []).forEach(r => {
+    if (!r || !r.paid) return;
+    const net = num(r.net), loan = num(r.loanDeduct);
+    E('sal', r.date, r.ts, r.id, '', r.branchId, 'راتب ' + emp(r.empId) + (r.month ? ' — ' + r.month : ''), emp(r.empId), P => { P(S('wages'), net + loan); P(payAcc(r.method, r.branchId), -net); P(S('adv'), -loan, { party: emp(r.empId) }); });
+  });
+  (s.loans || []).forEach(l => {
+    if (!l || !l.id) return;
+    E('loan', l.date, l.ts, l.id, '', l.branchId, 'سلفة لـ' + emp(l.empId), emp(l.empId), P => { P(S('adv'), num(l.amount), { party: emp(l.empId) }); P(payAcc(l.method, l.branchId), -num(l.amount)); });
+    (l.repaid || []).forEach((r, i) => { if (r.kind !== 'cash') return;
+      E('loanr', isoOk(r.date) ? r.date : (r.month ? r.month + '-01' : ''), r.ts, l.id + ':' + i, '', l.branchId, 'سداد سلفة كاش — ' + emp(l.empId), emp(l.empId), P => { P(payAcc(r.method, l.branchId), num(r.amount)); P(S('adv'), -num(r.amount), { party: emp(l.empId) }); }); });
+  });
+  // ---- الصرف الداخلي (استخدام / هدية / تالف) ----
+  (s.writeoffs || []).forEach(w => {
+    if (!w || !w.id) return;
+    E('wo', w.date, w.ts, w.id, w.no ? 'صرف #' + w.no : '', w.branchId, 'صرف داخلي' + (w.note ? ' — ' + w.note : ''), '', (P, I) => {
+      const ac = w.kind === 'damaged' || w.kind === 'damage' ? S('invadj') : S('writeoff');
+      (w.lines || []).forEach(l => { const q = num(l.qty); if (l.pn && q > 0) { const cost = I.out(l.pn, q); P(ac, cost, { pn: l.pn }); P(S('inv'), -cost, { pn: l.pn }); } });
+    });
+  });
+  // ---- القيود اليدوية ----
+  (c.journals || []).forEach(j => {
+    if (!j || j.void) return;
+    E('je', j.date, j.ts, j.id, 'قيد #' + j.no, j.bid, j.memo || 'قيد يومية', '', P => (j.lines || []).forEach(l => P(l.acc, num(l.dr) - num(l.cr), { memo: l.memo, party: l.party || '', bid: l.bid || j.bid || '' })));
+  });
+
+  // ---- المخزون الافتتاحي: الكمية اللي كانت موجودة قبل أول مستند ----
+  const nowQ = {};
+  Object.values(s.stock || {}).forEach(m => Object.keys(m || {}).forEach(pn => { nowQ[pn] = (nowQ[pn] || 0) + num(m[pn]); }));
+  const flow = {};
+  const add = (pn, q) => { if (pn) flow[pn] = (flow[pn] || 0) + q; };
+  purchases.forEach(p => { if (p.status === 'received') (safe(() => APP.puCompute(p).rows, []) || []).forEach(r => add(r.pn, num(r.qty))); });
+  finals.forEach(v => { (v.rows || []).forEach(r => add(r.pn, -num(r.qty))); ret(v).forEach(r => (r.rows || []).forEach(x => { add(x.pn, -num(x.qty)); if (r.restock) add(x.pn, num(x.qty)); })); });
+  (s.writeoffs || []).forEach(w => (w.lines || []).forEach(l => add(l.pn, -num(l.qty))));
+  (c.supRets || []).forEach(r => { if (!r.void) (r.rows || []).forEach(x => add(x.pn, -num(x.qty))); });
+  const openQ = {}; new Set([...Object.keys(nowQ), ...Object.keys(flow)]).forEach(pn => { const q = r2((nowQ[pn] || 0) - (flow[pn] || 0)); if (q > 0) openQ[pn] = q; });
+  const firstDay = ev.reduce((m, e) => e.d < m ? e.d : m, today());
+  const startD = isoOk(c.startDate) && c.startDate < firstDay ? c.startDate : firstDay;
+  if (Object.keys(openQ).length) E('open', startD, pd(startD).getTime() - 1, 'open', '', '', 'المخزون الموجود قبل أول مستند في النظام (مقدّر بتكلفة الوصول)', '', (P, I) => {
+    let v = 0; Object.keys(openQ).forEach(pn => { const q = openQ[pn], val = r2(q * estCost(pn)); I.in(pn, q, val); v += val; }); P(S('inv'), v); P(S('obe'), -v);
+  });
+
+  // ---- التشغيل بالترتيب الزمني ----
+  ev.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : ((PRIO[a.ty] ?? 50) - (PRIO[b.ty] ?? 50)) || ((a.ts || 0) - (b.ts || 0)));
+  const inv = {};
+  const stI = pn => inv[pn] || (inv[pn] = { q: 0, v: 0, last: 0 });
+  const avg = pn => { const x = stI(pn); return x.q > 1e-9 && x.v > 0 ? x.v / x.q : (x.last || estCost(pn)); };
+  const I = {
+    in(pn, q, val) { const x = stI(pn); const v = val == null ? r2(q * avg(pn)) : r2(val); x.q += q; x.v = r2(x.v + v); if (q > 0 && v > 0) x.last = v / q; return v; },
+    out(pn, q, val) { const x = stI(pn); let v = val != null ? val : (Math.abs(x.q - q) < 1e-9 && x.q > 0 ? x.v : r2(q * avg(pn))); v = r2(v); x.q -= q; x.v = r2(x.v - v); if (Math.abs(x.q) < 1e-9) x.q = 0; return v; },
+    avg
+  };
+  const posts = [], docs = [];
+  ev.forEach(e => {
+    const mine = [];
+    const P = (a, amt, x = {}) => { amt = r2(amt); if (!amt || !a) return; mine.push({ d: e.d, ty: e.ty, sid: e.sid, no: e.no, lbl: e.lbl, acc: a, a: amt, bid: x.bid ?? e.bid, memo: x.memo || e.memo, party: x.party ?? e.party, pn: x.pn || '', tx: x.tx || '', txb: x.txb || 0 }); };
+    try { e.fn(P, I); } catch (err) { console.warn('ACC entry', e.ty, e.sid, err); return; }
+    const bal = r2(mine.reduce((t, p) => t + p.a, 0));
+    if (Math.abs(bal) > 0.5) mine.push({ d: e.d, ty: e.ty, sid: e.sid, no: e.no, lbl: e.lbl, acc: S('obe'), a: -bal, bid: e.bid, memo: 'فرق موازنة تلقائي — راجع المستند', party: '' });
+    else if (bal) mine[mine.length - 1].a = r2(mine[mine.length - 1].a - bal);
+    if (!mine.length) return;
+    const k = docs.length; docs.push({ ty: e.ty, lbl: e.lbl, sid: e.sid, no: e.no, d: e.d, bid: e.bid, memo: e.memo, party: e.party, amt: sum(mine.filter(p => p.a > 0), p => p.a), k });
+    mine.forEach(p => { p.k = k; posts.push(p); });
+  });
+  // ---- تسوية أخيرة: رصيد المخزون في الدفاتر = الكميات الفعلية في المخازن ----
+  const adj = [];
+  Object.keys(inv).forEach(pn => { const d = r2((nowQ[pn] || 0) - inv[pn].q); if (Math.abs(d) > 1e-6) adj.push([pn, d]); });
+  if (adj.length) {
+    const k = docs.length, mine = [];
+    adj.forEach(([pn, d]) => { const v = d > 0 ? I.in(pn, d) : -I.out(pn, -d); if (v) { mine.push({ d: today(), ty: 'adj', sid: 'adj', no: '', lbl: label.adj, acc: S('inv'), a: v, bid: '', memo: 'مطابقة كمية ' + pn, party: '', pn, k }); mine.push({ d: today(), ty: 'adj', sid: 'adj', no: '', lbl: label.adj, acc: S('invadj'), a: -v, bid: '', memo: 'مطابقة كمية ' + pn, party: '', pn, k }); } });
+    if (mine.length) { docs.push({ ty: 'adj', lbl: label.adj, sid: 'adj', no: '', d: today(), bid: '', memo: 'فرق بين حركة المستندات والكميات الفعلية (تعديلات يدوية، بدل، تحويلات)', party: '', amt: sum(mine.filter(p => p.a > 0), p => p.a), k }); posts.push(...mine); }
+  }
+  const byAcc = {}; posts.forEach(p => (byAcc[p.acc] || (byAcc[p.acc] = [])).push(p));
+  return { posts, docs, byAcc, inv, avg: I.avg, startD };
+}
+let _L = null, _sig = null;
+function sig() { const s = st(); return [s.invoices, s.purchases, s.expenses, s.payroll, s.loans, s.advances, s.writeoffs, s.stock, s.products, cfg()]; }
+function L() { const g = sig(); if (_L && _sig && g.every((x, i) => x === _sig[i])) return _L; _L = build(); _sig = g; return _L; }
+function raw(id, to, from, bid) { let t = 0; for (const p of L().byAcc[id] || []) { if (to && p.d > to) continue; if (from && p.d < from) continue; if (bid && p.bid !== bid) continue; t += p.a; } return r2(t); }
+function tree(id, to, from, bid) { let t = raw(id, to, from, bid); for (const k of M().kids[id] || []) t += tree(k, to, from, bid); return r2(t); }
+const bal = (id, to, from, bid) => { const a = acc(id); return a ? r2(nat(a) * tree(id, to, from, bid)) : 0; };
+function plSum(from, to, bid) {
+  const o = { inc: 0, cogs: 0, exp: 0, oi: 0, oe: 0 };
+  for (const p of L().posts) { if (from && p.d < from) continue; if (to && p.d > to) continue; if (bid && p.bid !== bid) continue; const a = acc(p.acc); if (a && isPL(a)) o[a.type] += p.a; }
+  const r = { inc: r2(-o.inc), cogs: r2(o.cogs), exp: r2(o.exp), oi: r2(-o.oi), oe: r2(o.oe) }; r.gross = r2(r.inc - r.cogs); r.net = r2(r.gross - r.exp + r.oi - r.oe); return r;
+}
+function fyStart(ref) { const fs = (num((cfg() || {}).fyStart) || 1) - 1, d = pd(ref); let y = d.getFullYear(); if (d.getMonth() < fs) y--; return ds(new Date(y, fs, 1)); }
+function range(p, ref = today()) {
+  const d = pd(ref), y = d.getFullYear(), m = d.getMonth(), fy = fyStart(ref);
+  switch (p) {
+    case 'today': return [ref, ref];
+    case 'tm': return [mStart(ref), mEnd(ref)];
+    case 'lm': { const x = addMonths(mStart(ref), -1); return [x, mEnd(x)]; }
+    case 'tq': { const q = Math.floor(m / 3) * 3; return [ds(new Date(y, q, 1)), ds(new Date(y, q + 3, 0))]; }
+    case 'lq': { const q = Math.floor(m / 3) * 3 - 3; return [ds(new Date(y, q, 1)), ds(new Date(y, q + 3, 0))]; }
+    case 'ty': return [fy, addDays(addMonths(fy, 12), -1)];
+    case 'ytd': return [fy, ref];
+    case 'ly': { const l = addMonths(fy, -12); return [l, addDays(fy, -1)]; }
+    case 'l12': return [addMonths(mStart(ref), -11), mEnd(ref)];
+    default: return ['', ''];
+  }
+}
+const PRESETS = [['all', 'كل الفترات'], ['today', 'اليوم'], ['tm', 'الشهر ده'], ['lm', 'الشهر الفات'], ['tq', 'الربع ده'], ['lq', 'الربع الفات'], ['ytd', 'من أول السنة لليوم'], ['ty', 'السنة دي كلها'], ['ly', 'السنة الفاتت'], ['l12', 'آخر 12 شهر'], ['custom', 'فترة مخصّصة']];
+Object.assign(ACC, { L, raw, tree, bal, plSum, fyStart, range, PRESETS, invalidate: () => { _L = null; VER++; } });
+})();
+
+/* ===================== 💼 الحسابات — الواجهة ===================== */
+(function () {
+'use strict';
+const A = window.ACC; if (!A || A.ui) return;
+const { $, $$, esc, r2, num, uid, today, pd, isoOk, addDays, addMonths, mStart, mEnd, fdt, sum, fmt, N, money, AT, AT_ORDER, PL_TYPES, BS_TYPES, nat, isPL, S, acc, accName, accSort } = A;
+const UI = A.ui = { view: 'home', arg: '', f: {}, rp: {} };
+const app = () => A.app();
+const can = k => { try { return app().can(k); } catch (e) { return true; } };
+const canEdit = () => can('manageAccounts');
+const toast = (m, k) => { try { app().toast(m, k); } catch (e) { alert(m); } };
+
+/* ---------------- الستايل (نفس ألوان النظام) ---------------- */
+const CSS = `
+.acx{font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;color:#152a4a;direction:rtl}
+.acx *{box-sizing:border-box}
+.acx .an{font-family:'IBM Plex Sans','Segoe UI',sans-serif;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;white-space:nowrap}
+.acx .hd{background:linear-gradient(160deg,#152a4a,#1d3a63);border-radius:16px;padding:16px 20px;margin-bottom:14px;color:#eaf0fa}
+.acx .hd .tt{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;margin-bottom:12px}
+.acx .hd .tt b{color:#c8a24a}
+.acx .tabs{display:flex;gap:6px;flex-wrap:wrap}
+.acx .tabs a{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none}
+.acx .tabs a.on{background:#c8a24a;border-color:#c8a24a;color:#152a4a;font-weight:700}
+.acx .card{background:#fff;border:1px solid #dbe2ec;border-radius:14px;padding:16px 18px}
+.acx .card h3{margin:0 0 10px;font-size:14.5px;color:#152a4a}
+.acx .grid{display:grid;gap:12px}.acx .g2{grid-template-columns:repeat(2,minmax(0,1fr))}.acx .g3{grid-template-columns:repeat(3,minmax(0,1fr))}.acx .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.acx .g2,.acx .g3,.acx .g4{grid-template-columns:1fr}}
+.acx .kpi{font-size:22px;font-weight:800;font-family:'IBM Plex Sans',sans-serif;direction:ltr;text-align:right}
+.acx .mut{color:#7d8aa0}.acx .sm{font-size:12px}.acx .red{color:#c0392b}.acx .grn{color:#1f8a5b}.acx .gold{color:#8a6a1e}.acx .b{font-weight:700}
+.acx .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed #e6ebf3;font-size:13px}.acx .kv:last-child{border:0}
+.acx .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.acx .sp{flex:1}
+.acx .ab{border:1px solid #cfd8e6;background:#fff;color:#152a4a;border-radius:9px;padding:7px 14px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.acx .ab:hover{background:#f8fafc}.acx .ab.pri{background:#1d3a63;border-color:#1d3a63;color:#fff}.acx .ab.gold{background:#c8a24a;border-color:#c8a24a;color:#152a4a;font-weight:700}
+.acx .ab.dng{color:#c0392b;border-color:#e6b4ad}.acx .ab.sm{padding:4px 10px;font-size:11.5px}.acx .ab:disabled{opacity:.5;cursor:not-allowed}
+.acx a.lk{color:#1d3a63;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.acx .tw{background:#fff;border:1px solid #dbe2ec;border-radius:14px;overflow:auto}
+.acx table.t{width:100%;border-collapse:collapse;font-size:12.5px}
+.acx table.t th{background:#f2f5f9;color:#5a6577;font-weight:700;text-align:right;padding:9px 11px;border-bottom:1px solid #dbe2ec;white-space:nowrap;position:sticky;top:0}
+.acx table.t td{padding:8px 11px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+.acx table.t tr.ck{cursor:pointer}.acx table.t tr.ck:hover td{background:#fafbfd}
+.acx table.t td.n,.acx table.t th.n{text-align:right}
+.acx table.t tfoot td{font-weight:700;background:#f8fafc;border-top:2px solid #dbe2ec}
+.acx .empty{padding:34px;text-align:center;color:#7d8aa0}
+.acx .bdg{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#eef2f7;color:#5a6577;white-space:nowrap}
+.acx .bdg.g{background:#eaf7f0;color:#1d6f42}.acx .bdg.r{background:#fbecea;color:#c0392b}.acx .bdg.o{background:#fff6e6;color:#8a6a1e}.acx .bdg.b{background:#eef4fd;color:#1d3a63}
+.acx .flt{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}
+.acx label.f{display:block;font-size:11.5px;color:#7d8aa0;font-weight:600;margin-bottom:4px}
+.acx input,.acx select,.acx textarea,.acx-ov input,.acx-ov select,.acx-ov textarea{font-family:inherit;font-size:13px;border:1px solid #cfd8e6;border-radius:8px;padding:7px 9px;background:#fff;color:#152a4a;width:100%;min-width:0}
+.acx input[type=checkbox],.acx-ov input[type=checkbox]{width:16px;height:16px;accent-color:#1d3a63}
+.acx input[type=number],.acx-ov input[type=number]{direction:ltr;text-align:right}
+.acx .note{background:#eef4fd;border:1px solid #cfdcf6;color:#1d3a63;border-radius:10px;padding:10px 14px;font-size:12.5px;line-height:1.8}
+.acx .warn{background:#fff6e6;border:1px solid #f0e2bf;color:#8a6a1e;border-radius:10px;padding:10px 14px;font-size:12.5px;line-height:1.8}
+.acx .bar{height:12px;border-radius:4px;display:flex;overflow:hidden;background:#eef2f7}.acx .bar i{display:block;height:100%}
+.acx .rep{background:#fff;border:1px solid #dbe2ec;border-radius:14px;padding:22px 26px}
+.acx .rep .rh{text-align:center;margin-bottom:14px}.acx .rep .rh h2{margin:4px 0;font-size:18px}.acx .rep .rh b{color:#7d8aa0;font-size:12px}
+.acx table.rt{width:100%;border-collapse:collapse;font-size:12.8px}
+.acx table.rt th{text-align:right;padding:7px 8px;border-bottom:2px solid #152a4a;font-size:12px;white-space:nowrap}
+.acx table.rt td{padding:5px 8px;border-bottom:1px solid #eef2f7}
+.acx table.rt td.n,.acx table.rt th.n{text-align:right;font-family:'IBM Plex Sans',sans-serif;direction:ltr}
+.acx table.rt tr.h td{font-weight:700;padding-top:11px;color:#1d3a63}.acx table.rt tr.s td{font-weight:700;border-top:1px solid #9aa6ba}
+.acx table.rt tr.g td{font-weight:800;border-top:2px solid #152a4a;border-bottom:3px double #152a4a}
+.acx table.rt td a{color:#152a4a;cursor:pointer}.acx table.rt td a:hover{color:#1d3a63;text-decoration:underline}
+.acx .rl{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.acx .rl .card a{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #e6ebf3;color:#152a4a;cursor:pointer;font-size:13px}
+.acx .rl .card a:hover{color:#8a6a1e}
+.acx-ov{position:fixed;inset:0;background:rgba(21,42,74,.45);display:flex;align-items:flex-start;justify-content:center;z-index:9000;padding:40px 14px;overflow:auto;direction:rtl;font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;color:#152a4a}
+.acx-md{background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.25);width:100%;max-width:560px}
+.acx-md.w{max-width:900px}
+.acx-md>header{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid #e6ebf3;background:linear-gradient(160deg,#152a4a,#1d3a63);border-radius:16px 16px 0 0;color:#eaf0fa}
+.acx-md>header h2{margin:0;font-size:15px;flex:1}
+.acx-md>header button{border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:15px}
+.acx-md>.bd{padding:16px 20px}
+.acx-md>footer{display:flex;gap:8px;padding:12px 20px;border-top:1px solid #e6ebf3;background:#f8fafc;border-radius:0 0 16px 16px;flex-wrap:wrap}
+.acx-md .fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 14px}
+.acx-md .fg .w2{grid-column:span 2}.acx-md .fg .wa{grid-column:1/-1}
+.acx-md label.f{display:block;font-size:11.5px;color:#7d8aa0;font-weight:600;margin-bottom:4px}
+.acx-md table.ln{width:100%;border-collapse:collapse;font-size:12.5px}
+.acx-md table.ln th{font-size:11px;color:#7d8aa0;text-align:right;padding:6px 4px;border-bottom:2px solid #e6ebf3}
+.acx-md table.ln td{padding:3px 3px;border-bottom:1px solid #eef2f7}
+.acx-md .ab{border:1px solid #cfd8e6;background:#fff;color:#152a4a;border-radius:9px;padding:7px 14px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.acx-md .ab.pri{background:#1d3a63;border-color:#1d3a63;color:#fff}.acx-md .ab.dng{color:#c0392b;border-color:#e6b4ad}.acx-md .ab.sm{padding:4px 10px;font-size:11.5px}
+.acx-md .an{font-family:'IBM Plex Sans',sans-serif;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;white-space:nowrap}
+.acx-md .mut{color:#7d8aa0}.acx-md .sm{font-size:12px}.acx-md .red{color:#c0392b}
+@media print{body.acx-printing *{visibility:hidden}body.acx-printing .acx .rep,body.acx-printing .acx .rep *{visibility:visible}body.acx-printing .acx .rep{position:absolute;inset:0;border:0;padding:0}}
+`;
+function injectCSS() { if ($('#acx-css')) return; const s = document.createElement('style'); s.id = 'acx-css'; s.textContent = CSS; document.head.appendChild(s); }
+
+/* ---------------- نوافذ ---------------- */
+const MS = [];
+function modal({ title, body, foot = '', w = false, onClose }) {
+  const ov = document.createElement('div'); ov.className = 'acx-ov';
+  ov.innerHTML = `<div class="acx-md ${w ? 'w' : ''}"><header><h2>${title}</h2><button data-x>✕</button></header><div class="bd">${body}</div>${foot ? `<footer>${foot}</footer>` : ''}</div>`;
+  document.body.appendChild(ov); MS.push({ ov, onClose });
+  ov.querySelector('[data-x]').onclick = () => close();
+  setTimeout(() => { const f = ov.querySelector('[autofocus]'); if (f) f.focus(); }, 40);
+  return ov;
+}
+function close(force) { const m = MS[MS.length - 1]; if (!m) return; if (!force && m.onClose && m.onClose() === false) return; m.ov.remove(); MS.pop(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && MS.length) { e.stopPropagation(); close(); } }, true);
+function ask(msg, { ok = 'تمام', danger = false, title = 'تأكيد' } = {}) {
+  return new Promise(res => { let d = false; const ov = modal({ title, body: `<div style="white-space:pre-line;line-height:1.9">${msg}</div>`, foot: `<button class="ab ${danger ? 'dng' : 'pri'}" data-ok>${ok}</button><button class="ab" data-no>إلغاء</button>`, onClose: () => { if (!d) { d = true; res(false); } } });
+    ov.querySelector('[data-ok]').onclick = () => { d = true; res(true); close(true); }; ov.querySelector('[data-no]').onclick = () => close(); });
+}
+function promptBox(msg, { type = 'text', val = '', title = 'إدخال' } = {}) {
+  return new Promise(res => { let d = false; const ov = modal({ title, body: `<label class="f">${msg}</label><input id="acx-pb" type="${type}" value="${esc(val)}" autofocus>`, foot: `<button class="ab pri" data-ok>تمام</button><button class="ab" data-no>إلغاء</button>`, onClose: () => { if (!d) { d = true; res(null); } } });
+    const go = () => { d = true; res(ov.querySelector('#acx-pb').value); close(true); }; ov.querySelector('[data-ok]').onclick = go; ov.querySelector('#acx-pb').onkeydown = e => { if (e.key === 'Enter') go(); }; ov.querySelector('[data-no]').onclick = () => close(); });
+}
+Object.assign(A, { modal, close, ask, promptBox, toast, canEdit });
+
+/* ---------------- التركيب جوّه النظام ---------------- */
+let ROOT = null;
+function mount(root) { injectCSS(); ROOT = root; UI.only = root.getAttribute('data-only') === '1'; const v = root.getAttribute('data-view'); if (v) { UI.view = v; UI.arg = root.getAttribute('data-arg') || ''; } else if (UI.view === 'report' && UI.wasOnly) { UI.view = 'home'; } UI.wasOnly = UI.only; A.ensureCfg(); render(); }
+// لو البيانات اتغيّرت (مزامنة، فاتورة جديدة من جهاز تاني) الشاشة بتتحدّث لوحدها — إلا لو في نافذة مفتوحة أو بتكتب
+let LASTL = null;
+setInterval(() => { try { if (!ROOT || !document.body.contains(ROOT) || MS.length || !A.app()) return; const ae = document.activeElement; if (ae && ROOT.contains(ae) && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)) return; const l = A.L(); if (LASTL && l !== LASTL) render(); LASTL = l; } catch (e) {} }, 2500);
+A.mount = mount;
+const obs = new MutationObserver(() => {
+  const r = document.getElementById('pos-acc-root');
+  if (r && !r.dataset.m && A.app()) { r.dataset.m = '1'; mount(r); }
+  const d = document.getElementById('pos-acc-dash');
+  if (d && !d.dataset.m && A.app() && A.dashHTML) { d.dataset.m = '1'; injectCSS(); try { A.ensureCfg(); if (A.runRecurring && localStorage.getItem('pos_acct_recur_day') !== today()) { localStorage.setItem('pos_acct_recur_day', today()); A.runRecurring(); } d.innerHTML = '<div class="acx">' + A.dashHTML() + '</div>'; } catch (e) { console.warn(e); } }
+});
+const startObs = () => obs.observe(document.body, { childList: true, subtree: true });
+if (document.body) startObs(); else document.addEventListener('DOMContentLoaded', startObs);
+A.refreshDash = () => { const d = document.getElementById('pos-acc-dash'); if (d && A.dashHTML) d.innerHTML = '<div class="acx">' + A.dashHTML() + '</div>'; };
+
+const TABS = [['home', 'نظرة عامة'], ['banks', 'الخزنة والبنوك'], ['journal', 'القيود'], ['coa', 'دليل الحسابات'], ['reports', 'التقارير المالية'], ['tax', 'الضرائب'], ['budget', 'الموازنات'], ['recur', 'المتكررة'], ['close', 'إقفال الدفاتر'], ['settings', 'الإعدادات']];
+const PAGES = A.PAGES = {};
+function go(v, arg = '') { UI.view = v; UI.arg = arg; render(); const r = ROOT; if (r && r.scrollIntoView) { try { window.scrollTo({ top: 0 }); } catch (e) {} } }
+A.go = go;
+function render() {
+  if (!ROOT || !document.body.contains(ROOT)) { ROOT = document.getElementById('pos-acc-root'); if (!ROOT) return; }
+  const ae = document.activeElement, fid = ae && ae.id && ROOT.contains(ae) ? ae.id : null, sel = fid && ae.selectionStart != null ? ae.selectionStart : null;
+  const only = ROOT.getAttribute('data-only');   // شاشة الأرباح: قائمة الدخل بس
+  let body = '';
+  try { body = (PAGES[UI.view] || PAGES.home)(UI.arg); } catch (e) { console.error(e); body = `<div class="warn">حصل خطأ في عرض الصفحة: ${esc(e.message)}</div>`; }
+  const tabsOn = UI.view.startsWith('report') ? 'reports' : UI.view === 'register' || UI.view === 'reconcile' ? 'banks' : UI.view;
+  ROOT.innerHTML = `<div class="acx">${only ? '' : `<div class="hd"><div class="tt"><b>💼</b> الحسابات والمالية <span class="sp"></span><span class="sm" style="color:#a9bcd8;font-weight:500">القيود بتتولّد لوحدها من فواتيرك ومشترياتك ومصاريفك ورواتبك</span></div>
+  <div class="tabs">${TABS.map(([k, n]) => `<a class="${tabsOn === k ? 'on' : ''}" onclick="ACC.go('${k}')">${n}</a>`).join('')}</div></div>`}${body}</div>`;
+  if (fid) { const e = document.getElementById(fid); if (e) { e.focus(); try { if (sel != null) e.setSelectionRange(sel, sel); } catch (x) {} } }
+}
+A.render = render;
+const fv = (k, d = '') => ((UI.f[UI.view] || {})[k] ?? d);
+A.setf = (k, v) => { (UI.f[UI.view] || (UI.f[UI.view] = {}))[k] = v; render(); };
+let _t = null; A.setfD = (k, v) => { (UI.f[UI.view] || (UI.f[UI.view] = {}))[k] = v; clearTimeout(_t); _t = setTimeout(render, 250); };
+function dateFilter(def = 'all') {
+  const p = fv('p', def), [f, t] = p === 'custom' ? [fv('from', ''), fv('to', '')] : A.range(p);
+  return { from: f, to: t, html: `<div><label class="f">الفترة</label><select onchange="ACC.setf('p',this.value)">${A.PRESETS.map(([k, n]) => `<option value="${k}" ${k === p ? 'selected' : ''}>${n}</option>`).join('')}</select></div>${p === 'custom' ? `<div><label class="f">من</label><input type="date" value="${f}" onchange="ACC.setf('from',this.value)"></div><div><label class="f">إلى</label><input type="date" value="${t}" onchange="ACC.setf('to',this.value)"></div>` : ''}` };
+}
+A.dateFilter = dateFilter; A.fv = fv;
+const searchBox = (ph = 'بحث…') => `<div style="min-width:200px"><label class="f">بحث</label><input id="acx-q-${UI.view}" value="${esc(fv('q', ''))}" placeholder="${ph}" oninput="ACC.setfD('q',this.value)"></div>`;
+A.searchBox = searchBox;
+const accOpts = (filter, val, blank) => (blank ? `<option value="">${blank}</option>` : '') + A.cfg().accounts.filter(a => a.active !== false && (!filter || filter(a))).sort(accSort).map(a => `<option value="${a.id}" ${a.id === val ? 'selected' : ''}>${esc(accName(a.id))}</option>`).join('');
+A.accOpts = accOpts;
+const bankLike = a => a.type === 'bank';
+
+/* =====================================================================
+   نظرة عامة
+   ===================================================================== */
+PAGES.home = () => {
+  const c = A.cfg(), L = A.L(), td = today();
+  const banks = c.accounts.filter(a => a.active !== false && bankLike(a)).sort(accSort);
+  const m = A.plSum(mStart(td), td), y = A.plSum(A.fyStart(td), td);
+  const neg = banks.filter(a => A.bal(a.id) < 0);
+  const adj = L.docs.find(d => d.ty === 'adj'), open = L.docs.find(d => d.ty === 'open');
+  const card = (l, v, sub, cls = '') => `<div class="card"><div class="sm mut">${l}</div><div class="kpi ${cls}">${fmt(v)}</div>${sub ? `<div class="sm mut">${sub}</div>` : ''}</div>`;
+  return `<div class="grid g4" style="margin-bottom:12px">
+   ${card('الكاش في الخزن', sum(banks.filter(a => a.sys !== 'bank' && !/بنك/.test(a.name)), a => A.bal(a.id)), 'كل الفروع')}
+   ${card('البنك والتحويلات', sum(banks.filter(a => a.sys === 'bank' || /بنك/.test(a.name)), a => A.bal(a.id)))}
+   ${card('ديون العملاء', A.bal(S('ar')), 'ذمم مدينة')}
+   ${card('المستحق للموردين', A.bal(S('ap')), 'ذمم دائنة', A.bal(S('ap')) > 0 ? 'red' : '')}
+  </div>
+  <div class="grid g3" style="margin-bottom:12px">
+   <div class="card"><h3>صافي الربح — الشهر ده</h3><div class="kpi ${m.net < 0 ? 'red' : 'grn'}">${fmt(m.net)}</div>
+    <div class="kv"><span>المبيعات (صافي)</span>${N(m.inc)}</div><div class="kv"><span>تكلفة البضاعة</span>${N(m.cogs)}</div><div class="kv"><span>المصاريف والرواتب</span>${N(m.exp + m.oe)}</div>
+    <p class="sm"><a class="lk" onclick="ACC.openReport('pl',{p:'tm'})">قائمة الدخل ←</a></p></div>
+   <div class="card"><h3>صافي الربح — من أول السنة</h3><div class="kpi ${y.net < 0 ? 'red' : 'grn'}">${fmt(y.net)}</div>
+    <div class="kv"><span>مجمل الربح</span>${N(y.gross)}</div><div class="kv"><span>هامش مجمل الربح</span><span class="an">${y.inc ? fmt(y.gross / y.inc * 100) + '٪' : '—'}</span></div><div class="kv"><span>قيمة المخزون</span>${N(A.bal(S('inv')))}</div>
+    <p class="sm"><a class="lk" onclick="ACC.openReport('bs')">الميزانية العمومية ←</a></p></div>
+   <div class="card"><h3>إجراءات سريعة</h3><div class="grid g2" style="gap:8px">
+    <button class="ab" onclick="ACC.jeForm()">📒 قيد يومية</button><button class="ab" onclick="ACC.xferForm()">⇄ تحويل خزنة ↔ بنك</button>
+    <button class="ab" onclick="ACC.capForm('cap')">＋ إيداع رأس مال</button><button class="ab" onclick="ACC.capForm('draw')">− سحب المالك</button>
+    <button class="ab" onclick="ACC.go('banks')">🏦 التسوية البنكية</button><button class="ab" onclick="ACC.supRetForm()">↩ مرتجع لمورّد</button></div></div>
+  </div>
+  ${neg.length ? `<div class="warn" style="margin-bottom:12px">⚠ رصيد بالسالب في: ${neg.map(a => `<b>${esc(a.name)}</b> (${fmt(A.bal(a.id))})`).join('، ')} — يعني طلع منها أكتر من اللي دخل في النظام. غالباً محتاج رصيد افتتاحي (الكاش اللي كان في الدرج أول ما بديت) — سجّله بـ«قيد يومية» أو «إيداع رأس مال».</div>` : ''}
+  ${open ? `<div class="note" style="margin-bottom:12px">📦 المخزون اللي كان موجود قبل أول مستند (${fdt(open.d)}) اتقيّد كـ«مخزون افتتاحي» بقيمة <b class="an">${fmt(open.amt)}</b> بتكلفة الوصول المقدّرة، ومقابله «أرصدة افتتاحية». ${adj ? `وفي «تسوية مخزون» بقيمة <b class="an">${fmt(adj.amt)}</b> لأن كميات بعض الأصناف اتعدّلت يدوياً أو بالبدل.` : ''}</div>` : ''}
+  <div class="card"><h3>آخر القيود</h3>${docTable(L.docs.slice().sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.k - a.k).slice(0, 12))}<p class="sm"><a class="lk" onclick="ACC.go('journal')">كل القيود ←</a></p></div>`;
+};
+
+/* =====================================================================
+   القيود (المولّدة + اليدوية)
+   ===================================================================== */
+const TYN = { sale: 'فاتورة بيع', pay: 'تحصيل دين', ret: 'مرتجع مبيعات', sd: 'خصم سداد', adv: 'دفعة مقدمة', advr: 'استرداد أمانة', pu: 'فاتورة شراء', pupay: 'سداد مورّد', exp: 'مصروف', sal: 'راتب', loan: 'سلفة موظف', loanr: 'سداد سلفة', wo: 'صرف داخلي', je: 'قيد يدوي', sr: 'مرتجع لمورّد', open: 'مخزون افتتاحي', adj: 'تسوية مخزون' };
+A.TYN = TYN;
+function docTable(list) {
+  if (!list.length) return '<div class="empty">ما في قيود</div>';
+  return `<div class="tw"><table class="t"><thead><tr><th>التاريخ</th><th>النوع</th><th>المستند</th><th>البيان</th><th>الفرع</th><th class="n">المبلغ</th></tr></thead><tbody>
+  ${list.map(d => `<tr class="ck" onclick="ACC.showDoc(${d.k})"><td>${fdt(d.d)}</td><td><span class="bdg ${d.ty === 'je' ? 'b' : d.ty === 'adj' || d.ty === 'open' ? 'o' : ''}">${TYN[d.ty] || d.ty}</span></td><td class="an">${esc(d.no || '')}</td><td>${esc(d.memo || '')}</td><td class="sm mut">${esc(d.bid ? A.bName(d.bid) : '')}</td><td class="n">${N(d.amt)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+A.docTable = docTable;
+PAGES.journal = () => {
+  const L = A.L(), df = dateFilter('tm'), ty = fv('ty', ''), q = String(fv('q', '')).toLowerCase(), br = fv('br', '');
+  let list = L.docs.filter(d => (!ty || d.ty === ty) && (!df.from || d.d >= df.from) && (!df.to || d.d <= df.to) && (!br || d.bid === br) && (!q || [d.no, d.memo, d.party, fmt(d.amt)].some(x => String(x || '').toLowerCase().includes(q))));
+  list.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.k - a.k);
+  const lim = UI.lim || 300, more = list.length > lim;
+  return `<div class="row" style="margin-bottom:12px"><div class="sp"></div><button class="ab" onclick="ACC.openReport('journal')">📄 دفتر اليومية الكامل</button><button class="ab" onclick="ACC.xferForm()">⇄ تحويل بين حسابين</button><button class="ab pri" onclick="ACC.jeForm()">＋ قيد يومية</button></div>
+  <div class="flt"><div><label class="f">النوع</label><select onchange="ACC.setf('ty',this.value)"><option value="">الكل</option>${Object.entries(TYN).map(([k, n]) => `<option value="${k}" ${k === ty ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+  <div><label class="f">الفرع</label><select onchange="ACC.setf('br',this.value)"><option value="">كل الفروع</option>${A.branchesAll().map(b => `<option value="${b.id}" ${b.id === br ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>
+  ${df.html}${searchBox('رقم، اسم، مبلغ…')}</div>
+  ${docTable(list.slice(0, lim))}${more ? `<div style="text-align:center;padding:10px"><button class="ab" onclick="ACC.ui.lim=(ACC.ui.lim||300)+500;ACC.render()">عرض المزيد (${list.length - lim})</button></div>` : ''}`;
+};
+A.showDoc = k => {
+  const L = A.L(), d = L.docs[k]; if (!d) return;
+  const ps = L.posts.filter(p => p.k === k), D = sum(ps.filter(p => p.a > 0), p => p.a), C = sum(ps.filter(p => p.a < 0), p => -p.a);
+  const j = d.ty === 'je' ? (A.cfg().journals || []).find(x => x.id === d.sid) : null;
+  const sr = d.ty === 'sr' ? (A.cfg().supRets || []).find(x => x.id === d.sid) : null;
+  const where = { sale: 'invoices', pay: 'invoices', ret: 'returns', sd: 'invoices', adv: 'advances', advr: 'advances', pu: 'purchases', pupay: 'purchases', exp: 'purchases', sal: 'staff', loan: 'staff', loanr: 'staff', wo: 'inventory' }[d.ty];
+  modal({ title: (TYN[d.ty] || '') + (d.no ? ' — ' + esc(d.no) : ''), w: true, body: `<div class="row sm mut" style="margin-bottom:10px"><span>التاريخ: <b class="an">${fdt(d.d)}</b></span>${d.bid ? `<span>الفرع: ${esc(A.bName(d.bid))}</span>` : ''}<span>${esc(d.memo || '')}</span></div>
+   <table class="ln"><thead><tr><th>الحساب</th><th>البيان</th><th>الاسم</th><th class="n">مدين</th><th class="n">دائن</th></tr></thead><tbody>${ps.map(p => `<tr><td>${esc(accName(p.acc))}</td><td class="sm">${esc(p.memo || '')}${p.pn ? ' <span class="mut an">' + esc(p.pn) + '</span>' : ''}</td><td class="sm">${esc(p.party || '')}</td><td class="an" style="text-align:right">${p.a > 0 ? fmt(p.a) : ''}</td><td class="an" style="text-align:right">${p.a < 0 ? fmt(-p.a) : ''}</td></tr>`).join('')}</tbody>
+   <tfoot><tr><td colspan="3"><b>الإجمالي</b></td><td class="an" style="text-align:right"><b>${fmt(D)}</b></td><td class="an" style="text-align:right"><b>${fmt(C)}</b></td></tr></tfoot></table>
+   <p class="sm mut" style="margin-top:10px">${j || sr ? 'قيد مُدخل من شاشة الحسابات.' : 'القيد ده اتولّد تلقائياً من المستند — عشان تعدّله عدّل المستند نفسه في شاشته، والقيد بيتصلّح براهو.'}</p>`,
+    foot: `${where && app() ? `<button class="ab" onclick="ACC.close(true);ACC.app().setState({screen:'${where}'})">افتح ${esc(TYN[d.ty])} في شاشته</button>` : ''}${j && canEdit() ? `<button class="ab" onclick="ACC.close(true);ACC.jeForm('${j.id}')">تعديل</button><button class="ab dng" onclick="ACC.jeDelete('${j.id}')">حذف القيد</button>` : ''}${sr && canEdit() ? `<button class="ab dng" onclick="ACC.supRetDelete('${sr.id}')">إلغاء المرتجع</button>` : ''}<span class="sp" style="flex:1"></span><button class="ab" onclick="ACC.close()">إغلاق</button>` });
+};
+
+/* ---- نموذج القيد اليدوي ---- */
+async function guardClosed(dates) {
+  const c = A.cfg(), cd = c.closeDate; if (!cd || !dates.some(d => d && d <= cd)) return true;
+  if (!c.closeHash) return await ask(`التاريخ ده جوّه فترة مقفولة (لحدي ${fdt(cd)}). تكمّل؟`, { danger: true, ok: 'تكمّل' });
+  const p = await promptBox(`الدفاتر مقفولة لحدي ${fdt(cd)}. اكتب كلمة سر الإقفال:`, { type: 'password', title: 'فترة مقفولة' }); if (p == null) return false;
+  if (await A.hash(p, c.closeSalt) !== c.closeHash) { toast('كلمة السر غلط', 'err'); return false; } return true;
+}
+A.guardClosed = guardClosed;
+A.hash = async (pin, salt) => { const s = salt + '|' + pin; try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { let h = 2166136261 >>> 0; for (let k = 0; k < 3000; k++) for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i) + k; h = Math.imul(h, 16777619) >>> 0; } return 'f' + h.toString(16); } };
+let JF = null;
+A.jeForm = (id, preset) => {
+  if (!canEdit()) return toast('القيود محتاجة صلاحية «إدارة الحسابات»', 'err');
+  const c = A.ensureCfg(), j = id ? (c.journals || []).find(x => x.id === id) : null;
+  JF = j ? JSON.parse(JSON.stringify(j)) : { id: '', date: today(), memo: '', bid: '', lines: [{}, {}, {}, {}], ...(preset || {}) };
+  while (JF.lines.length < 3) JF.lines.push({});
+  const ov = modal({ title: j ? 'تعديل قيد #' + j.no : 'قيد يومية جديد', w: true, body: `<div class="fg" style="margin-bottom:12px"><div><label class="f">التاريخ</label><input type="date" id="je-d" value="${JF.date}"></div>
+   <div><label class="f">الفرع</label><select id="je-b"><option value="">عام</option>${A.branchesAll().map(b => `<option value="${b.id}" ${b.id === JF.bid ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div><div class="w2"><label class="f">البيان</label><input id="je-m" value="${esc(JF.memo)}" placeholder="مثلاً: رصيد افتتاحي للخزنة"></div></div>
+   <table class="ln"><thead><tr><th>#</th><th>الحساب</th><th style="width:130px">مدين</th><th style="width:130px">دائن</th><th>البيان</th><th></th></tr></thead><tbody id="je-tb"></tbody>
+   <tfoot><tr><td></td><td style="text-align:left" class="b">الإجمالي</td><td class="an b" id="je-dr"></td><td class="an b" id="je-cr"></td><td colspan="2" class="sm">الفرق: <b class="an" id="je-df"></b></td></tr></tfoot></table>
+   <button class="ab sm" style="margin-top:8px" onclick="ACC.jeAdd()">＋ سطر</button><p class="sm mut">مجموع المدين لازم يساوي مجموع الدائن. اضغط في خانة فاضية والنظام بيكمّل الفرق لوحده.</p>`,
+    foot: `<button class="ab pri" onclick="ACC.jeSave()">حفظ القيد</button><button class="ab" onclick="ACC.close()">إلغاء</button>` });
+  jeDraw(ov);
+};
+function jeDraw(ov = MS[MS.length - 1].ov) {
+  const tb = ov.querySelector('#je-tb');
+  tb.innerHTML = JF.lines.map((l, i) => `<tr><td class="mut" style="text-align:center">${i + 1}</td><td><select data-i="${i}" data-k="acc">${accOpts(null, l.acc, '— اختر الحساب —')}</select></td>
+   <td><input type="number" step="any" data-i="${i}" data-k="dr" value="${l.dr ?? ''}"></td><td><input type="number" step="any" data-i="${i}" data-k="cr" value="${l.cr ?? ''}"></td><td><input data-i="${i}" data-k="memo" value="${esc(l.memo || '')}"></td><td><button class="ab sm dng" onclick="ACC.jeDel(${i})">✕</button></td></tr>`).join('');
+  tb.oninput = tb.onchange = e => { const el = e.target, i = +el.dataset.i, k = el.dataset.k; if (k == null) return; JF.lines[i][k] = el.value; if ((k === 'dr' || k === 'cr') && num(el.value)) { const o = k === 'dr' ? 'cr' : 'dr'; if (num(JF.lines[i][o])) { JF.lines[i][o] = ''; tb.querySelector(`[data-i="${i}"][data-k="${o}"]`).value = ''; } } jeTot(ov); };
+  tb.onfocusin = e => { const el = e.target, k = el.dataset.k; if (k !== 'dr' && k !== 'cr') return; const l = JF.lines[+el.dataset.i]; if (num(l.dr) || num(l.cr)) return; const d = r2(sum(JF.lines, x => num(x.dr)) - sum(JF.lines, x => num(x.cr))); if (d > 0 && k === 'cr') { l.cr = d; el.value = d; } else if (d < 0 && k === 'dr') { l.dr = -d; el.value = -d; } jeTot(ov); };
+  jeTot(ov);
+}
+function jeTot(ov) { const d = sum(JF.lines, x => num(x.dr)), c = sum(JF.lines, x => num(x.cr)); ov.querySelector('#je-dr').textContent = fmt(d); ov.querySelector('#je-cr').textContent = fmt(c); const df = ov.querySelector('#je-df'); df.textContent = fmt(d - c); df.style.color = Math.abs(d - c) > 0.004 ? '#c0392b' : '#1f8a5b'; }
+A.jeAdd = () => { JF.lines.push({}); jeDraw(); };
+A.jeDel = i => { JF.lines.splice(i, 1); if (JF.lines.length < 2) JF.lines.push({}); jeDraw(); };
+A.jeSave = async () => {
+  const ov = MS[MS.length - 1].ov; JF.date = ov.querySelector('#je-d').value; JF.memo = ov.querySelector('#je-m').value.trim(); JF.bid = ov.querySelector('#je-b').value;
+  const lines = JF.lines.filter(l => l.acc || num(l.dr) || num(l.cr)).map(l => ({ acc: l.acc, dr: r2(num(l.dr)) || '', cr: r2(num(l.cr)) || '', memo: (l.memo || '').trim() }));
+  if (!JF.date) return toast('اكتب التاريخ', 'err');
+  if (lines.some(l => !l.acc)) return toast('اختر الحساب لكل سطر', 'err');
+  const d = sum(lines, l => num(l.dr)), c = sum(lines, l => num(l.cr));
+  if (!d) return toast('اكتب مبالغ القيد', 'err'); if (Math.abs(d - c) > 0.004) return toast('القيد مش متوازن — الفرق ' + fmt(d - c), 'err');
+  const old = JF.id ? (A.cfg().journals || []).find(x => x.id === JF.id) : null;
+  if (!(await guardClosed([JF.date, old && old.date]))) return;
+  const me = (() => { try { return app().currentUser(); } catch (e) { return ''; } })();
+  A.mutate(cf => { cf.journals = cf.journals || []; if (JF.id) { const i = cf.journals.findIndex(x => x.id === JF.id); cf.journals[i] = { ...cf.journals[i], date: JF.date, memo: JF.memo, bid: JF.bid, lines, ub: me, ua: Date.now() }; }
+    else cf.journals.unshift({ id: 'je' + uid(), no: A.nextNo(cf, 'je', 0), date: JF.date, memo: JF.memo, bid: JF.bid, lines, user: me, ts: Date.now() }); }, JF.id ? 'تعديل قيد يومية' : 'قيد يومية', (JF.memo || '') + ' — ' + money(d));
+  close(true); toast('اتحفظ القيد ✓'); setTimeout(render, 50);
+};
+A.jeDelete = async id => { const j = (A.cfg().journals || []).find(x => x.id === id); if (!j) return; if (!(await guardClosed([j.date]))) return; if (!(await ask('حذف القيد #' + j.no + '؟', { danger: true, ok: 'احذف' }))) return;
+  A.mutate(cf => { cf.journals = cf.journals.filter(x => x.id !== id); }, 'حذف قيد يومية', '#' + j.no + ' — ' + (j.memo || '')); close(true); setTimeout(render, 50); };
+A.xferForm = (from, to) => {
+  if (!canEdit()) return toast('محتاج صلاحية «إدارة الحسابات»', 'err');
+  const ov = modal({ title: 'تحويل بين حسابين (خزنة ↔ بنك ↔ خزنة فرع)', body: `<div class="fg"><div class="wa"><label class="f">من</label><select id="tx-f">${accOpts(a => BS_TYPES.includes(a.type) && a.type !== 'ar' && a.type !== 'ap', from || A.cashAcc(app().state.branchId))}</select></div>
+   <div class="wa"><label class="f">إلى</label><select id="tx-t">${accOpts(a => BS_TYPES.includes(a.type) && a.type !== 'ar' && a.type !== 'ap', to || A.bankAcc())}</select></div>
+   <div><label class="f">المبلغ</label><input type="number" id="tx-a" autofocus></div><div><label class="f">التاريخ</label><input type="date" id="tx-d" value="${today()}"></div><div class="wa"><label class="f">البيان</label><input id="tx-m" placeholder="مثلاً: إيداع كاش الدرج في البنك"></div></div>`,
+    foot: `<button class="ab pri" id="tx-s">حفظ</button><button class="ab" onclick="ACC.close()">إلغاء</button>` });
+  ov.querySelector('#tx-s').onclick = async () => { const f = ov.querySelector('#tx-f').value, t = ov.querySelector('#tx-t').value, a = r2(num(ov.querySelector('#tx-a').value)), d = ov.querySelector('#tx-d').value, m = ov.querySelector('#tx-m').value.trim();
+    if (f === t) return toast('الحسابين نفس الحساب', 'err'); if (!(a > 0)) return toast('اكتب المبلغ', 'err'); if (!(await guardClosed([d]))) return;
+    A.mutate(cf => { cf.journals.unshift({ id: 'je' + uid(), no: A.nextNo(cf, 'je', 0), kind: 'xfer', date: d, memo: m || ('تحويل من ' + A.acc(f).name + ' إلى ' + A.acc(t).name), lines: [{ acc: t, dr: a }, { acc: f, cr: a }], ts: Date.now() }); }, 'تحويل بين حسابات', money(a));
+    close(true); toast('اتسجّل التحويل ✓'); setTimeout(render, 50); };
+};
+A.capForm = kind => {
+  if (!canEdit()) return toast('محتاج صلاحية «إدارة الحسابات»', 'err');
+  const cap = kind === 'cap';
+  const ov = modal({ title: cap ? 'إيداع رأس مال / رصيد افتتاحي' : 'سحب المالك', body: `<div class="fg"><div class="wa"><label class="f">${cap ? 'دخل في' : 'طلع من'}</label><select id="cp-a">${accOpts(bankLike, A.cashAcc(app().state.branchId))}</select></div>
+   <div><label class="f">المبلغ</label><input type="number" id="cp-v" autofocus></div><div><label class="f">التاريخ</label><input type="date" id="cp-d" value="${today()}"></div>
+   ${cap ? `<div class="wa"><label class="f">النوع</label><select id="cp-k"><option value="obe">رصيد افتتاحي (الكاش اللي كان موجود أول ما بديت النظام)</option><option value="cap">رأس مال جديد دخل المحل</option></select></div>` : ''}<div class="wa"><label class="f">البيان</label><input id="cp-m"></div></div>`,
+    foot: `<button class="ab pri" id="cp-s">حفظ</button><button class="ab" onclick="ACC.close()">إلغاء</button>` });
+  ov.querySelector('#cp-s').onclick = async () => { const a = ov.querySelector('#cp-a').value, v = r2(num(ov.querySelector('#cp-v').value)), d = ov.querySelector('#cp-d').value, k = cap ? ov.querySelector('#cp-k').value : 'draw', m = ov.querySelector('#cp-m').value.trim();
+    if (!(v > 0)) return toast('اكتب المبلغ', 'err'); if (!(await guardClosed([d]))) return;
+    const eq = S(k) || S('cap'), memo = m || (k === 'obe' ? 'رصيد افتتاحي — ' + A.acc(a).name : k === 'cap' ? 'إيداع رأس مال' : 'سحب المالك');
+    A.mutate(cf => { cf.journals.unshift({ id: 'je' + uid(), no: A.nextNo(cf, 'je', 0), date: d, memo, lines: cap ? [{ acc: a, dr: v }, { acc: eq, cr: v }] : [{ acc: eq, dr: v }, { acc: a, cr: v }], ts: Date.now() }); }, memo, money(v));
+    close(true); toast('اتسجّل ✓'); setTimeout(render, 50); };
+};
+
+/* =====================================================================
+   دليل الحسابات
+   ===================================================================== */
+PAGES.coa = () => {
+  const c = A.cfg(), q = String(fv('q', '')).toLowerCase(), showIn = fv('in', '') === '1';
+  const list = c.accounts.filter(a => (showIn || a.active !== false) && (!q || [a.name, a.code, a.desc].some(x => String(x || '').toLowerCase().includes(q))));
+  const kids = A.M().kids, rows = [], seen = new Set();
+  const push = (a, l) => { if (seen.has(a.id)) return; seen.add(a.id); rows.push({ a, l }); (kids[a.id] || []).map(acc).filter(x => list.includes(x)).sort(accSort).forEach(k => push(k, l + 1)); };
+  list.filter(a => !a.parent || !list.includes(acc(a.parent))).sort(accSort).forEach(a => push(a, 0));
+  let last = '';
+  return `<div class="row" style="margin-bottom:12px"><div class="sp"></div><button class="ab" onclick="ACC.openReport('tb')">ميزان المراجعة</button><button class="ab pri" onclick="ACC.accForm()">＋ حساب جديد</button></div>
+  <div class="flt">${searchBox('الاسم أو الرقم…')}<label class="sm" style="display:flex;gap:6px;align-items:center"><input type="checkbox" ${showIn ? 'checked' : ''} onchange="ACC.setf('in',this.checked?'1':'')" style="width:16px"> إظهار الموقوفة</label></div>
+  <div class="tw"><table class="t"><thead><tr><th>الرقم</th><th>الحساب</th><th>النوع</th><th>الوصف</th><th class="n">الرصيد</th><th></th></tr></thead><tbody>
+  ${rows.map(({ a, l }) => { const h = l === 0 && a.type !== last ? `<tr><td colspan="6" style="background:#f8fafc;font-weight:700;color:#1d3a63">${AT[a.type].n}</td></tr>` : ''; if (l === 0) last = a.type;
+    const open = isPL(a) ? `ACC.openReport('gl',{acc:'${a.id}',p:'ytd'})` : `ACC.go('register','${a.id}')`;
+    return h + `<tr class="ck" onclick="${open}"><td class="an">${esc(a.code || '')}</td><td style="padding-inline-start:${11 + l * 22}px">${l ? '↳ ' : ''}${esc(a.name)} ${a.sys ? '<span class="bdg" title="حساب بيستعمله النظام">نظام</span>' : ''}${a.active === false ? ' <span class="bdg">موقوف</span>' : ''}</td><td class="sm">${AT[a.type].n}</td><td class="sm mut">${esc(a.desc || '')}</td><td class="n">${isPL(a) ? '' : N(A.bal(a.id))}</td>
+    <td style="white-space:nowrap;text-align:left"><a class="lk sm" onclick="event.stopPropagation();${open}">${isPL(a) ? 'التقرير' : 'الحركة'}</a> · <a class="lk sm" onclick="event.stopPropagation();ACC.accForm('${a.id}')">تعديل</a></td></tr>`; }).join('')}
+  </tbody></table></div>`;
+};
+A.accForm = (id, preset = {}) => {
+  if (!canEdit()) return toast('محتاج صلاحية «إدارة الحسابات»', 'err');
+  const a = id ? acc(id) : { type: preset.type || 'exp', active: true };
+  const used = id && (A.L().byAcc[id] || []).length > 0;
+  const ov = modal({ title: id ? 'تعديل حساب' : 'حساب جديد', body: `<div class="fg"><div><label class="f">النوع</label><select id="ac-t" ${a.sys ? 'disabled' : ''}>${AT_ORDER.map(k => `<option value="${k}" ${k === a.type ? 'selected' : ''}>${AT[k].n}</option>`).join('')}</select></div>
+   <div><label class="f">الرقم</label><input id="ac-c" value="${esc(a.code || '')}" dir="ltr"></div><div class="wa"><label class="f">اسم الحساب</label><input id="ac-n" value="${esc(a.name || '')}" autofocus></div>
+   <div class="wa"><label class="f">حساب فرعي من</label><select id="ac-p"><option value="">— رئيسي —</option>${A.cfg().accounts.filter(x => x.id !== id && x.type === a.type).sort(accSort).map(x => `<option value="${x.id}" ${x.id === a.parent ? 'selected' : ''}>${esc(accName(x.id))}</option>`).join('')}</select></div>
+   <div class="wa"><label class="f">الوصف</label><input id="ac-d" value="${esc(a.desc || '')}"></div>
+   ${!id ? `<div><label class="f">رصيد افتتاحي (اختياري)</label><input type="number" id="ac-o"></div><div><label class="f">بتاريخ</label><input type="date" id="ac-od" value="${today()}"></div>` : ''}
+   ${id && !a.sys ? `<label class="sm" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ac-a" ${a.active !== false ? 'checked' : ''} style="width:16px"> نشط</label>` : ''}</div>${a.sys ? '<p class="sm mut">حساب نظام — بتقدر تغيّر اسمه ورقمه بس.</p>' : ''}`,
+    foot: `<button class="ab pri" id="ac-s">حفظ</button><button class="ab" onclick="ACC.close()">إلغاء</button>${id && !a.sys && !used ? `<button class="ab dng" id="ac-x" style="margin-inline-start:auto">حذف</button>` : ''}` });
+  ov.querySelector('#ac-s').onclick = () => {
+    const v = k => (ov.querySelector('#ac-' + k) || {}).value; const name = (v('n') || '').trim(); if (!name) return toast('اكتب اسم الحساب', 'err');
+    const code = (v('c') || '').trim(); if (code && A.cfg().accounts.some(x => x.id !== id && x.code === code)) return toast('الرقم ده مستعمل', 'err');
+    const type = a.sys ? a.type : v('t'), ob = r2(num(v('o'))), od = v('od') || today();
+    A.mutate(cf => { if (id) { const x = cf.accounts.find(y => y.id === id); Object.assign(x, { name, code, type, parent: v('p') || '', desc: (v('d') || '').trim(), active: a.sys ? true : (ov.querySelector('#ac-a') ? ov.querySelector('#ac-a').checked : true) }); }
+      else { const nid = 'ac' + uid(); cf.accounts.push({ id: nid, code, name, type, parent: v('p') || '', desc: (v('d') || '').trim(), sys: '', active: true });
+        if (ob && BS_TYPES.includes(type) && type !== 'ar' && type !== 'ap') { const n = ['bank', 'oca', 'fa'].includes(type) ? 1 : -1, obe = cf.accounts.find(y => y.sys === 'obe').id;
+          cf.journals.unshift({ id: 'je' + uid(), no: A.nextNo(cf, 'je', 0), date: od, memo: 'رصيد افتتاحي — ' + name, lines: n > 0 ? [{ acc: nid, dr: ob }, { acc: obe, cr: ob }] : [{ acc: obe, dr: ob }, { acc: nid, cr: ob }], ts: Date.now() }); } } }, id ? 'تعديل حساب' : 'حساب جديد', name);
+    close(true); setTimeout(render, 50);
+  };
+  const x = ov.querySelector('#ac-x'); if (x) x.onclick = async () => { if (await ask('حذف الحساب «' + esc(a.name) + '»؟', { danger: true, ok: 'احذف' })) { A.mutate(cf => { cf.accounts = cf.accounts.filter(y => y.id !== id); cf.accounts.forEach(y => { if (y.parent === id) y.parent = ''; }); }); close(true); setTimeout(render, 50); } };
+};
+
+/* =====================================================================
+   الخزنة والبنوك + الحركة + التسوية البنكية
+   ===================================================================== */
+const recKey = p => p.ty + ':' + p.sid;
+A.recKey = recKey;
+function cleared(id) { return ((A.cfg().cleared || {})[id]) || {}; }
+function recBegin(id) { const cl = cleared(id); return sum((A.L().byAcc[id] || []).filter(p => cl[recKey(p)]), p => p.a); }
+PAGES.banks = () => {
+  const c = A.cfg(), accs = c.accounts.filter(a => a.active !== false && bankLike(a)).sort(accSort);
+  return `<div class="row" style="margin-bottom:12px"><div class="sp"></div><button class="ab" onclick="ACC.accForm(null,{type:'bank'})">＋ خزنة أو حساب بنكي</button><button class="ab pri" onclick="ACC.xferForm()">⇄ تحويل / إيداع في البنك</button></div>
+  <div class="grid g3">${accs.map(a => { const last = (c.recons || []).filter(r => r.acc === a.id).sort((x, y) => x.date < y.date ? 1 : -1)[0], cl = cleared(a.id), unc = new Set((A.L().byAcc[a.id] || []).filter(p => !cl[recKey(p)]).map(recKey)).size, b = A.bal(a.id);
+    return `<div class="card"><div class="row"><h3 style="margin:0">${esc(a.name)}</h3><span class="sp"></span>${a.sys === 'bank' || /بنك/.test(a.name) ? '<span class="bdg b">بنك</span>' : '<span class="bdg g">خزنة</span>'}</div>
+    <div class="sm mut" style="margin-top:8px">الرصيد في الدفاتر</div><div class="kpi ${b < 0 ? 'red' : ''}">${fmt(b)}</div>
+    <div class="sm mut">${last ? 'آخر تسوية ' + fdt(last.date) + ' — رصيد الكشف ' + fmt(last.end) : 'ما اتسوّى لسه'} · ${unc} حركة ما اتسوّت</div>
+    <div class="row" style="margin-top:10px"><button class="ab sm" onclick="ACC.go('register','${a.id}')">الحركة</button><button class="ab sm" onclick="ACC.go('reconcile','${a.id}')">تسوية مع الكشف</button><button class="ab sm" onclick="ACC.xferForm('${a.id}')">تحويل منه</button></div></div>`; }).join('')}</div>
+  <div class="note" style="margin-top:12px">💡 كل بيع أو سداد «كاش» بيدخل خزنة فرعه، وكل «تحويل» بيدخل حساب البنك. لما تودّع كاش الدرج في البنك سجّله بـ«تحويل» عشان الرصيدين يفضلوا صاح. تقدر تغيّر الربط من «الإعدادات».</div>`;
+};
+PAGES.register = id => {
+  const a = acc(id); if (!a) return '<div class="empty">الحساب ما موجود</div>';
+  const df = dateFilter('all'), n = nat(a), cl = cleared(id), isB = bankLike(a);
+  const by = {}; (A.L().byAcc[id] || []).forEach(p => { const k = p.k; const r = by[k] || (by[k] = { k, d: p.d, a: 0, p }); r.a += p.a; });
+  const rows = Object.values(by).sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : x.k - y.k);
+  let run = 0, open = 0; const out = [];
+  rows.forEach(r => { run = r2(run + r.a); r.run = run; if (df.from && r.d < df.from) { open = run; return; } if (df.to && r.d > df.to) return; out.push(r); });
+  const docs = A.L().docs;
+  return `<div class="row" style="margin-bottom:10px"><a class="lk sm" onclick="ACC.go('${isB ? 'banks' : 'coa'}')">← ${isB ? 'الخزنة والبنوك' : 'دليل الحسابات'}</a><div class="sp"></div><div class="card" style="padding:8px 14px"><span class="sm mut">الرصيد</span> <b class="an" style="font-size:17px">${fmt(A.bal(id))}</b></div>${isB ? `<button class="ab" onclick="ACC.go('reconcile','${id}')">تسوية</button>` : ''}</div>
+  <h3 style="margin:0 0 10px">${esc(accName(id))}</h3><div class="flt">${df.html}</div>
+  <div class="tw"><table class="t"><thead><tr><th>التاريخ</th><th>النوع</th><th>المستند</th><th>البيان</th><th class="n">${n > 0 ? 'خرج / نقص' : 'نقص'}</th><th class="n">${n > 0 ? 'دخل / زاد' : 'زاد'}</th>${isB ? '<th>✓</th>' : ''}<th class="n">الرصيد</th></tr></thead><tbody>
+  ${df.from ? `<tr><td colspan="${isB ? 7 : 6}" class="b">رصيد أول المدة</td><td class="n b">${N(n * open)}</td></tr>` : ''}
+  ${out.slice().reverse().map(r => { const d = docs[r.k], v = n * r.a; return `<tr class="ck" onclick="ACC.showDoc(${r.k})"><td>${fdt(r.d)}</td><td><span class="bdg">${TYN[d.ty] || ''}</span></td><td class="an">${esc(d.no || '')}</td><td>${esc(d.memo || '')}</td><td class="n">${v < 0 ? N(-v) : ''}</td><td class="n">${v > 0 ? N(v) : ''}</td>${isB ? `<td>${cl[recKey(r.p)] ? '<span class="bdg g">✓</span>' : ''}</td>` : ''}<td class="n">${N(n * r.run)}</td></tr>`; }).join('') || `<tr><td colspan="8" class="empty">ما في حركة</td></tr>`}
+  </tbody></table></div>`;
+};
+PAGES.reconcile = id => {
+  const a = acc(id); if (!a) return '<div class="empty">اختر حساب</div>';
+  const c = A.cfg(), n = nat(a), dr = (c.recDraft || {})[id];
+  if (!dr) { const last = (c.recons || []).filter(r => r.acc === id).sort((x, y) => x.date < y.date ? 1 : -1)[0];
+    return `<a class="lk sm" onclick="ACC.go('banks')">← الخزنة والبنوك</a><h3 style="margin:10px 0">تسوية: ${esc(a.name)}</h3>
+    <div class="card" style="max-width:600px"><p class="sm">اكتب رصيد آخر كشف حساب من البنك (أو عدّ الدرج للخزنة)، وبعدين علّم الحركات اللي ظاهرة في الكشف لحدي ما الفرق يبقى صفر.</p>
+    <div class="grid g3"><div><label class="f">الرصيد من آخر تسوية</label><input readonly value="${fmt(n * recBegin(id))}"></div><div><label class="f">رصيد الكشف *</label><input type="number" id="rc-e"></div><div><label class="f">تاريخ الكشف *</label><input type="date" id="rc-d" value="${today()}"></div></div>
+    ${last ? `<p class="sm mut">آخر تسوية ${fdt(last.date)} برصيد ${fmt(last.end)}</p>` : ''}<div class="row" style="margin-top:12px"><button class="ab pri" onclick="ACC.recStart('${id}')">ابدأ التسوية</button></div></div>${recHist(id)}`; }
+  const cl = cleared(id), sel = new Set(dr.sel || []), grp = {};
+  (A.L().byAcc[id] || []).forEach(p => { if (p.d > dr.date || cl[recKey(p)]) return; const k = recKey(p); const r = grp[k] || (grp[k] = { k, p, a: 0 }); r.a += p.a; });
+  const items = Object.values(grp).filter(r => Math.abs(r.a) > 0.004).sort((x, y) => x.p.d < y.p.d ? -1 : 1);
+  const beg = recBegin(id), clr = r2(beg + sum(items.filter(r => sel.has(r.k)), r => r.a)), diff = r2(num(dr.end) - n * clr);
+  const outs = items.filter(r => n * r.a < 0), ins = items.filter(r => n * r.a > 0), docs = A.L().docs;
+  const tbl = (arr, ttl) => `<div class="tw" style="margin-bottom:12px"><table class="t"><thead><tr><th style="width:30px"><input type="checkbox" style="width:16px" onchange="ACC.recAll('${id}',${JSON.stringify(arr.map(r => r.k)).replace(/"/g, '&quot;')},this.checked)" ${arr.length && arr.every(r => sel.has(r.k)) ? 'checked' : ''}></th><th>${ttl}</th><th>التاريخ</th><th>البيان</th><th class="n">المبلغ</th></tr></thead><tbody>
+   ${arr.map(r => `<tr><td><input type="checkbox" style="width:16px" ${sel.has(r.k) ? 'checked' : ''} onchange="ACC.recTog('${id}','${r.k}',this.checked)"></td><td><span class="bdg">${TYN[r.p.ty] || ''}</span> <span class="an sm">${esc(r.p.no || '')}</span></td><td>${fdt(r.p.d)}</td><td class="sm">${esc(docs[r.p.k] ? docs[r.p.k].memo : '')}</td><td class="n">${N(Math.abs(r.a))}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">ما في</td></tr>'}</tbody></table></div>`;
+  return `<a class="lk sm" onclick="ACC.go('banks')">← الخزنة والبنوك</a><div class="row" style="margin:10px 0"><h3 style="margin:0">تسوية: ${esc(a.name)}</h3><span class="sp"></span><button class="ab dng" onclick="ACC.recCancel('${id}')">إلغاء</button><button class="ab gold" onclick="ACC.recFinish('${id}')">إنهاء التسوية</button></div>
+  <div class="grid g4" style="margin-bottom:12px"><div class="card"><div class="sm mut">رصيد الكشف (${fdt(dr.date)})</div><div class="kpi">${fmt(num(dr.end))}</div></div><div class="card"><div class="sm mut">من آخر تسوية</div><div class="kpi">${fmt(n * beg)}</div></div>
+  <div class="card"><div class="sm mut">المعلَّم لحدي هسه</div><div class="kpi">${fmt(n * clr)}</div></div><div class="card" style="${Math.abs(diff) < 0.5 ? 'background:#eaf7f0;border-color:#cfe9dc' : 'background:#fff6e6;border-color:#f0e2bf'}"><div class="sm mut">الفرق</div><div class="kpi">${fmt(diff)}</div><div class="sm">${Math.abs(diff) < 0.5 ? '✓ مطابق — اضغط إنهاء' : 'علّم الحركات الظاهرة في الكشف'}</div></div></div>
+  <div class="grid g2"><div><h3>خرج من الحساب</h3>${tbl(outs, 'المستند')}</div><div><h3>دخل الحساب</h3>${tbl(ins, 'المستند')}</div></div>`;
+};
+function recHist(id) { const list = (A.cfg().recons || []).filter(r => !id || r.acc === id).sort((x, y) => x.at < y.at ? 1 : -1); if (!list.length) return '';
+  return `<h3 style="margin:16px 0 8px">التسويات السابقة</h3><div class="tw"><table class="t"><thead><tr><th>الحساب</th><th>تاريخ الكشف</th><th class="n">رصيد الكشف</th><th class="n">حركات</th><th class="n">قيد فرق</th><th>بواسطة</th><th></th></tr></thead><tbody>
+  ${list.map((r, i) => `<tr><td>${esc(accName(r.acc))}</td><td>${fdt(r.date)}</td><td class="n">${N(r.end)}</td><td class="n">${r.count}</td><td class="n">${r.adj ? N(r.adj) : ''}</td><td>${esc(r.by || '')}</td><td>${i === 0 || list.filter(x => x.acc === r.acc)[0] === r ? `<a class="lk sm" onclick="ACC.recUndo('${r.id}')">تراجع</a>` : ''}</td></tr>`).join('')}</tbody></table></div>`; }
+A.recHist = recHist;
+A.recStart = id => { const e = $('#rc-e').value, d = $('#rc-d').value; if (e === '' || !d) return toast('اكتب رصيد الكشف وتاريخه', 'err'); A.mutate(cf => { cf.recDraft = cf.recDraft || {}; cf.recDraft[id] = { end: num(e), date: d, sel: [] }; }); setTimeout(render, 30); };
+A.recTog = (id, k, on) => { A.mutate(cf => { const d = cf.recDraft[id]; d.sel = (d.sel || []).filter(x => x !== k); if (on) d.sel.push(k); }); setTimeout(render, 30); };
+A.recAll = (id, ks, on) => { A.mutate(cf => { const d = cf.recDraft[id]; d.sel = (d.sel || []).filter(x => !ks.includes(x)); if (on) d.sel.push(...ks); }); setTimeout(render, 30); };
+A.recCancel = async id => { if (await ask('إلغاء التسوية الجارية؟', { danger: true, ok: 'إلغاء' })) { A.mutate(cf => { delete cf.recDraft[id]; }); setTimeout(render, 30); } };
+A.recFinish = async id => {
+  const a = acc(id), n = nat(a), dr = A.cfg().recDraft[id], beg = recBegin(id), sel = new Set(dr.sel || []);
+  let clr = beg; (A.L().byAcc[id] || []).forEach(p => { if (sel.has(recKey(p))) clr += p.a; }); clr = r2(clr);
+  const diff = r2(num(dr.end) - n * clr); let adjId = '';
+  if (Math.abs(diff) > 0.5) { if (!(await ask(`في فرق ${fmt(diff)} بين الكشف والدفاتر.\nممكن ترجع تراجع الحركات، أو تنهي مع قيد بالفرق على «مصروفات أخرى» (عمولات بنك مثلاً).`, { ok: 'إنهاء مع قيد بالفرق', danger: true }))) return; }
+  const me = (() => { try { return app().currentUser(); } catch (e) { return ''; } })(), rid = 'rc' + uid();
+  A.mutate(cf => {
+    if (Math.abs(diff) > 0.5) { const raw = n * diff, amt = Math.abs(diff), ex = cf.accounts.find(x => x.sys === 'exp:other').id; adjId = 'je' + uid();
+      cf.journals.unshift({ id: adjId, no: A.nextNo(cf, 'je', 0), date: dr.date, memo: 'فرق تسوية — ' + a.name, lines: raw > 0 ? [{ acc: id, dr: amt }, { acc: ex, cr: amt }] : [{ acc: ex, dr: amt }, { acc: id, cr: amt }], ts: Date.now() });
+      sel.add('je:' + adjId); }
+    cf.cleared = cf.cleared || {}; const m = cf.cleared[id] = cf.cleared[id] || {}; sel.forEach(k => { m[k] = rid; });
+    cf.recons = cf.recons || []; cf.recons.push({ id: rid, acc: id, date: dr.date, end: num(dr.end), begin: r2(n * beg), count: sel.size, adj: Math.abs(diff) > 0.5 ? diff : 0, adjId, at: new Date().toISOString(), by: me });
+    delete cf.recDraft[id];
+  }, 'تسوية بنكية', a.name + ' حتى ' + dr.date);
+  toast('اتمّت التسوية ✓'); setTimeout(render, 50);
+};
+A.recUndo = async rid => { const r = (A.cfg().recons || []).find(x => x.id === rid); if (!r || !(await ask('تتراجع عن التسوية دي؟', { danger: true, ok: 'تراجع' }))) return;
+  A.mutate(cf => { const m = (cf.cleared || {})[r.acc] || {}; Object.keys(m).forEach(k => { if (m[k] === rid) delete m[k]; }); cf.recons = cf.recons.filter(x => x.id !== rid); }, 'تراجع عن تسوية', accName(r.acc)); setTimeout(render, 50); };
+
+/* =====================================================================
+   الإعدادات المحاسبية
+   ===================================================================== */
+PAGES.settings = () => {
+  const c = A.cfg(), m = c.map || {}, br = A.branchesAll();
+  const kinds = (() => { try { return app().constructor.EXPENSE_KINDS; } catch (e) { return []; } })() || [];
+  return `<div class="grid g2"><div class="card"><h3>ربط طرق الدفع بالحسابات</h3>
+   ${br.map(b => `<div style="margin-bottom:8px"><label class="f">الكاش في ${esc(b.name)} بيدخل</label><select onchange="ACC.setMap('cash','${b.id}',this.value)">${accOpts(bankLike, A.cashAcc(b.id))}</select></div>`).join('')}
+   <div><label class="f">التحويل البنكي بيدخل</label><select onchange="ACC.setMap('xfer','',this.value)">${accOpts(bankLike, A.bankAcc())}</select></div></div>
+   <div class="card"><h3>ربط أنواع المصاريف بالحسابات</h3>${kinds.map(([k, n]) => `<div style="margin-bottom:8px"><label class="f">${esc(n)}</label><select onchange="ACC.setMap('exp','${k}',this.value)">${accOpts(a => ['exp', 'oe', 'cogs'].includes(a.type), A.expAcc(k))}</select></div>`).join('')}</div>
+   <div class="card"><h3>السنة المالية والبداية</h3><div style="margin-bottom:8px"><label class="f">بداية السنة المالية</label><select onchange="ACC.setCfg('fyStart',+this.value)">${A.MONTHS.map((x, i) => `<option value="${i + 1}" ${(num(c.fyStart) || 1) === i + 1 ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+   <div><label class="f">تاريخ بداية الدفاتر</label><input type="date" value="${esc(c.startDate || A.L().startD || '')}" onchange="ACC.setCfg('startDate',this.value)"></div><p class="sm mut">الدفاتر بتبدأ من أول مستند في النظام (${fdt(A.L().startD)}). المخزون اللي كان موجود قبلها بيتقيّد مخزون افتتاحي.</p></div>
+   <div class="card"><h3>الضريبة</h3><label class="f">نسبة ضريبة القيمة المضافة ٪</label><input type="number" value="${num(c.vatRate)}" onchange="ACC.setCfg('vatRate',+this.value)"><p class="sm mut">الضريبة المحسوبة في فواتيرك بتتقيّد على «ضريبة القيمة المضافة المستحقة» لوحدها.</p></div></div>`;
+};
+A.setMap = (kind, k, v) => { A.mutate(cf => { cf.map = cf.map || {}; if (kind === 'xfer') cf.map.xfer = v; else { cf.map[kind] = cf.map[kind] || {}; cf.map[kind][k] = v; } }, 'إعدادات الحسابات', kind); toast('اتحفظ ✓'); setTimeout(render, 50); };
+A.setCfg = (k, v) => { A.mutate(cf => { cf[k] = v; }, 'إعدادات الحسابات', k); setTimeout(render, 50); };
+})();
+
+/* ===================== 💼 الحسابات — التقارير والشاشات الإضافية ===================== */
+(function () {
+'use strict';
+const A = window.ACC; if (!A || A.REP) return;
+const { $, esc, r2, num, uid, today, pd, isoOk, isoOf, addDays, addMonths, daysBetween, mStart, mEnd, mShort, mName, fdt, sum, fmt, N, money, AT, PL_TYPES, nat, isPL, S, acc, accName, accSort, PAGES, ui: UI } = A;
+const app = () => A.app();
+const safe = (fn, d) => { try { return fn(); } catch (e) { return d; } };
+
+/* ---------------- البنية العامة للتقرير ---------------- */
+const REPS = [
+  { g: 'القوائم المالية', items: [['pl', 'قائمة الدخل (الأرباح والخسائر)'], ['plm', 'قائمة الدخل شهر بشهر'], ['plloc', 'قائمة الدخل حسب الفرع'], ['plcmp', 'قائمة الدخل — مقارنة بالسنة الفاتت'], ['bs', 'الميزانية العمومية'], ['bscmp', 'الميزانية العمومية — مقارنة'], ['cf', 'التدفقات النقدية'], ['ratios', 'النسب والمؤشرات المالية']] },
+  { g: 'الديون', items: [['araging', 'أعمار ديون العملاء'], ['apaging', 'أعمار ديون الموردين'], ['supstmt', 'كشف حساب مورّد'], ['custbal', 'أرصدة العملاء في الدفاتر']] },
+  { g: 'المخزون والمبيعات', items: [['invval', 'تقييم المخزون بالتكلفة'], ['salesitem', 'ربحية الأصناف'], ['openpo', 'المشتريات المطلوبة (في الطريق)']] },
+  { g: 'تقارير المحاسب', items: [['tb', 'ميزان المراجعة'], ['gl', 'دفتر الأستاذ العام'], ['journal', 'دفتر اليومية'], ['coal', 'دليل الحسابات بالأرصدة']] },
+  { g: 'الضرائب والموازنة', items: [['tax', 'ملخص ضريبة القيمة المضافة'], ['budget', 'الموازنة مقابل الفعلي']] }
+];
+const RN = {}; REPS.forEach(g => g.items.forEach(([k, n]) => { RN[k] = n; }));
+const RDEF = { pl: 'tm', plm: 'ytd', plloc: 'tm', plcmp: 'ytd', cf: 'ytd', ratios: 'ytd', salesitem: 'tm', gl: 'tm', journal: 'tm', tax: 'tq', budget: 'ty', supstmt: 'ytd' };
+const ASOF = ['bs', 'bscmp', 'tb', 'araging', 'apaging', 'invval', 'coal', 'custbal'];
+const rst = k => UI.rp[k] || (UI.rp[k] = { p: RDEF[k] || 'ytd', asof: today(), bid: '' });
+const rrange = s => s.p === 'custom' ? [s.from || '', s.to || ''] : A.range(s.p);
+A.openReport = (k, preset) => { UI.rp[k] = { ...rst(k), ...(preset || {}) }; A.go('report', k); };
+A.rpSet = (k, f, v) => { rst(k)[f] = v; A.render(); };
+const drill = (id, f, t) => `ACC.openReport('gl',{acc:'${id}',p:'custom',from:'${f || ''}',to:'${t || ''}'})`;
+let LAST = null;
+
+PAGES.reports = () => { const q = String(A.fv('q', '')).toLowerCase();
+  return `<div class="flt">${A.searchBox('ابحث عن تقرير…')}</div><div class="rl">${REPS.map(g => { const its = g.items.filter(([k, n]) => !q || n.includes(q)); return its.length ? `<div class="card"><h3>${g.g}</h3>${its.map(([k, n]) => `<a onclick="ACC.openReport('${k}')"><span>${n}</span><span class="mut">←</span></a>`).join('')}</div>` : ''; }).join('')}</div>`; };
+PAGES.report = k => {
+  if (!RN[k]) return '<div class="empty">التقرير ما موجود</div>';
+  const s = rst(k), asof = ASOF.includes(k); let o;
+  try { o = REP[k](s); } catch (e) { console.error(e); o = { cols: [], rows: [], note: 'خطأ: ' + esc(e.message) }; }
+  LAST = { k, o };
+  const [f, t] = rrange(s), per = o.per || (asof ? 'حتى ' + fdt(s.asof) : f ? `من ${fdt(f)} إلى ${fdt(t)}` : 'كل الفترات');
+  const only = A.ui.only;
+  return `${only ? '' : `<a class="lk sm" onclick="ACC.go('reports')">← التقارير المالية</a>`}
+  <div class="flt" style="margin-top:8px">${asof ? `<div><label class="f">حتى تاريخ</label><input type="date" value="${s.asof}" onchange="ACC.rpSet('${k}','asof',this.value)"></div>`
+    : `<div><label class="f">الفترة</label><select onchange="ACC.rpSet('${k}','p',this.value)">${A.PRESETS.map(([x, n]) => `<option value="${x}" ${x === s.p ? 'selected' : ''}>${n}</option>`).join('')}</select></div>${s.p === 'custom' ? `<div><label class="f">من</label><input type="date" value="${s.from || ''}" onchange="ACC.rpSet('${k}','from',this.value)"></div><div><label class="f">إلى</label><input type="date" value="${s.to || ''}" onchange="ACC.rpSet('${k}','to',this.value)"></div>` : ''}`}
+   ${['pl', 'plm', 'plcmp', 'tb', 'gl', 'salesitem', 'journal'].includes(k) && A.branchesAll().length > 1 ? `<div><label class="f">الفرع</label><select onchange="ACC.rpSet('${k}','bid',this.value)"><option value="">كل الفروع</option>${A.branchesAll().map(b => `<option value="${b.id}" ${b.id === s.bid ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>` : ''}
+   ${o.extra || ''}<div style="flex:1"></div><button class="ab" onclick="ACC.printRep()">🖨 طباعة / PDF</button><button class="ab" onclick="ACC.repCSV()">⬇ Excel</button></div>
+  <div class="rep"><div class="rh"><b>${esc(safe(() => app().state.settings.companyName, '') || safe(() => app().state.settings.company, '') || '')}</b><h2>${RN[k]}</h2><b>${per}${s.bid ? ' · ' + esc(A.bName(s.bid)) : ''}</b></div>${repTable(o)}${o.note ? `<p class="sm mut" style="margin-top:12px">${o.note}</p>` : ''}</div>`;
+};
+function repTable(o) {
+  if (o.html) return o.html; if (!o.rows.length) return '<div class="empty">ما في بيانات للفترة دي</div>';
+  const cell = (c, i, lvl) => { const st = i === 0 && lvl ? ` style="padding-inline-start:${8 + lvl * 18}px"` : '';
+    if (c == null || c === '') return `<td${st}></td>`; if (typeof c === 'number') return `<td class="n">${fmt(c)}</td>`;
+    if (typeof c === 'object') return `<td class="${c.n != null ? 'n' : ''}"${st}>${c.on ? `<a onclick="${c.on}">` : ''}${c.n != null ? fmt(c.n) : c.h != null ? c.h : esc(c.t)}${c.on ? '</a>' : ''}</td>`; return `<td${st}>${esc(c)}</td>`; };
+  return `<table class="rt"><thead><tr>${o.cols.map((c, i) => `<th class="${i && (!o.nc || o.nc.includes(i)) ? 'n' : ''}">${c}</th>`).join('')}</tr></thead><tbody>${o.rows.map(r => `<tr class="${r.cls || ''}">${r.c.map((c, i) => cell(c, i, r.lvl)).join('')}</tr>`).join('')}</tbody></table>`;
+}
+A.printRep = () => { document.body.classList.add('acx-printing'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('acx-printing'), 500); }, 50); };
+A.repCSV = () => { if (!LAST) return; const o = LAST.o; const rows = [o.cols.map(c => String(c).replace(/<[^>]+>/g, ''))];
+  (o.rows || []).forEach(r => rows.push(r.c.map(c => c == null ? '' : typeof c === 'number' ? r2(c) : typeof c === 'object' ? (c.n != null ? r2(c.n) : String(c.t ?? c.h ?? '').replace(/<[^>]+>/g, '')) : c)));
+  const csv = '﻿' + rows.map(r => r.map(c => { const s = String(c ?? ''); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n');
+  const b = new Blob([csv], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = LAST.k + '-' + today() + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400); };
+
+/* ---------------- حسابات مساعدة ---------------- */
+function sums(from, to, bid) { const m = {}; for (const p of A.L().posts) { if (from && p.d < from) continue; if (to && p.d > to) continue; if (bid && p.bid !== bid) continue; m[p.acc] = (m[p.acc] || 0) + p.a; } return m; }
+function treeRows(types, cols, cs, { sign = 1, dr = true } = {}) {
+  const c = A.cfg(), kids = A.M().kids, rows = [], tot = cols.map(() => 0), accs = c.accounts.filter(a => types.includes(a.type));
+  const own = (a, i) => r2(sign * (cs[i][a.id] || 0));
+  const tr = (a, i) => { let s = own(a, i); (kids[a.id] || []).forEach(k => { if (types.includes(acc(k).type)) s += tr(acc(k), i); }); return r2(s); };
+  const nz = a => cols.some((x, i) => Math.abs(tr(a, i)) > 0.5);
+  const walk = (a, l) => { if (!nz(a)) return; const hk = (kids[a.id] || []).some(k => nz(acc(k)));
+    rows.push({ lvl: l, cls: hk ? 'b' : '', c: [{ t: accName(a.id) }, ...cols.map((x, i) => { const v = hk ? tr(a, i) : own(a, i); return dr ? { n: v, on: drill(a.id, x.from, x.to) } : v; })] });
+    cols.forEach((x, i) => { tot[i] += own(a, i); }); (kids[a.id] || []).map(acc).sort(accSort).forEach(k => walk(k, l + 1)); };
+  accs.filter(a => !a.parent || !types.includes((acc(a.parent) || {}).type)).sort(accSort).forEach(a => walk(a, 1));
+  return { rows, tot: tot.map(r2) };
+}
+function plRep(cols) {
+  const cs = cols.map(x => sums(x.from, x.to, x.bid)), R = [];
+  const sec = (t, ty, sg) => { const x = treeRows(ty, cols, cs, { sign: sg }); R.push({ c: [t], cls: 'h' }, ...x.rows, { c: ['إجمالي ' + t, ...x.tot], cls: 's' }); return x.tot; };
+  const inc = sec('الإيرادات', ['inc'], -1), cogs = sec('تكلفة المبيعات', ['cogs'], 1), gp = inc.map((v, i) => r2(v - cogs[i]));
+  R.push({ c: ['مجمل الربح', ...gp], cls: 's' });
+  const ex = sec('المصروفات', ['exp'], 1), op = gp.map((v, i) => r2(v - ex[i])); R.push({ c: ['صافي الربح التشغيلي', ...op], cls: 's' });
+  const oi = sec('إيرادات أخرى', ['oi'], -1), oe = sec('مصروفات أخرى', ['oe'], 1);
+  const net = op.map((v, i) => r2(v + oi[i] - oe[i])); R.push({ c: ['صافي الربح', ...net], cls: 'g' });
+  return { rows: R.filter((r, i, a) => !(r.cls === 's' && r.c.slice(1).every(v => !v) && a[i - 1] && a[i - 1].cls === 'h')).filter((r, i, a) => !(r.cls === 'h' && a[i + 1] && a[i + 1].cls === 's' && a[i + 1].c.slice(1).every(v => !v))), net, inc };
+}
+function bsRep(dates) {
+  const R = [], cs = dates.map(d => sums('', d)), cols = dates.map(d => ({ from: '', to: d }));
+  const grp = (t, ty, sg) => { const x = treeRows(ty, cols, cs, { sign: sg }); if (x.rows.length) R.push({ c: [t], cls: 'h' }, ...x.rows, { c: ['إجمالي ' + t, ...x.tot], cls: 's' }); return x.tot; };
+  R.push({ c: ['الأصول'], cls: 'h' });
+  const b = grp('الخزنة والبنوك', ['bank'], 1), ar = grp('ذمم العملاء', ['ar'], 1), oca = grp('أصول متداولة أخرى', ['oca'], 1);
+  const ca = b.map((v, i) => r2(v + ar[i] + oca[i])); R.push({ c: ['إجمالي الأصول المتداولة', ...ca], cls: 's' });
+  const fa = grp('الأصول الثابتة', ['fa'], 1), ta = ca.map((v, i) => r2(v + fa[i])); R.push({ c: ['إجمالي الأصول', ...ta], cls: 'g' });
+  R.push({ c: ['الخصوم وحقوق الملكية'], cls: 'h' });
+  const ap = grp('ذمم الموردين', ['ap'], -1), ocl = grp('خصوم متداولة أخرى', ['ocl'], -1), lt = grp('خصوم طويلة الأجل', ['ltl'], -1);
+  const tl = ap.map((v, i) => r2(v + ocl[i] + lt[i])); R.push({ c: ['إجمالي الخصوم', ...tl], cls: 's' });
+  R.push({ c: ['حقوق الملكية'], cls: 'h' }); const eq = treeRows(['eq'], cols, cs, { sign: -1 }); R.push(...eq.rows);
+  const re = dates.map(d => { const fy = A.fyStart(d); let s = 0; A.L().posts.forEach(p => { if (p.d < fy && isPL(acc(p.acc))) s += p.a; }); return r2(-s); });
+  const ni = dates.map(d => { const fy = A.fyStart(d); let s = 0; A.L().posts.forEach(p => { if (p.d >= fy && p.d <= d && isPL(acc(p.acc))) s += p.a; }); return r2(-s); });
+  if (re.some(x => x)) R.push({ lvl: 1, c: ['أرباح سنين فاتت', ...re] });
+  R.push({ lvl: 1, c: ['صافي ربح السنة دي', ...ni.map((v, i) => ({ n: v, on: `ACC.openReport('pl',{p:'custom',from:'${A.fyStart(dates[i])}',to:'${dates[i]}'})` }))] });
+  const te = eq.tot.map((v, i) => r2(v + re[i] + ni[i])); R.push({ c: ['إجمالي حقوق الملكية', ...te], cls: 's' });
+  const tle = tl.map((v, i) => r2(v + te[i])); R.push({ c: ['إجمالي الخصوم وحقوق الملكية', ...tle], cls: 'g' });
+  return { rows: R, note: ta.some((v, i) => Math.abs(v - tle[i]) > 1) ? '<span class="red">⚠ الميزانية مش متوازنة — راجع البيانات</span>' : '✓ الميزانية متوازنة: الأصول = الخصوم + حقوق الملكية' };
+}
+const REP = A.REP = {};
+REP.pl = s => { const [f, t] = rrange(s); return { cols: ['الحساب', 'المبلغ'], rows: plRep([{ from: f, to: t, bid: s.bid }]).rows }; };
+REP.plm = s => { let [f, t] = rrange(s); if (!f) { f = A.fyStart(today()); t = today(); } const cols = []; let m = mStart(f); while (m <= t && cols.length < 24) { cols.push({ from: m < f ? f : m, to: mEnd(m) > t ? t : mEnd(m), bid: s.bid, n: mShort(m) + ' ' + m.slice(2, 4) }); m = addMonths(m, 1); }
+  return { cols: ['الحساب', ...cols.map(x => x.n), 'الإجمالي'], rows: plRep([...cols, { from: f, to: t, bid: s.bid }]).rows }; };
+REP.plloc = s => { const [f, t] = rrange(s), br = A.branchesAll(); const cols = [...br.map(b => ({ from: f, to: t, bid: b.id, n: b.name })), { from: f, to: t, bid: '', n: 'كل الفروع' }];
+  return { cols: ['الحساب', ...cols.map(x => esc(x.n))], rows: plRep(cols).rows, note: 'الرواتب والمصاريف بتتوزّع على فرع الموظف أو فرع المصروف. القيود اليدوية من غير فرع بتظهر في «كل الفروع» بس.' }; };
+REP.plcmp = s => { const [f, t] = rrange(s); if (!f) return { cols: [], rows: [], note: 'اختر فترة محددة' }; const pf = addMonths(f, -12), pt = addMonths(t, -12); const r = plRep([{ from: f, to: t, bid: s.bid }, { from: pf, to: pt, bid: s.bid }]);
+  r.rows.forEach(x => { const a = x.c[1], b = x.c[2], va = typeof a === 'object' && a ? a.n : a, vb = typeof b === 'object' && b ? b.n : b; if (typeof va === 'number') x.c.push(r2(va - vb), vb ? { h: `<span class="an">${fmt((va - vb) / Math.abs(vb) * 100)}٪</span>` } : ''); });
+  return { cols: ['الحساب', `${fdt(f)} - ${fdt(t)}`, `${fdt(pf)} - ${fdt(pt)}`, 'التغيّر', '٪'], rows: r.rows }; };
+REP.bs = s => { const r = bsRep([s.asof]); return { cols: ['الحساب', 'المبلغ'], rows: r.rows, note: r.note }; };
+REP.bscmp = s => { const p = addMonths(s.asof, -12), r = bsRep([s.asof, p]); r.rows.forEach(x => { const a = x.c[1], b = x.c[2], va = typeof a === 'object' && a ? a.n : a, vb = typeof b === 'object' && b ? b.n : b; if (typeof va === 'number') x.c.push(r2(va - vb)); }); return { cols: ['الحساب', fdt(s.asof), fdt(p), 'التغيّر'], rows: r.rows, note: r.note }; };
+REP.tb = s => { const fy = A.fyStart(s.asof); let D = 0, C = 0, re = 0; const rows = [];
+  A.cfg().accounts.slice().sort(accSort).forEach(a => { let v = 0; (A.L().byAcc[a.id] || []).forEach(p => { if (p.d > s.asof || (s.bid && p.bid !== s.bid)) return; if (isPL(a) && p.d < fy) { re += p.a; return; } v += p.a; }); v = r2(v); if (a.sys === 're') { v = r2(v + re); re = 0; } if (Math.abs(v) < 0.5) return;
+    rows.push({ c: [{ t: accName(a.id), on: drill(a.id, isPL(a) ? fy : '', s.asof) }, v > 0 ? v : '', v < 0 ? -v : ''] }); if (v > 0) D += v; else C -= v; });
+  if (Math.abs(re) > 0.5) { rows.push({ c: ['أرباح سنين فاتت', re > 0 ? r2(re) : '', re < 0 ? r2(-re) : ''] }); if (re > 0) D += re; else C -= re; }
+  rows.push({ c: ['الإجمالي', r2(D), r2(C)], cls: 'g' }); return { cols: ['الحساب', 'مدين', 'دائن'], rows, note: Math.abs(D - C) > 1 ? '<span class="red">⚠ الميزان مش متوازن</span>' : '✓ الميزان متوازن. حسابات الأرباح والخسائر من أول السنة المالية.' }; };
+REP.gl = s => { const [f, t] = rrange(s), R = [], accs = s.acc ? [acc(s.acc)].filter(Boolean) : A.cfg().accounts.slice().sort(accSort), docs = A.L().docs;
+  accs.forEach(a => { const ps = (A.L().byAcc[a.id] || []).filter(p => (!t || p.d <= t) && (!s.bid || p.bid === s.bid)); const st0 = isPL(a) && f ? A.fyStart(f) : ''; let open = 0; const inP = [];
+    ps.forEach(p => { if (f && p.d < f) { if (!st0 || p.d >= st0) open += p.a; } else inP.push(p); });
+    if (!inP.length && Math.abs(open) < 0.5) return; const n = nat(a); R.push({ c: [{ h: `<b>${esc(accName(a.id))}</b>` }], cls: 'h' }); if (f) R.push({ lvl: 1, c: ['رصيد أول المدة', '', '', '', '', r2(n * open)] });
+    let run = open, d = 0, c = 0; inP.forEach(p => { run += p.a; if (p.a > 0) d += p.a; else c -= p.a; R.push({ lvl: 1, c: [{ t: fdt(p.d), on: `ACC.showDoc(${p.k})` }, A.TYN[p.ty] || '', (p.no || '') + (p.party ? ' — ' + p.party : ''), p.a > 0 ? p.a : '', p.a < 0 ? -p.a : '', r2(n * run)] }); });
+    R.push({ c: ['إجمالي ' + a.name, '', '', r2(d), r2(c), r2(n * run)], cls: 's' }); });
+  void docs;
+  return { cols: ['التاريخ', 'النوع', 'المستند / الاسم', 'مدين', 'دائن', 'الرصيد'], nc: [3, 4, 5], rows: R, extra: `<div><label class="f">الحساب</label><select onchange="ACC.rpSet('gl','acc',this.value)">${A.accOpts(null, s.acc, 'كل الحسابات')}</select></div>` }; };
+REP.journal = s => { const [f, t] = rrange(s), L = A.L(), R = []; let D = 0, C = 0;
+  L.docs.filter(d => (!f || d.d >= f) && (!t || d.d <= t) && (!s.bid || d.bid === s.bid)).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.k - b.k).forEach(d => {
+    R.push({ cls: 'h', c: [{ t: fdt(d.d), on: `ACC.showDoc(${d.k})` }, { h: `<b>${A.TYN[d.ty] || ''} ${esc(d.no || '')}</b> <span class="mut">${esc(d.memo || '')}</span>` }, '', ''] });
+    L.posts.filter(p => p.k === d.k).forEach(p => { R.push({ lvl: 1, c: ['', accName(p.acc), p.a > 0 ? p.a : '', p.a < 0 ? -p.a : ''] }); if (p.a > 0) D += p.a; else C -= p.a; }); });
+  R.push({ c: ['الإجمالي', '', r2(D), r2(C)], cls: 'g' }); return { cols: ['التاريخ', 'الحساب', 'مدين', 'دائن'], nc: [2, 3], rows: R }; };
+REP.coal = s => ({ cols: ['الرقم', 'الحساب', 'النوع', 'الرصيد'], nc: [3], rows: A.cfg().accounts.slice().sort(accSort).map(a => ({ c: [a.code || '', { t: a.name, on: isPL(a) ? drill(a.id, A.fyStart(s.asof), s.asof) : `ACC.go('register','${a.id}')` }, AT[a.type].n, isPL(a) ? r2(nat(a) * A.raw(a.id, s.asof, A.fyStart(s.asof))) : A.bal(a.id, s.asof)] })) });
+REP.cf = s => { let [f, t] = rrange(s); if (!f) f = A.L().startD || today(); if (!t) t = today();
+  const cash = a => a.type === 'bank', cs = sums(f, t), R = []; let ni = 0; Object.keys(cs).forEach(id => { const a = acc(id); if (a && isPL(a)) ni -= cs[id]; }); ni = r2(ni);
+  const grp = ty => A.cfg().accounts.filter(a => ty.includes(a.type) && !cash(a)).sort(accSort).map(a => ({ a, v: r2(-(cs[a.id] || 0)) })).filter(x => Math.abs(x.v) > 0.5);
+  R.push({ c: ['الأنشطة التشغيلية'], cls: 'h' }, { lvl: 1, c: ['صافي الربح', ni] }); const op = grp(['ar', 'oca', 'ap', 'ocl']); op.forEach(x => R.push({ lvl: 2, c: [{ t: accName(x.a.id), on: drill(x.a.id, f, t) }, x.v] }));
+  const opT = r2(ni + sum(op, x => x.v)); R.push({ c: ['صافي النقد من التشغيل', opT], cls: 's' });
+  R.push({ c: ['الأنشطة الاستثمارية'], cls: 'h' }); const iv = grp(['fa']); iv.forEach(x => R.push({ lvl: 2, c: [{ t: accName(x.a.id), on: drill(x.a.id, f, t) }, x.v] })); const ivT = sum(iv, x => x.v); R.push({ c: ['صافي النقد من الاستثمار', ivT], cls: 's' });
+  R.push({ c: ['الأنشطة التمويلية'], cls: 'h' }); const fn = grp(['ltl', 'eq']); fn.forEach(x => R.push({ lvl: 2, c: [{ t: accName(x.a.id), on: drill(x.a.id, f, t) }, x.v] })); const fnT = sum(fn, x => x.v); R.push({ c: ['صافي النقد من التمويل', fnT], cls: 's' });
+  const ch = r2(opT + ivT + fnT), ca = A.cfg().accounts.filter(cash), beg = r2(ca.reduce((x, a) => x + A.raw(a.id, addDays(f, -1)), 0)), end = r2(ca.reduce((x, a) => x + A.raw(a.id, t), 0));
+  R.push({ c: ['صافي التغيّر في النقدية', ch], cls: 's' }, { c: ['النقدية أول الفترة', beg] }, { c: ['النقدية آخر الفترة', end], cls: 'g' });
+  return { cols: ['البيان', 'المبلغ'], rows: R, per: `من ${fdt(f)} إلى ${fdt(t)}`, note: Math.abs(beg + ch - end) > 1 ? '<span class="red">⚠ فرق في التدفقات</span>' : 'النقدية = كل الخزن + البنك (الطريقة غير المباشرة).' }; };
+REP.ratios = s => { const [f, t] = rrange(s), asof = t || today(), pl = A.plSum(f, t); const bal = ty => r2(A.cfg().accounts.filter(a => ty.includes(a.type)).reduce((x, a) => x + nat(a) * A.raw(a.id, asof), 0));
+  const ca = bal(['bank', 'ar', 'oca']), inv = A.bal(S('inv'), asof), cl = bal(['ap', 'ocl']), tl = bal(['ap', 'ocl', 'ltl']), ta = bal(['bank', 'ar', 'oca', 'fa']), eq = r2(ta - tl), ar = bal(['ar']), ap = bal(['ap']);
+  const days = f ? Math.max(1, daysBetween(f, t) + 1) : 365, pc = (a, b) => b ? fmt(a / b * 100) + '٪' : '—', x = (a, b) => b ? (a / b).toFixed(2) : '—', d = (a, b) => b ? fmt(a / b * days) + ' يوم' : '—';
+  const H = v => ({ h: `<span class="an">${v}</span>` });
+  return { cols: ['المؤشر', 'القيمة'], rows: [{ c: ['السيولة'], cls: 'h' }, { lvl: 1, c: ['نسبة التداول (الأصول المتداولة ÷ الخصوم المتداولة)', H(x(ca, cl))] }, { lvl: 1, c: ['النسبة السريعة (من غير المخزون)', H(x(ca - inv, cl))] }, { lvl: 1, c: ['رأس المال العامل', r2(ca - cl)] },
+    { c: ['الربحية'], cls: 'h' }, { lvl: 1, c: ['هامش مجمل الربح', H(pc(pl.gross, pl.inc))] }, { lvl: 1, c: ['هامش صافي الربح', H(pc(pl.net, pl.inc))] }, { lvl: 1, c: ['العائد على حقوق الملكية', H(pc(pl.net, eq))] },
+    { c: ['الكفاءة'], cls: 'h' }, { lvl: 1, c: ['متوسط فترة تحصيل ديون العملاء', H(d(ar, pl.inc))] }, { lvl: 1, c: ['متوسط فترة السداد للموردين', H(d(ap, pl.cogs))] }, { lvl: 1, c: ['معدل دوران المخزون (مرة)', H(x(pl.cogs, inv))] }, { lvl: 1, c: ['المخزون يكفي كم يوم بيع', H(d(inv, pl.cogs))] },
+    { c: ['الملاءة'], cls: 'h' }, { lvl: 1, c: ['الديون إلى حقوق الملكية', H(x(tl, eq))] }] }; };
+function ageB(days) { return days <= 0 ? 'cur' : days <= 30 ? 'b30' : days <= 60 ? 'b60' : days <= 90 ? 'b90' : 'b91'; }
+function agingTable(rows, who, note) { const T = { cur: 0, b30: 0, b60: 0, b90: 0, b91: 0, tot: 0 }; const R = rows.map(r => { for (const k in T) T[k] += r[k]; return { c: [r.name, r.cur, r.b30, r.b60, r.b90, r.b91, r.tot] }; });
+  R.push({ c: ['الإجمالي', ...['cur', 'b30', 'b60', 'b90', 'b91', 'tot'].map(k => r2(T[k]))], cls: 'g' }); return { cols: [who, 'لسه ما حلّ', '1-30 يوم', '31-60', '61-90', 'أكتر من 90', 'الإجمالي'], rows: R, note }; }
+REP.araging = s => { const by = {};
+  safe(() => app().finals('all'), []).forEach(v => { if (v.deleted) return; const d0 = isoOf(v.ts); if (d0 > s.asof) return; const rem = num(v.remaining); if (rem <= 0.5) return;
+    const due = isoOk(v.dueDate) ? v.dueDate : d0, k = (v.customer || '') + '|' + (v.phone || ''), r = by[k] || (by[k] = { name: v.customer || '—', cur: 0, b30: 0, b60: 0, b90: 0, b91: 0, tot: 0 }); const b = ageB(daysBetween(due, s.asof)); r[b] += rem; r.tot += rem; });
+  return agingTable(Object.values(by).sort((a, b) => b.tot - a.tot), 'العميل', 'من شاشة الديون: المتبقي على كل فاتورة مقسوم حسب موعد السداد.'); };
+REP.apaging = s => { const by = {};
+  (app().state.purchases || []).forEach(p => { const d0 = isoOk(p.date) ? p.date : isoOf(p.ts); if (d0 > s.asof) return; const due = safe(() => app().puDue(p), 0); if (due <= 0.5) return;
+    const dd = isoOk(p.dueDate) ? p.dueDate : d0, r = by[p.supplier || '—'] || (by[p.supplier || '—'] = { name: p.supplier || '—', cur: 0, b30: 0, b60: 0, b90: 0, b91: 0, tot: 0 }); const b = ageB(daysBetween(dd, s.asof)); r[b] += due; r.tot += due; });
+  return agingTable(Object.values(by).sort((a, b) => b.tot - a.tot), 'المورّد', 'المتبقي على كل فاتورة شراء حسب عمرها من تاريخها.'); };
+REP.custbal = s => { const by = {}; (A.L().byAcc[S('ar')] || []).forEach(p => { if (p.d > s.asof) return; const k = p.party || '—'; by[k] = (by[k] || 0) + p.a; });
+  const rows = Object.entries(by).filter(e => Math.abs(e[1]) > 0.5).sort((a, b) => b[1] - a[1]); return { cols: ['العميل', 'الرصيد'], rows: [...rows.map(([k, v]) => ({ c: [k, r2(v)] })), { c: ['الإجمالي', sum(rows, r => r[1])], cls: 'g' }] }; };
+REP.supstmt = s => { const [f, t] = rrange(s), names = [...new Set((app().state.purchases || []).map(p => p.supplier).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar')), who = s.sup || names[0] || '';
+  const ps = (A.L().byAcc[S('ap')] || []).filter(p => p.party === who && (!t || p.d <= t)); let open = 0; const R = [];
+  ps.filter(p => f && p.d < f).forEach(p => { open += -p.a; }); R.push({ c: ['رصيد أول المدة', '', '', '', r2(open)], cls: 's' }); let run = open;
+  ps.filter(p => !f || p.d >= f).forEach(p => { run += -p.a; R.push({ c: [{ t: fdt(p.d), on: `ACC.showDoc(${p.k})` }, (A.TYN[p.ty] || '') + ' ' + (p.no || ''), p.a < 0 ? -p.a : '', p.a > 0 ? p.a : '', r2(run)] }); });
+  R.push({ c: ['الرصيد المستحق للمورّد', '', '', '', r2(run)], cls: 'g' });
+  return { cols: ['التاريخ', 'البيان', 'علينا (فواتير)', 'دفعنا / مرتجع', 'الرصيد'], nc: [2, 3, 4], rows: R, per: esc(who) + (f ? ` — من ${fdt(f)} إلى ${fdt(t)}` : ''), extra: `<div><label class="f">المورّد</label><select onchange="ACC.rpSet('supstmt','sup',this.value)">${names.map(n => `<option ${n === who ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>` }; };
+REP.invval = s => { const prods = {}; (app().state.products || []).forEach(p => { prods[p.pn] = p; }); const inv = A.L().inv; let tv = 0;
+  const rows = Object.keys(inv).map(pn => ({ pn, x: inv[pn] })).filter(r => r.x.q > 0 || Math.abs(r.x.v) > 0.5).sort((a, b) => b.x.v - a.x.v); rows.forEach(r => { tv += r.x.v; });
+  return { cols: ['الصنف', 'رقم القطعة', 'الكمية', 'متوسط التكلفة', 'القيمة', '٪'], nc: [2, 3, 4, 5], rows: [...rows.slice(0, 1500).map(r => ({ c: [(prods[r.pn] || {}).ar || r.pn, { h: `<span class="an">${esc(r.pn)}</span>` }, { h: `<span class="an">${fmt(r.x.q)}</span>` }, r.x.q ? r2(r.x.v / r.x.q) : 0, r2(r.x.v), { h: `<span class="an">${tv ? (r.x.v / tv * 100).toFixed(1) : 0}٪</span>` }] })), { c: ['الإجمالي', '', '', '', r2(tv), ''], cls: 'g' }],
+    note: `رصيد حساب المخزون في الدفاتر: ${fmt(A.bal(S('inv')))} — بتكلفة الوصول (متوسط مرجّح من فواتير الشراء اللي وصلت).`, per: 'حتى اليوم' }; };
+REP.salesitem = s => { const [f, t] = rrange(s), by = {};
+  safe(() => app().finals('all'), []).forEach(v => { if (v.deleted) return; const d = isoOf(v.ts); if ((f && d < f) || (t && d > t) || (s.bid && v.branchId !== s.bid)) return; (v.rows || []).forEach(r => { const k = r.pn || r.ar; const x = by[k] || (by[k] = { ar: r.ar, q: 0, a: 0, c: 0 }); x.q += num(r.qty); x.a += num(r.line) || num(r.price) * num(r.qty); }); });
+  A.L().posts.forEach(p => { if (!p.pn || (f && p.d < f) || (t && p.d > t) || (s.bid && p.bid !== s.bid)) return; const a = acc(p.acc); if (a && a.sys === 'cogs' && by[p.pn]) by[p.pn].c += p.a; });
+  const rows = Object.entries(by).sort((a, b) => (b[1].a - b[1].c) - (a[1].a - a[1].c)); const T = { a: 0, c: 0 }; rows.forEach(([, x]) => { T.a += x.a; T.c += x.c; });
+  const pc = (a, b) => ({ h: `<span class="an ${b && (a / b) < 0.1 ? 'red' : ''}">${b ? fmt(a / b * 100) : 0}٪</span>` });
+  return { cols: ['الصنف', 'الكمية', 'المبيعات', 'التكلفة', 'الربح', 'الهامش'], rows: [...rows.slice(0, 1500).map(([k, x]) => ({ c: [x.ar || k, { h: `<span class="an">${fmt(x.q)}</span>` }, r2(x.a), r2(x.c), r2(x.a - x.c), pc(x.a - x.c, x.a)] })), { c: ['الإجمالي', '', r2(T.a), r2(T.c), r2(T.a - T.c), pc(T.a - T.c, T.a)], cls: 'g' }], note: 'المبيعات قبل خصم الفاتورة. التكلفة بالمتوسط المرجّح وقت البيع. الأصناف مرتّبة من الأكتر ربح.' }; };
+REP.openpo = () => { const ls = (app().state.purchases || []).filter(p => p.status === 'ordered'); return { cols: ['التاريخ', 'الرقم', 'المورّد', 'الأصناف', 'القيمة', ''], nc: [4], rows: ls.map(p => ({ c: [fdt(isoOk(p.date) ? p.date : isoOf(p.ts)), String(p.no || ''), p.supplier || '', String((p.rows || []).length), num(p.totalSdg), { h: `<a class="lk" onclick="ACC.printPO('${p.id}')">🖨 أمر شراء</a>` }] })), per: 'حتى اليوم' }; };
+REP.tax = s => { const [f, t] = rrange(s); let out = 0, outB = 0, inn = 0, inB = 0; const R = [{ c: ['ضريبة المبيعات (المخرجات)'], cls: 'h' }];
+  A.L().posts.filter(p => p.tx && (!f || p.d >= f) && (!t || p.d <= t)).forEach(p => { if (p.tx === 'out') { out += -p.a; outB += p.txb; R.push({ lvl: 1, c: [{ t: fdt(p.d) + ' — ' + (p.no || ''), on: `ACC.showDoc(${p.k})` }, r2(p.txb), r2(-p.a)] }); } else { inn += p.a; inB += p.txb; } });
+  R.push({ c: ['إجمالي المخرجات', r2(outB), r2(out)], cls: 's' }, { c: ['ضريبة المشتريات (المدخلات)', r2(inB), r2(inn)], cls: 's' }, { c: ['الصافي المستحق', '', r2(out - inn)], cls: 'g' });
+  return { cols: ['المستند', 'المبلغ الخاضع', 'الضريبة'], rows: R }; };
+REP.budget = s => { let [f, t] = rrange(s); if (!f) { f = A.fyStart(today()); t = addDays(addMonths(f, 12), -1); } const fy = A.fyStart(f), b = (A.cfg().budgets || []).find(x => x.fy === fy);
+  if (!b) return { cols: [], rows: [], note: 'ما في موازنة للسنة اللي بتبدأ ' + fdt(fy) + ' — اعملها من «الموازنات».' };
+  const mi = []; for (let i = 0; i < 12; i++) { const m = addMonths(fy, i); if (mEnd(m) >= f && m <= t) mi.push(i); } const R = [], T = {};
+  PL_TYPES.forEach(ty => { const rows = []; A.cfg().accounts.filter(a => a.type === ty).sort(accSort).forEach(a => { const act = r2(nat(a) * A.raw(a.id, t, f)), bud = r2(mi.reduce((x, i) => x + num((b.amts[a.id] || [])[i]), 0)); if (!act && !bud) return;
+    rows.push({ lvl: 1, c: [{ t: accName(a.id), on: drill(a.id, f, t) }, act, bud, r2(act - bud), { h: `<span class="an">${bud ? fmt(act / bud * 100) + '٪' : '—'}</span>` }] }); const x = T[ty] || (T[ty] = { a: 0, b: 0 }); x.a += act; x.b += bud; });
+    if (rows.length) R.push({ c: [AT[ty].n], cls: 'h' }, ...rows, { c: ['إجمالي ' + AT[ty].n, r2(T[ty].a), r2(T[ty].b), r2(T[ty].a - T[ty].b), ''], cls: 's' }); });
+  const g = k => T[k] || { a: 0, b: 0 }, na = g('inc').a - g('cogs').a - g('exp').a + g('oi').a - g('oe').a, nb = g('inc').b - g('cogs').b - g('exp').b + g('oi').b - g('oe').b;
+  R.push({ c: ['صافي الربح', r2(na), r2(nb), r2(na - nb), ''], cls: 'g' }); return { cols: ['الحساب', 'الفعلي', 'الموازنة', 'الفرق', '٪ من الموازنة'], rows: R }; };
+
+/* =====================================================================
+   الضرائب
+   ===================================================================== */
+PAGES.tax = () => { const df = A.dateFilter('tq'); let out = 0, base = 0; A.L().posts.forEach(p => { if (p.tx !== 'out' || (df.from && p.d < df.from) || (df.to && p.d > df.to)) return; out += -p.a; base += p.txb; });
+  const due = A.bal(S('taxout')) - A.bal(S('taxin'));
+  return `<div class="flt">${df.html}<div style="flex:1"></div><button class="ab pri" onclick="ACC.taxPay()">تسجيل سداد الضريبة</button></div>
+  <div class="grid g3" style="margin-bottom:12px"><div class="card"><div class="sm mut">ضريبة المبيعات في الفترة</div><div class="kpi">${fmt(out)}</div><div class="sm mut">على مبيعات خاضعة ${fmt(base)}</div></div>
+  <div class="card"><div class="sm mut">نسبة الضريبة المضبوطة</div><div class="kpi">${num(A.cfg().vatRate)}٪</div><div class="sm mut">من إعدادات الحسابات</div></div>
+  <div class="card" style="border-color:#c8a24a"><div class="sm mut">الرصيد المستحق للضرائب الآن</div><div class="kpi ${due > 0 ? 'red' : ''}">${fmt(due)}</div></div></div>
+  <div class="note">الضريبة اللي بتتحسب في فواتير البيع بتتقيّد لوحدها على «ضريبة القيمة المضافة المستحقة». لما تسدّد الإقرار سجّله من الزر فوق — بيعمل قيد يقفل الرصيد من الخزنة أو البنك. <a class="lk" onclick="ACC.openReport('tax')">التقرير التفصيلي ←</a></div>`; };
+A.taxPay = () => { const due = r2(A.bal(S('taxout')) - A.bal(S('taxin'))); A.jeForm(null, { memo: 'سداد ضريبة القيمة المضافة', lines: [{ acc: S('taxout'), dr: due > 0 ? due : '' }, { acc: A.bankAcc(), cr: due > 0 ? due : '' }, {}] }); };
+
+/* =====================================================================
+   الموازنات
+   ===================================================================== */
+PAGES.budget = () => { const fy = A.fv('fy', A.fyStart(today())), b = (A.cfg().budgets || []).find(x => x.fy === fy), months = [...Array(12)].map((_, i) => addMonths(fy, i)), accs = A.cfg().accounts.filter(a => a.active !== false && isPL(a)).sort(accSort), base = A.fyStart(today());
+  return `<div class="flt"><div><label class="f">السنة المالية</label><select onchange="ACC.setf('fy',this.value)">${[addMonths(base, -12), base, addMonths(base, 12)].map(f => `<option value="${f}" ${f === fy ? 'selected' : ''}>${fdt(f)} — ${fdt(addDays(addMonths(f, 12), -1))}</option>`).join('')}</select></div>
+  ${b ? `<button class="ab" onclick="ACC.budFill('${fy}')">عبّيها من فعلي السنة الفاتت</button><button class="ab" onclick="ACC.openReport('budget')">الفعلي مقابل الموازنة</button><button class="ab dng" onclick="ACC.budDel('${fy}')">حذف</button>` : `<button class="ab pri" onclick="ACC.budNew('${fy}')">＋ موازنة للسنة دي</button>`}</div>
+  ${b ? `<div class="tw"><table class="t"><thead><tr><th>الحساب</th>${months.map(m => `<th class="n">${mShort(m)}</th>`).join('')}<th class="n">السنة</th><th></th></tr></thead><tbody>
+  ${accs.map(a => { const v = b.amts[a.id] || []; return `<tr><td style="white-space:nowrap">${esc(accName(a.id))}</td>${months.map((m, i) => `<td style="padding:3px"><input type="number" style="width:86px;padding:4px" value="${v[i] || ''}" onchange="ACC.budSet('${fy}','${a.id}',${i},this.value)"></td>`).join('')}<td class="n b">${fmt(sum(v))}</td><td><a class="lk sm" onclick="ACC.budSpread('${fy}','${a.id}')">وزّع</a></td></tr>`; }).join('')}</tbody></table></div>` : '<div class="card empty">ما في موازنة للسنة دي</div>'}`; };
+A.budNew = fy => { A.mutate(c => { c.budgets = c.budgets || []; c.budgets.push({ id: uid(), fy, amts: {} }); }); setTimeout(A.render, 30); };
+A.budSet = (fy, a, i, v) => { A.mutate(c => { const b = c.budgets.find(x => x.fy === fy); (b.amts[a] || (b.amts[a] = Array(12).fill(0)))[i] = num(v); }); setTimeout(A.render, 30); };
+A.budSpread = async (fy, a) => { const v = await A.promptBox('المبلغ السنوي', { type: 'number' }); if (v == null) return; A.mutate(c => { const b = c.budgets.find(x => x.fy === fy), m = r2(num(v) / 12); b.amts[a] = Array(12).fill(m); b.amts[a][11] = r2(num(v) - m * 11); }); setTimeout(A.render, 30); };
+A.budFill = fy => { const ly = addMonths(fy, -12); A.mutate(c => { const b = c.budgets.find(x => x.fy === fy); c.accounts.filter(isPL).forEach(a => { const arr = []; for (let i = 0; i < 12; i++) { const f = addMonths(ly, i); arr.push(r2(nat(a) * A.raw(a.id, mEnd(f), f))); } if (arr.some(x => x)) b.amts[a.id] = arr; }); }); A.toast('اتعبّت من فعلي السنة الفاتت'); setTimeout(A.render, 30); };
+A.budDel = async fy => { if (await A.ask('حذف موازنة السنة دي؟', { danger: true, ok: 'احذف' })) { A.mutate(c => { c.budgets = c.budgets.filter(x => x.fy !== fy); }); setTimeout(A.render, 30); } };
+
+/* =====================================================================
+   المتكررة (مصاريف بتتسجّل لوحدها + قيود)
+   ===================================================================== */
+const FREQ = { m: 'كل شهر', w: 'كل أسبوع', y: 'كل سنة' };
+const nextD = (d, f) => f === 'w' ? addDays(d, 7) : f === 'y' ? addMonths(d, 12) : addMonths(d, 1);
+PAGES.recur = () => { const L = A.cfg().recurring || [], kinds = safe(() => app().constructor.EXPENSE_KINDS, []);
+  return `<div class="row" style="margin-bottom:12px"><div class="sp"></div><button class="ab pri" onclick="ACC.recurForm()">＋ مصروف متكرر</button></div>
+  <div class="note" style="margin-bottom:12px">المصروف المتكرر (إيجار، اشتراك نت، حراسة…) بيتسجّل لوحده في «المصاريف» في موعده، أو بيظهر تذكير لو اخترت كده.</div>
+  ${L.length ? `<div class="tw"><table class="t"><thead><tr><th>الاسم</th><th>النوع</th><th class="n">المبلغ</th><th>التكرار</th><th>الموعد الجاي</th><th>الطريقة</th><th></th></tr></thead><tbody>
+  ${L.map(r => `<tr><td><b>${esc(r.name)}</b>${r.active === false ? ' <span class="bdg">واقف</span>' : ''}</td><td>${esc((kinds.find(k => k[0] === r.kind) || [, 'أخرى'])[1])}</td><td class="n">${N(r.amount)}</td><td>${FREQ[r.freq] || ''}</td><td>${fdt(r.next)} ${r.next <= today() && r.active !== false ? '<span class="bdg o">مستحق</span>' : ''}</td><td>${r.mode === 'auto' ? '<span class="bdg g">تلقائي</span>' : '<span class="bdg b">تذكير</span>'}</td>
+  <td style="white-space:nowrap"><a class="lk sm" onclick="ACC.recurRun('${r.id}')">سجّله الآن</a> · <a class="lk sm" onclick="ACC.recurForm('${r.id}')">تعديل</a> · <a class="lk sm" onclick="ACC.recurToggle('${r.id}')">${r.active === false ? 'شغّله' : 'وقّفه'}</a></td></tr>`).join('')}</tbody></table></div>` : '<div class="card empty">ما في مصاريف متكررة</div>'}`; };
+A.recurForm = id => { if (!A.canEdit()) return A.toast('محتاج صلاحية «إدارة الحسابات»', 'err');
+  const r = id ? (A.cfg().recurring || []).find(x => x.id === id) : { freq: 'm', mode: 'remind', next: addMonths(mStart(today()), 1), kind: 'rent', bid: app().state.branchId }, kinds = safe(() => app().constructor.EXPENSE_KINDS, []);
+  const ov = A.modal({ title: id ? 'تعديل مصروف متكرر' : 'مصروف متكرر جديد', body: `<div class="fg"><div class="wa"><label class="f">الاسم</label><input id="rc-n" value="${esc(r.name || '')}" placeholder="إيجار المحل" autofocus></div>
+   <div><label class="f">النوع</label><select id="rc-k">${kinds.map(([k, n]) => `<option value="${k}" ${k === r.kind ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div><div><label class="f">المبلغ</label><input type="number" id="rc-a" value="${r.amount || ''}"></div>
+   <div><label class="f">الفرع</label><select id="rc-b">${A.branchesAll().map(b => `<option value="${b.id}" ${b.id === r.bid ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div><div><label class="f">التكرار</label><select id="rc-f">${Object.entries(FREQ).map(([k, n]) => `<option value="${k}" ${k === r.freq ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+   <div><label class="f">الموعد الجاي</label><input type="date" id="rc-d" value="${r.next || today()}"></div><div><label class="f">الطريقة</label><select id="rc-m"><option value="auto" ${r.mode === 'auto' ? 'selected' : ''}>يتسجّل لوحده</option><option value="remind" ${r.mode !== 'auto' ? 'selected' : ''}>تذكير بس</option></select></div></div>`,
+    foot: `<button class="ab pri" id="rc-s">حفظ</button><button class="ab" onclick="ACC.close()">إلغاء</button>${id ? `<button class="ab dng" style="margin-inline-start:auto" id="rc-x">حذف</button>` : ''}` });
+  ov.querySelector('#rc-s').onclick = () => { const v = k => ov.querySelector('#rc-' + k).value; if (!v('n').trim() || !(num(v('a')) > 0)) return A.toast('اكتب الاسم والمبلغ', 'err');
+    A.mutate(c => { c.recurring = c.recurring || []; const rec = { id: id || uid(), name: v('n').trim(), kind: v('k'), amount: r2(num(v('a'))), bid: v('b'), freq: v('f'), next: v('d'), mode: v('m'), active: r.active !== false };
+      if (id) c.recurring = c.recurring.map(x => x.id === id ? rec : x); else c.recurring.push(rec); }, 'مصروف متكرر', v('n')); A.close(true); setTimeout(A.render, 30); };
+  const x = ov.querySelector('#rc-x'); if (x) x.onclick = () => { A.mutate(c => { c.recurring = c.recurring.filter(y => y.id !== id); }); A.close(true); setTimeout(A.render, 30); }; };
+A.recurToggle = id => { A.mutate(c => { const r = c.recurring.find(x => x.id === id); r.active = r.active === false; }); setTimeout(A.render, 30); };
+function addExpense(r, date) { const a = app(), d = pd(date); const rec = { id: 'ex' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: r.kind, amount: r.amount, date, ts: d.getTime(), note: r.name + ' (متكرر)', user: safe(() => a.currentUser(), ''), branchId: r.bid, savedTs: Date.now(), rec: r.id };
+  a.setState(s => ({ expenses: [rec, ...(s.expenses || [])] }), () => { try { a.saveNow('expenses'); } catch (e) {} }); try { a.audit('تسجيل مصروف', safe(() => a.expKindLabel(r.kind), r.kind) + ' — ' + money(r.amount) + ' — ' + date + ' (متكرر)'); } catch (e) {} }
+A.recurRun = id => { const r = (A.cfg().recurring || []).find(x => x.id === id); if (!r) return; addExpense(r, r.next <= today() ? r.next : today()); A.mutate(c => { const x = c.recurring.find(y => y.id === id); x.next = nextD(x.next, x.freq); }); A.toast('اتسجّل المصروف ✓'); setTimeout(A.render, 60); };
+A.runRecurring = () => { const c = A.cfg(); if (!c || !A.canEdit()) return; const due = (c.recurring || []).filter(r => r.active !== false && r.mode === 'auto' && r.next && r.next <= today()); if (!due.length) return; let n = 0;
+  const next = {}; due.forEach(r => { let d = r.next, g = 0; while (d <= today() && g++ < 24) { addExpense(r, d); n++; d = nextD(d, r.freq); } next[r.id] = d; });
+  A.mutate(cf => { cf.recurring.forEach(r => { if (next[r.id]) r.next = next[r.id]; }); }); A.toast('اتسجّل ' + n + ' مصروف متكرر تلقائياً'); };
+
+/* =====================================================================
+   إقفال الدفاتر
+   ===================================================================== */
+PAGES.close = () => { const c = A.cfg();
+  return `<div class="card" style="max-width:720px"><h3>إقفال الدفاتر</h3><p class="sm" style="line-height:1.9">بعد ما تقفل شهر أو سنة، أي قيد يدوي أو تسوية أو تحويل بتاريخ قبل الإقفال بيطلب كلمة السر. ما محتاج قيود إقفال آخر السنة: أرباح السنين الفاتت بتترحّل لوحدها لـ«أرباح محتجزة» في الميزانية.</p>
+  <div class="grid g2"><div><label class="f">الإقفال لحدي تاريخ</label><input type="date" id="cl-d" value="${esc(c.closeDate || '')}"></div><div><label class="f">كلمة سر الإقفال</label><input type="password" id="cl-p" placeholder="${c.closeHash ? '•••••• (محفوظة — فاضية = نفسها)' : 'من غير كلمة سر = تحذير بس'}"></div></div>
+  <div class="row" style="margin-top:12px"><button class="ab pri" onclick="ACC.closeSave()">حفظ الإقفال</button>${c.closeDate ? `<button class="ab dng" onclick="ACC.closeClear()">فك الإقفال</button>` : ''}</div>
+  ${c.closeDate ? `<p class="note" style="margin-top:12px">الدفاتر مقفولة لحدي ${fdt(c.closeDate)}${c.closeHash ? ' بكلمة سر' : ''}.</p>` : ''}
+  <p class="warn" style="margin-top:12px">الإقفال هسه بيحمي قيود الحسابات. تعديل فاتورة أو مصروف قديم من شاشته الأصلية لسه مسموح لمن عنده الصلاحية، وبيغيّر أرقام الفترة المقفولة — استعمل صلاحيات المستخدمين عشان تحدّ منو.</p></div>`; };
+A.closeSave = async () => { if (!A.canEdit()) return A.toast('محتاج صلاحية «إدارة الحسابات»', 'err'); const d = $('#cl-d').value, p = $('#cl-p').value; if (!d) return A.toast('اختر التاريخ', 'err');
+  const c = A.cfg(); if (c.closeHash && !(await A.guardClosed([c.closeDate]))) return; const salt = uid(), h = p ? await A.hash(p, salt) : null;
+  A.mutate(cf => { cf.closeDate = d; if (h) { cf.closeSalt = salt; cf.closeHash = h; } }, 'إقفال الدفاتر', 'لحدي ' + d); A.toast('اتقفلت الدفاتر لحدي ' + fdt(d)); setTimeout(A.render, 30); };
+A.closeClear = async () => { const c = A.cfg(); if (!(await A.guardClosed([c.closeDate]))) return; A.mutate(cf => { cf.closeDate = ''; cf.closeHash = ''; }, 'فك إقفال الدفاتر', ''); setTimeout(A.render, 30); };
+
+/* =====================================================================
+   مرتجع لمورّد (إشعار مدين) — بينقص المخزون ودين المورّد
+   ===================================================================== */
+let SR = null;
+A.supRetForm = () => { if (!A.canEdit()) return A.toast('محتاج صلاحية «إدارة الحسابات»', 'err');
+  const names = [...new Set((app().state.purchases || []).map(p => p.supplier).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+  SR = { supplier: names[0] || '', date: today(), bid: app().state.branchId, settle: 'credit', rows: [{ pn: '', qty: '' }], note: '' };
+  const ov = A.modal({ title: '↩ مرتجع لمورّد', w: true, body: `<div class="fg" style="margin-bottom:12px"><div class="w2"><label class="f">المورّد</label><input id="sr-s" list="sr-sl" value="${esc(SR.supplier)}"><datalist id="sr-sl">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
+   <div><label class="f">التاريخ</label><input type="date" id="sr-d" value="${SR.date}"></div><div><label class="f">من فرع</label><select id="sr-b">${A.branchesAll().map(b => `<option value="${b.id}" ${b.id === SR.bid ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>
+   <div class="w2"><label class="f">التسوية</label><select id="sr-t"><option value="credit">بينقص من اللي علينا للمورّد</option><option value="cash">المورّد رجّع كاش</option><option value="xfer">المورّد رجّع تحويل</option></select></div><div class="w2"><label class="f">السبب</label><input id="sr-n" placeholder="قطع معيبة / غلط في الشحنة"></div></div>
+   <table class="ln"><thead><tr><th>رقم القطعة</th><th>الصنف</th><th style="width:100px">الكمية</th><th style="width:130px">تكلفة الوحدة</th><th></th></tr></thead><tbody id="sr-tb"></tbody></table><button class="ab sm" style="margin-top:8px" onclick="ACC.srAdd()">＋ صنف</button>
+   <p class="sm mut">الكمية بتنقص من مخزون الفرع. لو تكلفة الوحدة فاضية بتتحسب بمتوسط التكلفة.</p>`, foot: `<button class="ab pri" onclick="ACC.srSave()">حفظ المرتجع</button><button class="ab" onclick="ACC.close()">إلغاء</button>` });
+  srDraw(ov); };
+function srDraw(ov = document.querySelector('.acx-ov:last-child')) { const prods = app().state.products || []; const tb = ov.querySelector('#sr-tb');
+  tb.innerHTML = SR.rows.map((r, i) => { const p = prods.find(x => x.pn === r.pn); return `<tr><td><input data-i="${i}" data-k="pn" value="${esc(r.pn)}" dir="ltr" list="sr-pl"></td><td class="sm">${esc(p ? p.ar : '')}</td><td><input type="number" data-i="${i}" data-k="qty" value="${r.qty}"></td><td><input type="number" data-i="${i}" data-k="cost" value="${r.cost || ''}" placeholder="${r.pn ? fmt(A.L().avg(r.pn)) : ''}"></td><td><button class="ab sm dng" onclick="ACC.srDel(${i})">✕</button></td></tr>`; }).join('') + `<datalist id="sr-pl">${prods.slice(0, 3000).map(p => `<option value="${esc(p.pn)}">${esc(p.ar || '')}</option>`).join('')}</datalist>`;
+  tb.onchange = e => { const el = e.target, i = +el.dataset.i, k = el.dataset.k; if (k == null) return; SR.rows[i][k] = el.value; if (k === 'pn') srDraw(ov); }; }
+A.srAdd = () => { SR.rows.push({ pn: '', qty: '' }); srDraw(); };
+A.srDel = i => { SR.rows.splice(i, 1); if (!SR.rows.length) SR.rows.push({ pn: '', qty: '' }); srDraw(); };
+A.srSave = async () => { const ov = document.querySelector('.acx-ov:last-child'), v = k => ov.querySelector('#sr-' + k).value; const rows = SR.rows.filter(r => r.pn && num(r.qty) > 0).map(r => ({ pn: r.pn.trim(), qty: num(r.qty), cost: num(r.cost) || '' }));
+  if (!v('s').trim()) return A.toast('اكتب اسم المورّد', 'err'); if (!rows.length) return A.toast('أضف صنف وكمية', 'err'); if (!(await A.guardClosed([v('d')]))) return;
+  const a = app(), bid = v('b'), prods = a.state.products || [], amt = r2(sum(rows, r => r.qty * (num(r.cost) || A.L().avg(r.pn))));
+  const rid = 'sr' + uid(), sup = v('s').trim(), settle = v('t');
+  A.mutate(c => { c.supRets = c.supRets || []; c.supRets.unshift({ id: rid, no: A.nextNo(c, 'sr', 0), date: v('d'), ts: Date.now(), supplier: sup, bid, settle, note: v('n').trim(), amount: amt, rows: rows.map(r => ({ ...r, ar: (prods.find(p => p.pn === r.pn) || {}).ar || '' })) }); }, 'مرتجع لمورّد', sup + ' — ' + money(amt));
+  // المرتجع على الحساب بينقص المتبقي في فواتير شراء المورّد نفسها (الأقدم أولاً) — عشان شاشة المشتريات تقول نفس رقم الدفاتر
+  a.setState(s => { const stock = { ...(s.stock || {}) }, m = { ...(stock[bid] || {}) }; rows.forEach(r => { m[r.pn] = Math.max(0, (num(m[r.pn])) - r.qty); }); stock[bid] = m;
+    let purchases = s.purchases;
+    if (settle === 'credit') { let left = amt; const key = x => String(x || '').trim(); const open = (s.purchases || []).filter(p => key(p.supplier) === key(sup) && safe(() => a.puDue(p), 0) > 0).sort((x, y) => (x.ts || 0) - (y.ts || 0)); const alloc = {};
+      open.forEach(p => { if (left <= 0) return; const x = Math.min(left, a.puDue(p)); alloc[p.id] = x; left -= x; });
+      purchases = (s.purchases || []).map(p => { const x = alloc[p.id]; if (!x) return p; const paid = num(p.paid) + x; return { ...p, payments: [...(p.payments || []), { id: rid + '_' + String(p.id).slice(-5), ts: Date.now(), date: v('d'), amount: x, method: 'مرتجع', returnId: rid, note: 'مرتجع لمورّد' }], paid, remaining: Math.max(0, num(p.totalSdg) - paid) }; }); }
+    return { stock, purchases, products: safe(() => a.applyBranchStock(s.products, stock, s.branchId), s.products) }; }, () => { try { a.saveNow('stock', 'products', 'purchases'); } catch (e) {} });
+  A.close(true); A.toast('اتسجّل المرتجع — ' + money(amt)); setTimeout(A.render, 60); };
+A.supRetDelete = async id => { const r = (A.cfg().supRets || []).find(x => x.id === id); if (!r || !(await A.ask('إلغاء المرتجع ورجوع الكميات للمخزون؟', { danger: true, ok: 'إلغاء المرتجع' }))) return;
+  A.mutate(c => { c.supRets = c.supRets.filter(x => x.id !== id); }, 'إلغاء مرتجع مورّد', '#' + r.no); const a = app();
+  a.setState(s => { const stock = { ...(s.stock || {}) }, m = { ...(stock[r.bid] || {}) }; (r.rows || []).forEach(x => { m[x.pn] = num(m[x.pn]) + num(x.qty); }); stock[r.bid] = m;
+    const purchases = (s.purchases || []).map(p => { if (!(p.payments || []).some(x => x.returnId === id)) return p; const pl = p.payments.filter(x => x.returnId !== id), paid = num(p.paid) - sum(p.payments.filter(x => x.returnId === id), x => num(x.amount)); return { ...p, payments: pl, paid, remaining: Math.max(0, num(p.totalSdg) - paid) }; });
+    return { stock, purchases, products: safe(() => a.applyBranchStock(s.products, stock, s.branchId), s.products) }; }, () => { try { a.saveNow('stock', 'products', 'purchases'); } catch (e) {} });
+  A.close(true); setTimeout(A.render, 60); };
+
+/* ---------------- طباعة أمر شراء (للمطلوبة — في الطريق) ---------------- */
+A.printPO = id => { const a = app(), p = (a.state.purchases || []).find(x => x.id === id); if (!p) return; const st = a.state.settings || {};
+  const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>أمر شراء ${esc(p.no || '')}</title><style>body{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#152a4a;margin:24px}h1{color:#1d3a63;margin:0}table{width:100%;border-collapse:collapse;margin-top:16px}th{background:#1d3a63;color:#fff;padding:8px;text-align:right}td{padding:7px 8px;border-bottom:1px solid #dbe2ec}.n{direction:ltr;text-align:right;font-family:'IBM Plex Sans',sans-serif}.hd{display:flex;justify-content:space-between;border-bottom:3px solid #c8a24a;padding-bottom:12px}</style></head><body>
+  <div class="hd"><div><b style="font-size:18px">${esc(st.companyName || st.company || '')}</b><div>${esc(st.address || '')}</div><div class="n">${esc(st.phones || st.phone || '')}</div></div><div style="text-align:left"><h1>أمر شراء</h1><div>رقم <b class="n">${esc(p.no || '')}</b></div><div>${fdt(isoOk(p.date) ? p.date : isoOf(p.ts))}</div></div></div>
+  <p>إلى: <b>${esc(p.supplier || '')}</b> ${p.supplierPhone ? '— <span class="n">' + esc(p.supplierPhone) + '</span>' : ''}</p>
+  <table><thead><tr><th>#</th><th>رقم القطعة</th><th>الصنف</th><th>الكمية</th><th>سعر الوحدة (${esc(p.currency || '')})</th></tr></thead><tbody>${(p.rows || []).map((r, i) => `<tr><td>${i + 1}</td><td class="n">${esc(r.pn || '')}</td><td>${esc(r.ar || '')}</td><td class="n">${fmt(num(r.qty))}</td><td class="n">${r.unit ? fmt(num(r.unit)) : ''}</td></tr>`).join('')}</tbody></table>
+  ${p.note ? `<p>ملاحظة: ${esc(p.note)}</p>` : ''}<p style="margin-top:40px">التوقيع: ____________________</p></body></html>`;
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0'; document.body.appendChild(f); f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close(); setTimeout(() => { f.contentWindow.print(); setTimeout(() => f.remove(), 2000); }, 300); };
+
+/* =====================================================================
+   كروت لوحة التحكم (بتتضاف تحت لوحتك)
+   ===================================================================== */
+A.dashHTML = () => {
+  const td = today(), m = A.plSum(mStart(td), td), c = A.cfg(), banks = c.accounts.filter(a => a.active !== false && a.type === 'bank').sort(accSort);
+  const months = [...Array(12)].map((_, i) => addMonths(mStart(td), i - 11)), inc = {}, ex = {};
+  A.L().posts.forEach(p => { const a = acc(p.acc); if (!a || !isPL(a)) return; const k = p.d.slice(0, 7); if (a.type === 'inc' || a.type === 'oi') inc[k] = (inc[k] || 0) - p.a; else ex[k] = (ex[k] || 0) + p.a; });
+  const mx = Math.max(1, ...months.map(x => Math.max(inc[x.slice(0, 7)] || 0, ex[x.slice(0, 7)] || 0)));
+  const bars = months.map(x => { const k = x.slice(0, 7), i = Math.max(0, inc[k] || 0), e = Math.max(0, ex[k] || 0); return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0"><div style="height:110px;display:flex;align-items:flex-end;gap:2px"><i title="إيرادات ${fmt(i)}" style="display:block;width:9px;height:${i / mx * 108}px;background:#1d3a63;border-radius:2px 2px 0 0"></i><i title="مصروفات ${fmt(e)}" style="display:block;width:9px;height:${e / mx * 108}px;background:#c8a24a;border-radius:2px 2px 0 0"></i></div><span class="sm mut" style="font-size:10px">${mShort(x).slice(0, 3)}</span></div>`; }).join('');
+  const due = (app().state.purchases || []).filter(p => safe(() => app().puDue(p), 0) > 0).sort((a, b) => (a.ts || 0) - (b.ts || 0)).slice(0, 5);
+  const exAcc = {}; A.L().posts.forEach(p => { if (p.d < mStart(td) || p.d > td) return; const a = acc(p.acc); if (a && (a.type === 'exp' || a.type === 'oe')) exAcc[p.acc] = (exAcc[p.acc] || 0) + p.a; });
+  const exl = Object.entries(exAcc).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 5), ext = sum(exl, e => e[1]) || 1, PAL = ['#1d3a63', '#c8a24a', '#1f8a5b', '#8e44ad', '#c0392b'];
+  const rem = (c.recurring || []).filter(r => r.active !== false && r.mode !== 'auto' && r.next <= td);
+  return `<div class="hd" style="margin-top:14px;padding:12px 18px"><div class="tt" style="margin:0"><b>💼</b> الصورة المالية <span class="sp"></span><a class="sm" style="color:#c8a24a;cursor:pointer;font-weight:600" onclick="ACC.app().setState({screen:'acct'})">الحسابات والمالية ←</a></div></div>
+  ${rem.length ? `<div class="warn" style="margin-bottom:12px">⏰ مصاريف متكررة مستحقة: ${rem.map(r => `<a class="lk" onclick="ACC.recurRun('${r.id}');ACC.refreshDash()">سجّل «${esc(r.name)}» ${fmt(r.amount)}</a>`).join(' · ')}</div>` : ''}
+  <div class="grid g3" style="margin-bottom:12px">
+   <div class="card"><h3>صافي الربح — ${A.MONTHS[pd(td).getMonth()]}</h3><div class="kpi ${m.net < 0 ? 'red' : 'grn'}">${fmt(m.net)}</div><div class="kv"><span>المبيعات الصافية</span>${N(m.inc)}</div><div class="kv"><span>التكلفة والمصاريف</span>${N(m.cogs + m.exp + m.oe)}</div>
+    <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100, m.inc / Math.max(1, m.inc, m.cogs + m.exp + m.oe) * 100)}%;background:#1d3a63"></i></div><div class="bar" style="margin-top:4px"><i style="width:${Math.min(100, (m.cogs + m.exp + m.oe) / Math.max(1, m.inc, m.cogs + m.exp + m.oe) * 100)}%;background:#c8a24a"></i></div></div>
+   <div class="card"><h3>الخزن والبنك</h3>${banks.map(a => `<div class="kv"><span>${esc(a.name)}</span><b class="an ${A.bal(a.id) < 0 ? 'red' : ''}">${fmt(A.bal(a.id))}</b></div>`).join('')}</div>
+   <div class="card"><h3>المصاريف — الشهر ده</h3>${exl.length ? exl.map(([id, v], i) => `<div class="kv"><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${PAL[i]};margin-inline-end:6px"></i>${esc(acc(id).name)}</span>${N(v)}</div>`).join('') + `<div class="bar" style="margin-top:8px">${exl.map(([, v], i) => `<i style="width:${v / ext * 100}%;background:${PAL[i]}"></i>`).join('')}</div>` : '<div class="sm mut">ما في مصاريف مسجّلة الشهر ده</div>'}</div></div>
+  <div class="grid g2"><div class="card"><h3>الإيرادات <span style="color:#1d3a63">■</span> والمصروفات <span style="color:#c8a24a">■</span> — آخر 12 شهر</h3><div style="display:flex;gap:4px;align-items:flex-end;direction:rtl">${bars}</div></div>
+   <div class="card"><h3>فواتير موردين لسه ما اتسدّدت</h3>${due.length ? due.map(p => `<div class="kv"><span>${esc(p.supplier || '')} <span class="sm mut">#${esc(p.no || '')} · ${fdt(isoOk(p.date) ? p.date : isoOf(p.ts))}</span></span><b class="an red">${fmt(app().puDue(p))}</b></div>`).join('') : '<div class="sm mut">كل فواتير الموردين مسدّدة 👍</div>'}
+    <p class="sm"><a class="lk" onclick="ACC.app().setState({screen:'purchases'})">المشتريات ←</a> · <a class="lk" onclick="ACC.app().setState({screen:'acct'});setTimeout(()=>ACC.openReport('apaging'),300)">أعمار ديون الموردين</a></p></div></div>`;
+};
+})();
+
+</script>
 </body>
 </html>
