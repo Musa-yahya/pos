@@ -5049,6 +5049,7 @@
                           <span style="font-family:'IBM Plex Sans',sans-serif;color:#7d8aa0;white-space:nowrap">{{ y.date }}</span>
                           <span style="white-space:nowrap">{{ y.method }}</span>
                           <span style="font-family:'IBM Plex Sans',sans-serif;font-weight:700;color:#1f8a5b;white-space:nowrap">{{ y.amount }}</span>
+                          <sc-if value="{{ y.hasFx }}" hint-placeholder-val="{{ false }}"><span style="font-family:'IBM Plex Sans',sans-serif;color:#1d3a63;white-space:nowrap">{{ y.fxLine }}</span></sc-if>
                           <sc-if value="{{ y.hasTxn }}" hint-placeholder-val="{{ false }}"><span style="font-family:'IBM Plex Sans',sans-serif;color:#5a6577">رقم العملية: {{ y.txn }}</span></sc-if>
                           <span style="flex:1;min-width:80px;color:#7d8aa0">{{ y.note }}</span>
                           <span style="color:#9aa6ba;font-size:11px">{{ y.user }}</span>
@@ -5881,14 +5882,16 @@
                   <div style="font-weight:700;font-size:14px;margin-bottom:4px;display:flex;align-items:center;gap:7px"><span style="color:#c8a24a">％</span> أساس التكلفة الحقيقية (من كوريا للمحل)</div>
                   <div style="font-size:11.5px;color:#9aa6ba;margin-bottom:12px;line-height:1.8">سعر الكتالوج مكتوب بالوون ₩. القطعة لما توصل المحل بتكون كلّفت أكتر من كده: سعر الصرف + الشحن + الجمارك + الترحيل. الأرقام دي هي اللي بتخلّي «الأرباح» تطلع حقيقية بدل ما تطرح وون من جنيه.</div>
                   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:11px">
-                    <div><label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:4px">سعر الصرف — كام ج.س للـ₩١</label><input value="{{ st.fxRate }}" sc-camel-on-input="{{ setFxRate }}" inputmode="decimal" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:8px;font-size:13.5px;font-family:'IBM Plex Sans',sans-serif;font-weight:700;outline:none"></div>
+                    <div><label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:4px">الدولار بالوون ₩ (من السوق)</label><input value="{{ st.usdKrw }}" sc-camel-on-input="{{ setUsdKrw }}" inputmode="decimal" placeholder="مثال: 1320" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:8px;font-size:13.5px;font-family:'IBM Plex Sans',sans-serif;font-weight:700;outline:none"><div style="font-size:10.5px;color:#7d8aa0;margin-top:4px;line-height:1.6">{{ usdKrwInfo }} · <button sc-camel-on-click="{{ refreshUsdKrw }}" style="border:none;background:transparent;color:#1d3a63;font-family:inherit;font-size:10.5px;font-weight:700;cursor:pointer;padding:0;text-decoration:underline">حدّث الآن</button></div></div>
+                    <div><label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:4px">الدولار بالجنيه (بتكتبه إنت)</label><input value="{{ st.usdSdg }}" sc-camel-on-input="{{ setUsdSdg }}" inputmode="decimal" placeholder="سعر السوق اليوم" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:8px;font-size:13.5px;font-family:'IBM Plex Sans',sans-serif;font-weight:700;outline:none"></div>
+                    <div><label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:4px">سعر الصرف — كام ج.س للـ₩١</label><sc-if value="{{ fxDerived }}" hint-placeholder-val="{{ false }}"><div style="padding:9px 11px;border:1px solid #e6ebf3;background:#f6f8fb;border-radius:8px;font-size:13.5px;font-family:'IBM Plex Sans',sans-serif;font-weight:700;color:#152a4a">{{ fxDerivedTxt }}</div><div style="font-size:10.5px;color:#7d8aa0;margin-top:4px">محسوب: الدولار بالجنيه ÷ الدولار بالوون</div></sc-if><sc-if value="{{ fxManual }}" hint-placeholder-val="{{ true }}"><input value="{{ st.fxRate }}" sc-camel-on-input="{{ setFxRate }}" inputmode="decimal" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:8px;font-size:13.5px;font-family:'IBM Plex Sans',sans-serif;font-weight:700;outline:none"></sc-if></div>
                     <div><label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:4px">الشحن %</label><input value="{{ st.shipPct }}" sc-camel-on-input="{{ setShipPct }}" inputmode="decimal" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:8px;font-size:13.5px;font-family:'IBM Plex Sans',sans-serif;outline:none"></div>
                     <div><label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:4px">الجمارك %</label><input value="{{ st.customsPct }}" sc-camel-on-input="{{ setCustomsPct }}" inputmode="decimal" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:8px;font-size:13.5px;font-family:'IBM Plex Sans',sans-serif;outline:none"></div>
                     <div><label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:4px">ترحيل وتخليص %</label><input value="{{ st.handlingPct }}" sc-camel-on-input="{{ setHandlingPct }}" inputmode="decimal" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:8px;font-size:13.5px;font-family:'IBM Plex Sans',sans-serif;outline:none"></div>
                     <div><label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:4px">هامش الربح المستهدف %</label><input value="{{ st.targetMargin }}" sc-camel-on-input="{{ setTargetMargin }}" inputmode="decimal" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:8px;font-size:13.5px;font-family:'IBM Plex Sans',sans-serif;font-weight:700;outline:none"></div>
                   </div>
                   <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:11px">
-                    <button sc-camel-on-click="{{ calibrateFx }}" title="يحسب سعر الصرف من مضاعفك العام وهامشك المستهدف" style="border:1px solid #e6d3a3;background:#fffdf7;color:#b9822a;border-radius:9px;padding:8px 14px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer">⚖ اضبطها من هامشي المستهدف</button>
+                    <sc-if value="{{ fxManual }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ calibrateFx }}" title="يحسب سعر الصرف من مضاعفك العام وهامشك المستهدف" style="border:1px solid #e6d3a3;background:#fffdf7;color:#b9822a;border-radius:9px;padding:8px 14px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer">⚖ اضبطها من هامشي المستهدف</button></sc-if>
                     <span style="font-size:11.5px;color:#7d8aa0">{{ catMarginLabel }}</span>
                   </div>
                   <sc-if value="{{ catMarginOff }}" hint-placeholder-val="{{ false }}">
@@ -7904,6 +7907,14 @@
             </sc-raw-table>
           </div>
 
+          <sc-if value="{{ puPayFxOn }}" hint-placeholder-val="{{ false }}">
+            <div id="pos-pupay-rate" style="background:#f6f9fd;border:1px solid #dbe6f3;border-radius:10px;padding:10px 12px">
+              <label style="font-size:12px;color:#5a6577;display:block;margin-bottom:5px">سعر الصرف يوم الدفع — كم {{ currency }} لكل 1 {{ puPayCur }}</label>
+              <input value="{{ puPayRate }}" sc-camel-on-input="{{ onPuPayRate }}" inputmode="decimal" dir="ltr" style="width:160px;padding:9px 11px;border:1px solid #cfd8e6;border-radius:9px;font-size:14px;font-weight:700;font-family:'IBM Plex Sans',sans-serif;outline:none;color:#152a4a">
+              <div style="font-size:12px;color:#3a4a63;margin-top:6px;line-height:1.7">{{ puPayFxLine }}</div>
+              <sc-if value="{{ fxTodayOn }}" hint-placeholder-val="{{ false }}"><div style="font-size:10.5px;color:#7d8aa0;margin-top:3px">{{ fxTodayLine }}</div></sc-if>
+            </div>
+          </sc-if>
           <div id="pos-pupay-amount">
             <label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:5px">المبلغ المدفوع ({{ currency }}) — المتبقي كله {{ puPayDue }}</label>
             <div style="display:flex;gap:8px">
@@ -7988,7 +7999,7 @@
               <div><label style="font-size:11.5px;color:#7d8aa0;display:block;margin-bottom:4px">العملة</label><input value="{{ puF.currency }}" sc-camel-on-input="{{ setPuCurrency }}" placeholder="₩" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:'IBM Plex Sans',sans-serif;outline:none"></div>
             </sc-if>
             <sc-if value="{{ puIsImport }}" hint-placeholder-val="{{ true }}">
-              <div><label style="font-size:11.5px;color:#7d8aa0;display:block;margin-bottom:4px">سعر الصرف (كام ج.س للوحدة) *</label><input value="{{ puF.fx }}" sc-camel-on-input="{{ setPuFx }}" inputmode="decimal" placeholder="4" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:'IBM Plex Sans',sans-serif;outline:none"></div>
+              <div><label style="font-size:11.5px;color:#7d8aa0;display:block;margin-bottom:4px">سعر الصرف (كام ج.س للوحدة) *</label><input value="{{ puF.fx }}" sc-camel-on-input="{{ setPuFx }}" inputmode="decimal" placeholder="4" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:'IBM Plex Sans',sans-serif;outline:none"><sc-if value="{{ fxTodayOn }}" hint-placeholder-val="{{ false }}"><div style="font-size:10.5px;color:#7d8aa0;margin-top:4px;line-height:1.6">{{ fxTodayLine }}</div></sc-if></div>
             </sc-if>
             <div><label style="font-size:11.5px;color:#7d8aa0;display:block;margin-bottom:4px">تاريخ الفاتورة</label><input type="date" value="{{ puF.date }}" sc-camel-on-change="{{ setPuDate }}" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:9px;font-size:12.5px;font-family:'IBM Plex Sans',sans-serif;outline:none"></div>
             <sc-if value="{{ puDestOn }}" hint-placeholder-val="{{ false }}">
@@ -12258,7 +12269,7 @@ class Component extends DCLogic {
 
   componentWillUnmount() {
     this.flushSaves(true);
-    clearInterval(this._hourlyTimer); clearInterval(this._dailyTimer); clearInterval(this._debtTimer);
+    clearInterval(this._hourlyTimer); clearInterval(this._dailyTimer); clearInterval(this._debtTimer); clearInterval(this._fxTimer);
     clearTimeout(this._saveTimer); clearTimeout(this._savedFade); clearTimeout(this._toastTimer);
     Object.keys(this._settingsTimers || {}).forEach(k => clearTimeout(this._settingsTimers[k]));
     if (this._onExit) {
@@ -12685,6 +12696,9 @@ class Component extends DCLogic {
     // 🗒 تقارير Business Intelligence التلقائية: أمس / الأسبوع الفات / الشهر الفات — مرة لكل فترة
     setTimeout(() => this.intelAutoReports(), 4000);
     this._intelRepTimer = setInterval(() => this.intelAutoReports(), 3600000);
+    // 💱 الدولار بالوون من السوق — بعد ما النظام يفتح بشوية، وكل ٣ ساعات
+    setTimeout(() => this.fetchUsdKrw(false), 6000);
+    this._fxTimer = setInterval(() => this.fetchUsdKrw(false), 3 * 3600000 + 60000);
     // ⇄ المزامنة بين الأجهزة — لو مشغّلة في الجهاز ده
     if (this.syncState().on) this.syncStart();
     if (Component.ONLINE_BUILD && this.cloudSess() && this.syncState().on) setTimeout(() => this.cloudLoadMe(), 1500);
@@ -21831,6 +21845,7 @@ class Component extends DCLogic {
     const target = Math.max(0, Math.min(90, this.numOf(s.targetMargin == null ? 22 : s.targetMargin)));
     const up = 1 + (Math.max(0, this.numOf(s.shipPct)) + Math.max(0, this.numOf(s.customsPct))
       + Math.max(0, this.numOf(s.handlingPct))) / 100;
+    if (this.fxFromUsd(s) > 0) return this.toast('سعر الصرف محسوب من سعر الدولار — غيّر «الدولار بالجنيه» بدل كده', 'err');
     if (!mult || !up) return this.toast('راجع المضاعف العام ونسب الشحن الأول', 'err');
     const fx = Math.round((mult * (1 - target / 100)) / up * 1000) / 1000;
     if (!(fx > 0)) return this.toast('الأرقام دي ما بتدي سعر صرف منطقي — راجع الهامش', 'err');
@@ -21994,6 +22009,7 @@ class Component extends DCLogic {
       e.count++;
       e.total += Number(p.totalSdg) || 0;
       e.owed += Math.max(0, Number(p.remaining != null ? p.remaining : this.puDue(p)) || 0);
+      if (this.puFxOn(p)) { const k = p.currency || '₩'; e.owedFx = e.owedFx || {}; e.owedFx[k] = (e.owedFx[k] || 0) + this.puDueFx(p); }
       e.kinds[this.puIsLocal(p) ? 'local' : 'import'] = true;
       const ts = Number(p.ts) || 0;
       if (ts >= e.lastTs) {
@@ -22124,6 +22140,112 @@ class Component extends DCLogic {
   puOffSup(p) { return ((p && p.extras) || []).reduce((s, x) => s + (x && x.pay && x.pay !== 'sup' ? (Number(this.numOf(x.amount)) || 0) : 0), 0); }
   puSupTotal(p) { return Math.max(0, (Number(p && p.totalSdg) || 0) - this.puOffSup(p)); }
   puDue(p) { return Math.max(0, this.puSupTotal(p) - (Number(p && p.paid) || 0)); }
+  // المرحلة 5 (B11): فاتورة الاستيراد دينها بعملتها (₩). المتبقي بالجنيه بسعر يوم الشراء
+  // (زي ما في الدفاتر)، والسداد بيتسجّل بسعر يوم الدفع — والفرق «فروق العملة» (7100).
+  puFxOn(p) { return !!p && !this.puIsLocal(p) && this.numOf(p.fx) > 0 && Math.abs(this.numOf(p.fx) - 1) > 1e-9 && (p.currency || '₩') !== this.cur(); }
+  puDueFx(p) { return this.puFxOn(p) ? this.puDue(p) / this.numOf(p.fx) : 0; }
+  fxRateTxt(r) { return String(Math.round((Number(r) || 0) * 10000) / 10000); }
+  // 💱 سعر الصرف من الدولار (طلب صاحب المحل 2026-12-05): الدولار بالوون من السوق (بيتحدّث
+  // براهو من النت)، والدولار بالجنيه بيكتبه صاحب المحل لأنه بيتغيّر في السوق الموازي.
+  // سعر الوون بالجنيه = الدولار بالجنيه ÷ الدولار بالوون. أسعار البيع ما بتتأثر (كتالوج × مضاعف).
+  fxFromUsd(st) { const a = this.numOf(st && st.usdSdg), b = this.numOf(st && st.usdKrw); return a > 0 && b > 0 ? Math.round(a / b * 10000) / 10000 : 0; }
+  decIn(v) { return this.cleanDec(String(v == null ? '' : v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g, '.').replace(/[,،٬]/g, '')); }
+  fxTodayLine() {
+    const st = this.state.settings || {}, fx = this.fxFromUsd(st);
+    return fx > 0 ? ('سعر اليوم: $1 = ₩' + this.fmt(this.numOf(st.usdKrw)) + ' (سوق) و ' + this.money(this.numOf(st.usdSdg)) + ' ← ₩1 = ' + this.fxRateTxt(fx) + ' ' + this.cur()) : '';
+  }
+  setUsdRate = (k, label) => (e) => {
+    const v = this.decIn(e && e.target ? e.target.value : e);
+    this.setState(s => {
+      const st = { ...s.settings, [k]: v, ...(k === 'usdKrw' ? { usdKrwSrc: 'يدوي', usdKrwTs: Date.now(), usdKrwDate: '' } : {}) };
+      const fx = this.fxFromUsd(st); if (fx > 0) st.fxRate = fx;
+      return { settings: st };
+    }, this.persistSettings);
+    this.logSetting(k, label, v);
+  };
+  static get FX_SOURCES() {
+    return [
+      ['open.er-api.com', 'https://open.er-api.com/v6/latest/USD', j => j && j.result === 'success' && j.rates ? { krw: j.rates.KRW, date: j.time_last_update_unix ? new Date(j.time_last_update_unix * 1000).toISOString().slice(0, 10) : '' } : null],
+      ['frankfurter.dev', 'https://api.frankfurter.dev/v1/latest?base=USD&symbols=KRW', j => j && j.rates ? { krw: j.rates.KRW, date: j.date || '' } : null],
+      ['currency-api', 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json', j => j && j.usd ? { krw: j.usd.krw, date: j.date || '' } : null]
+    ];
+  }
+  // بيجيب الدولار بالوون من السوق: بعد ما النظام يفتح وكل ٣ ساعات. بيكتب في الإعدادات (فبيتزامن)
+  // بس لو السعر اتحرّك أو يوم السوق اتغيّر — عشان ما يزحم المزامنة. ما بيرسل أي بيانات.
+  fetchUsdKrw = async (loud) => {
+    if (this._fxBusy) return false;
+    if (!loud && Date.now() - (this._fxTry || 0) < 3 * 3600000) return false;
+    this._fxTry = Date.now();
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) { if (loud) this.toast('ما في نت — سعر الوون ما اتحدّث، ممكن تكتبه بإيدك', 'err'); return false; }
+    this._fxBusy = true;
+    try {
+      for (const [name, url, pick] of Component.FX_SOURCES) {
+        try {
+          const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const tm = ctl ? setTimeout(() => ctl.abort(), 9000) : 0;
+          const r = await fetch(url, { cache: 'no-store', credentials: 'omit', ...(ctl ? { signal: ctl.signal } : {}) });
+          clearTimeout(tm);
+          if (!r.ok) continue;
+          const got = pick(await r.json()), krw = got ? Number(got.krw) : 0;
+          if (!(krw > 300 && krw < 10000)) continue;
+          this.applyUsdKrw(Math.round(krw * 100) / 100, name, got.date || '', loud);
+          return true;
+        } catch (e) { /* المصدر الجاي */ }
+      }
+      if (loud) this.toast('ما قدرت أجيب سعر الوون من السوق — جرّب تاني بعدين أو اكتبه بإيدك', 'err');
+      return false;
+    } finally { this._fxBusy = false; }
+  };
+  applyUsdKrw(krw, src, date, loud) {
+    const st0 = this.state.settings || {}, old = this.numOf(st0.usdKrw);
+    const moved = !(old > 0) || Math.abs(krw - old) / old >= 0.0005;
+    const stale = st0.usdKrwSrc === 'يدوي' || (date && date !== st0.usdKrwDate) || Date.now() - (Number(st0.usdKrwTs) || 0) > 20 * 3600000;
+    const fx = this.fxFromUsd({ ...st0, usdKrw: krw });
+    if (moved || stale) {
+      this.setState(s => {
+        const st = { ...s.settings, usdKrw: String(krw), usdKrwTs: Date.now(), usdKrwSrc: src, usdKrwDate: date };
+        const f2 = this.fxFromUsd(st); if (f2 > 0) st.fxRate = f2;
+        return { settings: st };
+      }, () => this.saveNow('settings'));
+      if (old > 0 && Math.abs(krw - old) / old >= 0.01) this.audit('سعر الوون من السوق', '$1 = ₩' + this.fmt(old) + ' ← ₩' + this.fmt(krw) + (fx > 0 ? ' — ₩1 = ' + this.fxRateTxt(fx) + ' ' + this.cur() : ''));
+    }
+    if (loud) this.toast('سعر الدولار في السوق ₩' + this.fmt(krw) + (fx > 0 ? ' — يعني ₩1 = ' + this.fxRateTxt(fx) + ' ' + this.cur() : ''));
+  }
+  refreshUsdKrw = () => this.fetchUsdKrw(true);
+  supOwedTxt(e) {
+    const fx = (e && e.owedFx) || {}, ks = Object.keys(fx).filter(k => fx[k] >= 0.5);
+    return 'المتبقي له: ' + this.money(e.owed) + (ks.length ? ' (' + ks.map(k => k + this.fmt(fx[k])).join(' + ') + ')' : '');
+  }
+  // سعر الصرف المقترح يوم الدفع: سعر الوون الحالي في الإعدادات، أو سعر الفاتورة لأي عملة تانية
+  puPayRate(list) {
+    const p = (list || []).find(x => this.puFxOn(x));
+    if (!p) return '';
+    const s = this.costS();
+    return this.fxRateTxt((p.currency || '₩') === '₩' && this.numOf(s.fxRate) > 0 ? this.numOf(s.fxRate) : this.numOf(p.fx));
+  }
+  // توزيع الدفعة على الفواتير (الأقدم أولاً). المبلغ المدفوع بالجنيه؛ الفاتورة الأجنبية
+  // متبقيها بعملتها × سعر اليوم. book = اللي بينقص من ذمّة المورّد بسعر يوم الشراء.
+  puPayPlan(F) {
+    const T = this.puPayTargets(F), fxT = T.filter(p => this.puFxOn(p));
+    const curs = [...new Set(fxT.map(p => p.currency || '₩'))];
+    const rate = fxT.length ? Math.max(0, this.numOf(F && F.rate)) : 0;
+    const rows = T.map(p => {
+      const fx = this.puFxOn(p), due = this.puDue(p), dueFx = fx ? due / this.numOf(p.fx) : 0;
+      return { p, fx, due, dueFx, dueCash: fx ? (rate > 0 ? Math.round(dueFx * rate) : 0) : due, cash: 0, book: 0, fxAmt: 0 };
+    });
+    const amount = Math.round(Number(F && F.amount) || 0);
+    let left = amount;
+    rows.forEach(r => {
+      const a = Math.max(0, Math.min(left, r.dueCash)); left -= a; r.cash = a;
+      if (!r.fx || a <= 0) { r.book = a; return; }
+      const full = a >= r.dueCash;
+      r.fxAmt = full ? r.dueFx : a / rate;
+      r.book = full ? r.due : Math.min(r.due, Math.round(r.fxAmt * this.numOf(r.p.fx)));
+    });
+    return { rows, fxOn: fxT.length > 0, cur: curs[0] || '', mixed: curs.length > 1, rate, amount,
+      dueAll: rows.reduce((s, r) => s + r.dueCash, 0), dueFxAll: rows.reduce((s, r) => s + r.dueFx, 0),
+      fxPaid: rows.reduce((s, r) => s + r.fxAmt, 0), diff: rows.reduce((s, r) => s + (r.fx ? r.cash - r.book : 0), 0) };
+  }
   supOpenPurchases(key) {
     return (this.state.purchases || []).filter(p => this.supKey(p.supplier) === key && this.puDue(p) > 0)
       .sort((a, b) => (a.ts || 0) - (b.ts || 0));
@@ -22134,7 +22256,9 @@ class Component extends DCLogic {
     if (!p) return this.toast('فاتورة الشراء دي ما لقيتها', 'err');
     const due = this.puDue(p);
     if (due <= 0) return this.toast('فاتورة الشراء #' + p.no + ' مسدّدة بالكامل', 'err');
-    this.setState({ puPay: { mode: 'one', id, name: p.supplier, amount: String(due), method: 'كاش', txn: '', note: '', date: this.localIso() } });
+    const F0 = { mode: 'one', id, name: p.supplier, amount: String(due), method: 'كاش', txn: '', note: '', date: this.localIso(), rate: this.puPayRate([p]), full: true };
+    if (this.puFxOn(p)) F0.amount = String(this.puPayPlan(F0).dueAll);
+    this.setState({ puPay: F0 });
   };
   openSupPay = (key) => () => {
     if (!this.can('managePurchases')) return this.toast('سداد المورّدين محتاج صلاحية «المشتريات»', 'err');
@@ -22142,30 +22266,39 @@ class Component extends DCLogic {
     const e = this.supByKey(key);
     if (!list.length) return this.toast('ما في متبقي لـ«' + (e ? e.name : '') + '»', 'err');
     const due = list.reduce((s, p) => s + this.puDue(p), 0);
-    this.setState({ puPay: { mode: 'sup', key, name: e ? e.name : list[0].supplier, amount: String(due), method: 'كاش', txn: '', note: '', date: this.localIso() } });
+    const F0 = { mode: 'sup', key, name: e ? e.name : list[0].supplier, amount: String(due), method: 'كاش', txn: '', note: '', date: this.localIso(), rate: this.puPayRate(list), full: true };
+    if (list.some(p => this.puFxOn(p))) F0.amount = String(this.puPayPlan(F0).dueAll);
+    this.setState({ puPay: F0 });
   };
   closePuPay = () => this.setState({ puPay: null });
   setPuPay = (k) => (e) => {
     const raw = e && e.target ? e.target.value : e;
     const v = k === 'amount' ? this.phoneDigits(raw) : raw;
-    this.setState(s => (s.puPay ? { puPay: { ...s.puPay, [k]: v } } : null));
+    this.setState(s => {
+      if (!s.puPay) return null;
+      const F = { ...s.puPay, [k]: v };
+      // «كل المتبقي» بيتبع سعر الصرف لو اتغيّر بعد الضغط
+      if (k === 'amount') F.full = false;
+      else if (k === 'rate' && F.full) F.amount = String(this.puPayPlan(F).dueAll);
+      return { puPay: F };
+    });
   };
   puPayTargets(F) {
     if (!F) return [];
     return F.mode === 'one' ? [this.puById(F.id)].filter(p => p && this.puDue(p) > 0) : this.supOpenPurchases(F.key);
   }
-  puPayFull = () => {
-    const due = this.puPayTargets(this.state.puPay).reduce((s, p) => s + this.puDue(p), 0);
-    this.setState(s => (s.puPay ? { puPay: { ...s.puPay, amount: String(due) } } : null));
-  };
+  puPayFull = () => this.setState(s => (s.puPay ? { puPay: { ...s.puPay, amount: String(this.puPayPlan(s.puPay).dueAll), full: true } } : null));
   confirmPuPay = () => {
     const F = this.state.puPay;
     if (!F) return;
     if (!this.can('managePurchases')) return this.toast('سداد المورّدين محتاج صلاحية «المشتريات»', 'err');
     const targets = this.puPayTargets(F);
     if (!targets.length) { this.setState({ puPay: null }); return this.toast('ما في متبقي للمورّد ده', 'err'); }
-    const dueAll = targets.reduce((s, p) => s + this.puDue(p), 0);
-    const amount = Math.round(Number(F.amount) || 0);
+    const plan = this.puPayPlan(F);
+    if (plan.mixed) return this.toast('فواتير المورّد ده بعملات مختلفة — سدّد كل فاتورة براها من تفاصيلها', 'err');
+    if (plan.fxOn && !(plan.rate > 0)) { this.toast('اكتب سعر الصرف يوم الدفع', 'err'); return this.focusPanel('pos-pupay-rate'); }
+    const dueAll = plan.dueAll;
+    const amount = plan.amount;
     if (amount <= 0) { this.toast('اكتب المبلغ المدفوع', 'err'); return this.focusPanel('pos-pupay-amount'); }
     if (amount > dueAll) { this.toast('المبلغ ' + this.money(amount) + ' أكبر من المتبقي ' + this.money(dueAll), 'err'); return this.focusPanel('pos-pupay-amount'); }
     const date = this.cleanIso(F.date) || this.localIso();
@@ -22175,22 +22308,26 @@ class Component extends DCLogic {
     // الأقدم أولاً
     let left = amount;
     const alloc = {};
-    targets.forEach(p => { if (left <= 0) return; const a = Math.min(left, this.puDue(p)); alloc[p.id] = a; left -= a; });
+    plan.rows.forEach(r => { if (r.cash > 0) { alloc[r.p.id] = r; left -= r.cash; } });
     const now = Date.now(), me = this.currentUser();
     const batch = 'pp' + now.toString(36) + Math.random().toString(36).slice(2, 5);
     this.setState(s => ({
       puPay: null,
       purchases: (s.purchases || []).map(p => {
-        const a = alloc[p.id];
-        if (!a) return p;
-        const pay = { id: batch + '_' + String(p.id).slice(-5), batch, ts: now, date, amount: a, method, txnRef, note, user: me };
+        const r = alloc[p.id];
+        if (!r) return p;
+        const a = r.book;
+        // دفعة بعملة أجنبية: amount = اللي نقص من الذمّة بسعر الشراء، cash = المدفوع فعلاً بالجنيه
+        const pay = { id: batch + '_' + String(p.id).slice(-5), batch, ts: now, date, amount: a, method, txnRef, note, user: me,
+          ...(r.fx ? { cash: r.cash, rate: plan.rate, fxAmt: Math.round(r.fxAmt * 100) / 100, cur: p.currency || '₩' } : {}) };
         const paid = (Number(p.paid) || 0) + a;
         return { ...p, payments: [...(p.payments || []), pay], paid, remaining: Math.max(0, this.puSupTotal(p) - paid) };
       })
     }), () => this.saveNow('purchases'));
-    const which = targets.filter(p => alloc[p.id]).map(p => '#' + p.no + (targets.length > 1 ? ' (' + this.money(alloc[p.id]) + ')' : '')).join('، ');
+    const which = targets.filter(p => alloc[p.id]).map(p => '#' + p.no + (targets.length > 1 ? ' (' + this.money(alloc[p.id].cash) + ')' : '')).join('، ');
     const after = dueAll - amount;
     this.audit('سداد مورّد', F.name + ' — ' + this.money(amount) + ' ' + method + (txnRef ? ' — ' + txnRef.replace(/\n/g, '، ') : '')
+      + (plan.fxOn ? ' — بسعر ' + this.fxRateTxt(plan.rate) + ' = ' + plan.cur + this.fmt(plan.fxPaid) + (Math.round(plan.diff) ? ' — فرق عملة ' + this.money(plan.diff) : '') : '')
       + ' — فاتورة ' + which + ' — المتبقي ' + this.money(after) + (note ? ' — ' + note : ''));
     this.toast('اتسجّل سداد ' + this.money(amount) + ' لـ«' + F.name + '»' + (after > 0 ? ' — المتبقي ' + this.money(after) : ' — اتسدّد بالكامل ✔'));
   };
@@ -22201,7 +22338,9 @@ class Component extends DCLogic {
     if (!pay) return this.toast('الدفعة دي ما لقيتها', 'err');
     // دفعة مقاصة ليها طرف تاني في فواتير العميل — بتتلغي من الطرفين مع بعض
     if (pay.offsetId) return this.undoOffset(pay.offsetId)();
-    if (!confirm('حذف دفعة ' + this.money(pay.amount) + ' (' + pay.method + ' — ' + pay.date + ') من فاتورة الشراء #' + p.no + '؟\nالمتبقي للمورّد حيزيد بنفس المبلغ.')) return;
+    const fxp = pay.fxAmt != null && pay.cash != null;
+    if (!confirm('حذف دفعة ' + this.money(fxp ? pay.cash : pay.amount) + (fxp ? ' = ' + (pay.cur || p.currency || '₩') + this.fmt(pay.fxAmt) + ' بسعر ' + this.fxRateTxt(pay.rate) : '')
+      + ' (' + pay.method + ' — ' + pay.date + ') من فاتورة الشراء #' + p.no + '؟\nالمتبقي للمورّد حيزيد ' + (fxp ? this.money(pay.amount) + ' (بسعر يوم الشراء).' : 'بنفس المبلغ.'))) return;
     this.setState(s => ({ purchases: (s.purchases || []).map(x => {
       if (x.id !== pid) return x;
       const paid = Math.max(0, (Number(x.paid) || 0) - (Number(pay.amount) || 0));
@@ -22404,6 +22543,17 @@ class Component extends DCLogic {
     rec.remaining = Math.max(0, this.puSupTotal(rec) - rec.paid);
     // سجل «💵 سداد» بيفضل مع الفاتورة لو اتعدّلت (خانة المدفوع في النموذج شايلة مجموعه أصلاً)
     { const old = f._new ? null : this.puById(f.id); if (old && (old.payments || []).length) rec.payments = old.payments; }
+    // المرحلة 5: سعر صرف الفاتورة اتصلّح بعد سداد بعملتها — الدفعة سدّدت نفس المبلغ بالوون،
+    // فاللي نقص من الذمّة بالجنيه بيتحسب تاني بالسعر الجديد
+    if (rec.payments && this.puFxOn(rec) && rec.payments.some(y => y && y.fxAmt != null)) {
+      let dd = 0;
+      rec.payments = rec.payments.map(y => {
+        if (!(y && y.fxAmt != null)) return y;
+        const was = Number(y.amount) || 0, nb = Math.round(this.numOf(y.fxAmt) * rec.fx);
+        dd += nb - was; return nb === was ? y : { ...y, amount: nb };
+      });
+      if (dd) { rec.paid = Math.max(0, rec.paid + dd); rec.remaining = Math.max(0, this.puSupTotal(rec) - rec.paid); }
+    }
     // المقاصة المتسجّلة ليها طرف تاني في فواتير العميل — المدفوع ما بينزل تحتها بالكتابة
     { const offPaid = (rec.payments || []).filter(y => y.offsetId).reduce((s, y) => s + (Number(y.amount) || 0), 0);
       if (rec.paid < offPaid) return this.toast('المدفوع ما بينزل تحت ' + this.money(offPaid) + ' — دي مقاصة متسجّلة مع فواتير العميل. الغِ المقاصة الأول من تفاصيل فاتورة الشراء (🗑 جنب الدفعة).', 'err'); }
@@ -32985,7 +33135,7 @@ class Component extends DCLogic {
         hasKind: !!e.kind,
         phone: e.phone || '', hasPhone: !!e.phone,
         meta: [e.place, e.count ? (e.count + ' فاتورة شراء') : 'محفوظ في الدليل', e.lastDate ? ('آخر مرة ' + e.lastDate) : ''].filter(Boolean).join(' • '),
-        owed: e.owed > 0 ? ('المتبقي له: ' + this.money(e.owed)) : '', hasOwed: e.owed > 0,
+        owed: e.owed > 0 ? this.supOwedTxt(e) : '', hasOwed: e.owed > 0,
         pick: this.pickPuSupplier(e.key),
         style: 'display:block;width:100%;text-align:right;background:#fff;border:none;border-bottom:1px solid #f1f4f8;padding:8px 11px;cursor:pointer;font-family:inherit'
       }));
@@ -33487,7 +33637,7 @@ class Component extends DCLogic {
         phone: e.phone || '', hasPhone: !!e.phone,
         place: e.place || '', hasPlace: !!e.place,
         stats: e.count ? (e.count + ' فاتورة • ' + this.money(e.total) + (e.lastDate ? ' • آخر مرة ' + e.lastDate : '')) : 'ما في مشتريات',
-        owed: e.owed > 0 ? ('المتبقي له: ' + this.money(e.owed)) : '', hasOwed: e.owed > 0,
+        owed: e.owed > 0 ? this.supOwedTxt(e) : '', hasOwed: e.owed > 0,
         note: e.note || '', hasNote: !!e.note,
         canEdit: out.canPurchase,
         canPay: out.canPurchase && e.owed > 0, pay: this.openSupPay(e.key),
@@ -33522,17 +33672,19 @@ class Component extends DCLogic {
     out.showPuPay = !!PPY;
     out.closePuPay = this.closePuPay; out.confirmPuPay = this.confirmPuPay; out.puPayFull = this.puPayFull;
     out.onPuPayAmount = this.setPuPay('amount'); out.onPuPayTxn = this.setPuPay('txn');
-    out.onPuPayNote = this.setPuPay('note'); out.onPuPayDate = this.setPuPay('date');
+    out.onPuPayNote = this.setPuPay('note'); out.onPuPayDate = this.setPuPay('date'); out.onPuPayRate = this.setPuPay('rate');
     if (PPY) {
       const ppT = this.puPayTargets(PPY);
-      const ppDue = ppT.reduce((s, p) => s + this.puDue(p), 0);
-      const ppAmt = Math.round(Number(PPY.amount) || 0);
-      let ppLeft = ppAmt;
+      const ppPlan = this.puPayPlan(PPY);
+      const ppDue = ppPlan.dueAll;
+      const ppAmt = ppPlan.amount;
+      const ppById = {}; ppPlan.rows.forEach(r => { ppById[r.p.id] = r; });
       out.puPayTitle = PPY.mode === 'one' && ppT[0] ? ('💵 سداد فاتورة الشراء #' + ppT[0].no) : ('💵 سداد للمورّد');
       out.puPaySub = (PPY.name || '') + (PPY.mode === 'sup' ? ' — ' + ppT.length + ' فاتورة عليها متبقي (السداد بيبدأ بالأقدم)' : (ppT[0] ? ' — ' + ppT[0].date : ''));
       out.puPayRows = ppT.map(p => {
-        const d = this.puDue(p), a = Math.max(0, Math.min(ppLeft, d)); ppLeft -= a;
-        return { no: '#' + p.no, date: p.date || '', total: this.money(p.totalSdg), paid: this.money(Number(p.paid) || 0), due: this.money(d),
+        const R = ppById[p.id] || { due: this.puDue(p), dueCash: this.puDue(p), cash: 0, fx: false, dueFx: 0 }, d = R.dueCash, a = R.cash;
+        return { no: '#' + p.no, date: p.date || '', total: this.money(p.totalSdg), paid: this.money(Number(p.paid) || 0),
+          due: R.fx ? ((p.currency || '₩') + this.fmt(R.dueFx) + ' (' + this.money(R.due) + ')') : this.money(R.due),
           alloc: a > 0 ? (a >= d ? '✔ ' + this.money(a) + ' (بتقفل)' : this.money(a)) : '—',
           allocStyle: 'font-weight:700;white-space:nowrap;color:' + (a >= d && a > 0 ? '#1f8a5b' : a > 0 ? '#b9822a' : '#9aa6ba') };
       });
@@ -33545,6 +33697,11 @@ class Component extends DCLogic {
       out.puPayAmountStyle = 'width:100%;padding:10px 12px;border:1px solid ' + (ppAmt > ppDue ? '#e6b4ad' : '#cfd8e6')
         + ';border-radius:9px;font-size:17px;font-weight:700;font-family:\'IBM Plex Sans\',sans-serif;outline:none;color:#152a4a';
       out.puPayXfer = PPY.method === 'تحويل';
+      out.puPayFxOn = ppPlan.fxOn; out.puPayCur = ppPlan.cur || '₩'; out.puPayRate = PPY.rate || '';
+      out.puPayFxLine = !ppPlan.fxOn ? '' : (!(ppPlan.rate > 0) ? 'اكتب سعر الصرف عشان يتحسب المبلغ بالجنيه'
+        : ('المتبقي بعملة الشراء ' + out.puPayCur + this.fmt(ppPlan.dueFxAll) + ' = ' + this.money(ppDue) + ' بسعر اليوم'
+          + (ppAmt > 0 ? ' — الدفعة دي بتسدّد ' + out.puPayCur + this.fmt(ppPlan.fxPaid) : '')
+          + (Math.round(ppPlan.diff) ? (' — ' + (ppPlan.diff > 0 ? 'خسارة' : 'ربح') + ' فرق عملة ' + this.money(Math.abs(ppPlan.diff))) : '')));
       out.puPayMethods = [['كاش', '💵 كاش'], ['تحويل', '🏦 تحويل']].map(([k, label]) => {
         const on = (PPY.method || 'كاش') === k;
         return { label, set: () => this.setPuPay('method')(k),
@@ -33556,6 +33713,7 @@ class Component extends DCLogic {
     } else {
       out.puPayTitle = ''; out.puPaySub = ''; out.puPayRows = []; out.puPayDue = ''; out.puPayAmount = '';
       out.puPayOver = false; out.puPayAfter = ''; out.puPayAfterStyle = ''; out.puPayAmountStyle = '';
+      out.puPayFxOn = false; out.puPayCur = ''; out.puPayRate = ''; out.puPayFxLine = '';
       out.puPayXfer = false; out.puPayMethods = []; out.puPayTxn = ''; out.puPayNote = ''; out.puPayDate = ''; out.puPayMulti = false;
     }
     out.deleteSupForm = SF && !SF._new ? this.deleteSupplier(SF.key) : this.noop;
@@ -33615,13 +33773,15 @@ class Component extends DCLogic {
         // fmt() بيقرّب لأقرب رقم صحيح — وسعر الصرف كسور (٣.٢٥) فلازم يبان بكسوره
         fx: (p.currency || '₩') + '1 = ' + (Math.round((Number(p.fx) || 0) * 1000) / 1000) + ' ' + this.cur(),
         unitsLabel: this.fmt((p.rows || []).length) + ' صنف / ' + this.fmt(p.units || 0) + ' قطعة',
-        dueOn: due > 0, due: this.money(due),
+        dueOn: due > 0, due: this.money(due) + (this.puFxOn(p) ? ' (' + (p.currency || '₩') + this.fmt(this.puDueFx(p)) + ')' : ''),
         // 💵 سداد من غير فتح الفاتورة للتعديل
         canPay: due > 0 && this.can('managePurchases'), pay: this.openPuPay(p.id),
         paidOn: (Number(p.paid) || 0) > 0, paidText: 'مدفوع ' + this.money(Number(p.paid) || 0),
         hasPays: (p.payments || []).length > 0,
         payRows: (p.payments || []).slice().reverse().map(y => ({
-          date: y.date || '', amount: this.money(y.amount), method: y.method === 'تحويل' ? '🏦 تحويل' : (y.method === 'مقاصة' ? '⇄ مقاصة' : '💵 كاش'),
+          date: y.date || '', amount: this.money(y.cash != null && y.fxAmt != null ? y.cash : y.amount), method: y.method === 'تحويل' ? '🏦 تحويل' : (y.method === 'مقاصة' ? '⇄ مقاصة' : '💵 كاش'),
+          hasFx: y.fxAmt != null, fxLine: y.fxAmt == null ? '' : ((y.cur || p.currency || '₩') + this.fmt(y.fxAmt) + ' بسعر ' + this.fxRateTxt(y.rate)
+            + (Math.round((Number(y.cash) || 0) - (Number(y.amount) || 0)) ? ' · فرق عملة ' + this.money((Number(y.cash) || 0) - (Number(y.amount) || 0)) : '')),
           txn: y.txnRef ? String(y.txnRef).replace(/\n/g, '، ') : '', hasTxn: !!y.txnRef,
           note: y.note || '', user: y.user || '',
           canDel: this.can('managePurchases'), del: this.deletePuPayment(p.id, y.id) })),
@@ -35739,6 +35899,17 @@ class Component extends DCLogic {
     out.settingsDefaultMult = S.defaultMult; out.setDefaultMult = this.setDefaultMult;
     // ---- أساس التكلفة الحقيقية ----
     out.setFxRate = this.setSetting('fxRate', 'سعر الصرف');
+    out.setUsdKrw = this.setUsdRate('usdKrw', 'الدولار بالوون'); out.setUsdSdg = this.setUsdRate('usdSdg', 'الدولار بالجنيه');
+    out.refreshUsdKrw = this.refreshUsdKrw;
+    {
+      const st = S.settings || {}, fx = this.fxFromUsd(st);
+      out.fxDerived = fx > 0; out.fxManual = !(fx > 0);
+      out.fxDerivedTxt = fx > 0 ? ('₩1 = ' + this.fxRateTxt(fx) + ' ' + this.cur()) : '';
+      out.usdKrwInfo = !(this.numOf(st.usdKrw) > 0) ? 'لسه ما اتجاب من السوق'
+        : st.usdKrwSrc === 'يدوي' ? 'مكتوب باليد — بيتحدّث من السوق أول ما يكون في نت'
+        : ('من السوق' + (st.usdKrwDate ? ' — سعر يوم ' + st.usdKrwDate : ''));
+      out.fxTodayLine = this.fxTodayLine(); out.fxTodayOn = !!out.fxTodayLine;
+    }
     out.setShipPct = this.setSetting('shipPct', 'نسبة الشحن');
     out.setCustomsPct = this.setSetting('customsPct', 'نسبة الجمارك');
     out.setHandlingPct = this.setSetting('handlingPct', 'نسبة الترحيل');
@@ -36749,7 +36920,12 @@ function build(X) {
   const ret = v => safe(() => APP.invReturns(v), []);
   const pays = v => safe(() => APP.payList(v), []);
   const prodBy = {}; (s.products || []).forEach(p => { if (p && p.pn) prodBy[p.pn] = p; });
-  const estCost = pn => safe(() => num(APP.landedCostOf(pn)), 0);
+  // المرحلة 5 (N12): تكلفة وحدة المخزون الافتتاحي مثبّتة في cfg.openCost — تغيير سعر الصرف في
+  // الإعدادات أو فاتورة شراء جديدة ما بيحرّكوا قيمة الافتتاحي ولا ربح شهر فات. الصنف اللي
+  // لسه ما اتثبّت بيتقدّر بالإعدادات الحالية لحدي ما يتثبّت (freezeOpen).
+  const estNow = pn => safe(() => num(APP.landedCostOf(pn)), 0);
+  const OCU = c.openCost && c.openCost.u && typeof c.openCost.u === 'object' ? c.openCost.u : null;
+  const estCost = pn => { const u = OCU ? num(OCU[pn]) : 0; return u > 0 ? u : estNow(pn); };
   // المرحلة 4: التكلفة لكل فرع — المخزن تابع لفرعه، والفرع نفسه مكان. كل حركة كمية
   // بتمشي في مخزون الفرع اللي حصلت فيه، بمتوسط مرجّح خاص بالفرع داك.
   const BRs = safe(() => (APP.branches() || []).filter(b => b && b.id), []), mainB = BRs.length ? BRs[0].id : '';
@@ -36895,7 +37071,13 @@ function build(X) {
     pl.forEach(x => {
       if (x.method === 'مقاصة' || x.offsetId) return;   // المقاصة اتقيّدت من جهة الفاتورة
       if (x.method === 'مرتجع' || x.returnId) return;   // المرتجع للمورّد اتقيّد من مستند المرتجع نفسه
-      E('pupay', isoOk(x.date) ? x.date : '', x.ts, p.id + ':' + (x.id || x.ts), no, bid, 'سداد للمورّد ' + who, who, P => { P(S('ap'), num(x.amount), { party: who }); P(payAcc(x.method, bid), -num(x.amount)); });
+      // المرحلة 5 (B11): دفعة بعملة أجنبية — الذمّة بتنقص بسعر يوم الشراء (amount) والخزنة بالمدفوع
+      // فعلاً بسعر يوم الدفع (cash)، والفرق ربح أو خسارة في «فروق العملة» (7100). مافي إعادة تقييم آخر الشهر.
+      const xa = num(x.amount), xc = x.fxAmt != null && x.cash != null ? num(x.cash) : xa, xd = r2(xc - xa);
+      E('pupay', isoOk(x.date) ? x.date : '', x.ts, p.id + ':' + (x.id || x.ts), no, bid, 'سداد للمورّد ' + who + (x.fxAmt != null ? ' — ' + (x.cur || p.currency || '₩') + fmt(x.fxAmt) + ' بسعر ' + num(x.rate) : ''), who, P => {
+        P(S('ap'), xa, { party: who }); P(payAcc(x.method, bid), -xc);
+        if (Math.abs(xd) >= 0.005) P(S('fx') || S('susp'), xd, { party: who, memo: (xd > 0 ? 'خسارة' : 'ربح') + ' فرق عملة — سعر الشراء ' + num(p.fx) + '، سعر الدفع ' + num(x.rate) });
+      });
     });
   });
   // ---- المرتجع للمورّد (مستند جديد من الحسابات) ----
@@ -37150,11 +37332,30 @@ function build(X) {
   const inv = {};
   Object.keys(invB).forEach(b => Object.keys(invB[b]).forEach(pn => { const x = invB[b][pn], y = inv[pn] || (inv[pn] = { q: 0, v: 0, last: 0 }); y.q += x.q; y.v = r2(y.v + x.v); if (x.last) y.last = x.last; }));
   Object.values(inv).forEach(y => { if (Math.abs(y.q) < 1e-9) y.q = 0; });
-  return { posts, docs, byAcc, inv, invB, own, avg: (pn, b) => b ? avg(pn, b) : (coAvg(pn) || estCost(pn)), startD, diffs };
+  return { posts, docs, byAcc, inv, invB, own, avg: (pn, b) => b ? avg(pn, b) : (coAvg(pn) || estCost(pn)), startD, diffs, openQ: openQB, estNow };
 }
 let _L = null, _sig = null;
 function sig() { const s = st(); return [s.invoices, s.purchases, s.expenses, s.payroll, s.loans, s.advances, s.writeoffs, s.stock, s.products, s.transfers, s.swaps, cfg()]; }
 function L() { const g = sig(); if (_L && _sig && g.every((x, i) => x === _sig[i])) return _L; _L = build(); _sig = g; return _L; }
+// المرحلة 5 (N12): تثبيت تكلفة الوحدة لكل صنف في المخزون الافتتاحي (cfg.openCost.u) بنفس القيمة
+// اللي الدفاتر شايلاها هسه — فما في أي رقم بيتغيّر لحظة التثبيت. بيضيف الأصناف الناقصة بس؛
+// force = إعادة تقدير الكل بالإعدادات الحالية (زر في إعدادات الحسابات).
+// 'wait' = المزامنة لسه ما كمّلت أول دورة في الجلسة دي، فالأرقام ممكن تكون ناقصة.
+function freezeOpen(force) {
+  const a = ACC.app(); if (!a) return 'wait';
+  const c0 = cfg(); if (!c0) return 'wait';
+  if (!force) { const sy = safe(() => a.syncState(), null); if (sy && sy.on && (((a.state || {}).syncUi) || {}).state !== 'ok') return 'wait'; }
+  const LL = L(), q = LL.openQ || {}, have = (!force && c0.openCost && c0.openCost.u) || {}, add = {};
+  let n = 0;
+  Object.keys(q).forEach(b => Object.keys(q[b] || {}).forEach(pn => { if (add[pn] != null || num(have[pn]) > 0) return; const u = r2(num(LL.estNow(pn))); if (u > 0) { add[pn] = u; n++; } }));
+  if (!n && !force) return false;
+  const lp = safe(() => a.landedParts(), {}) || {};
+  return mutate(c => {
+    const o = (!force && c.openCost) || { ts: Date.now(), fx: num(lp.fx), factor: Math.round(num(lp.factor) * 10000) / 10000, u: {} };
+    c.openCost = Object.assign({}, o, { u: Object.assign({}, force ? {} : (o.u || {}), add) }, force ? { by: safe(() => a.currentUser(), '') || '' } : {});
+  }, force ? 'إعادة تقدير المخزون الافتتاحي' : '', force ? ('بسعر صرف ' + num(lp.fx) + ' — ' + n + ' صنف') : '');
+}
+ACC.freezeOpen = freezeOpen;
 function raw(id, to, from, bid) { let t = 0; for (const p of L().byAcc[id] || []) { if (to && p.d > to) continue; if (from && p.d < from) continue; if (bid && p.bid !== bid) continue; t += Math.round(p.a * 100); } return r2(t / 100); }
 function tree(id, to, from, bid) { let t = raw(id, to, from, bid); for (const k of M().kids[id] || []) t += tree(k, to, from, bid); return r2(t); }
 const bal = (id, to, from, bid) => { const a = acc(id); return a ? r2(nat(a) * tree(id, to, from, bid)) : 0; };
@@ -37298,7 +37499,11 @@ function mount(root) { injectCSS(); ROOT = root; UI.only = root.getAttribute('da
 let LASTL = null;
 setInterval(() => { try { if (!ROOT || !document.body.contains(ROOT) || MS.length || !A.app()) return; const ae = document.activeElement; if (ae && ROOT.contains(ae) && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)) return; const l = A.L(); if (LASTL && l !== LASTL) render(); LASTL = l; } catch (e) {} }, 2500);
 A.mount = mount;
+// المرحلة 5 (N12): تثبيت تكلفة المخزون الافتتاحي مرة في الجلسة، بعد ما البيانات تكمّل تحميل
+let fzDone = false, fzT = Date.now();
+const tryFreeze = () => { if (fzDone || !A.freezeOpen || !A.app() || Date.now() - fzT < 20000) return; fzT = Date.now(); try { if (A.freezeOpen(false) !== 'wait') fzDone = true; } catch (e) { fzDone = true; console.warn(e); } };
 const obs = new MutationObserver(() => {
+  tryFreeze();
   const r = document.getElementById('pos-acc-root');
   if (r && !r.dataset.m && A.app()) { r.dataset.m = '1'; mount(r); }
   const d = document.getElementById('pos-acc-dash');
@@ -37608,6 +37813,22 @@ A.recUndo = async rid => { const r = (A.cfg().recons || []).find(x => x.id === r
 /* =====================================================================
    الإعدادات المحاسبية
    ===================================================================== */
+// المرحلة 5 (N12): قيمة المخزون الافتتاحي مثبّتة — بتتعرض في الإعدادات مع زر إعادة التقدير
+const openCostHTML = c => {
+  const o = c.openCost, n = o && o.u ? Object.keys(o.u).length : 0, d = new Date((o && o.ts) || 0);
+  const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  return `<div style="margin-top:10px;padding-top:10px;border-top:1px solid #eef2f7"><label class="f">تكلفة المخزون الافتتاحي</label>`
+    + (o ? `<p class="sm mut">مثبّتة من ${fdt(iso)} بسعر صرف ${esc(String(o.fx))} ومعامل وصول ${esc(String(o.factor))} — ${fmt(n)} صنف. تغيير سعر الصرف في الإعدادات أو فاتورة شراء جديدة ما بيحرّكوها.</p>`
+         : `<p class="sm mut">لسه ما اتثبّتت — بتتثبّت براها بعد ما البيانات تكمّل تحميل.</p>`)
+    + (canEdit() ? `<button class="ab sm" onclick="ACC.reFreeze()">إعادة التقدير بالإعدادات الحالية</button>` : '') + `</div>`;
+};
+A.reFreeze = () => {
+  if (!canEdit()) return toast('إعادة التقدير محتاجة صلاحية «الحسابات»', 'err');
+  const c = A.cfg() || {}, L0 = A.L();
+  if (c.closeDate && L0.startD && c.closeDate >= L0.startD) return toast('في فترة مقفولة — الغِ الإقفال الأول عشان تغيّر قيمة الافتتاحي', 'err');
+  if (!confirm('إعادة تقدير المخزون الافتتاحي بسعر الصرف والتكاليف الحالية؟\nقيمة الافتتاحي وتكلفة البيع منه في الشهور الفاتت حتتغيّر.')) return;
+  const r = A.freezeOpen(true); toast(r ? 'اتعاد تقدير المخزون الافتتاحي ✓' : 'ما اتغيّر حاجة'); setTimeout(render, 50);
+};
 PAGES.settings = () => {
   const c = A.cfg(), m = c.map || {}, br = A.branchesAll();
   const kinds = (() => { try { return app().constructor.EXPENSE_KINDS; } catch (e) { return []; } })() || [];
@@ -37616,11 +37837,11 @@ PAGES.settings = () => {
    <div><label class="f">التحويل البنكي بيدخل</label><select onchange="ACC.setMap('xfer','',this.value)">${accOpts(bankLike, A.bankAcc())}</select></div></div>
    <div class="card"><h3>ربط أنواع المصاريف بالحسابات</h3>${kinds.map(([k, n]) => `<div style="margin-bottom:8px"><label class="f">${esc(n)}</label><select onchange="ACC.setMap('exp','${k}',this.value)">${accOpts(a => ['exp', 'oe', 'cogs'].includes(a.type), A.expAcc(k))}</select></div>`).join('')}</div>
    <div class="card"><h3>السنة المالية والبداية</h3><div style="margin-bottom:8px"><label class="f">بداية السنة المالية</label><select onchange="ACC.setCfg('fyStart',+this.value)">${A.MONTHS.map((x, i) => `<option value="${i + 1}" ${(num(c.fyStart) || 1) === i + 1 ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
-   <div><label class="f">تاريخ بداية الدفاتر</label><input type="date" value="${esc(c.startDate || A.L().startD || '')}" onchange="ACC.setCfg('startDate',this.value)"></div><p class="sm mut">الدفاتر بتبدأ من أول مستند في النظام (${fdt(A.L().startD)}). المخزون اللي كان موجود قبلها بيتقيّد مخزون افتتاحي.</p></div>
+   <div><label class="f">تاريخ بداية الدفاتر</label><input type="date" value="${esc(c.startDate || A.L().startD || '')}" onchange="ACC.setCfg('startDate',this.value)"></div><p class="sm mut">الدفاتر بتبدأ من أول مستند في النظام (${fdt(A.L().startD)}). المخزون اللي كان موجود قبلها بيتقيّد مخزون افتتاحي.</p>${openCostHTML(c)}</div>
    <div class="card"><h3>الضريبة</h3><label class="f">نسبة ضريبة القيمة المضافة ٪</label><input type="number" value="${num(c.vatRate)}" onchange="ACC.setCfg('vatRate',+this.value)"><p class="sm mut">الضريبة المحسوبة في فواتيرك بتتقيّد على «ضريبة القيمة المضافة المستحقة» لوحدها.</p></div></div>`;
 };
 A.setMap = (kind, k, v) => { A.mutate(cf => { cf.map = cf.map || {}; if (kind === 'xfer') cf.map.xfer = v; else { cf.map[kind] = cf.map[kind] || {}; cf.map[kind][k] = v; } }, 'إعدادات الحسابات', kind); toast('اتحفظ ✓'); setTimeout(render, 50); };
-A.setCfg = (k, v) => { A.mutate(cf => { cf[k] = v; }, 'إعدادات الحسابات', k); setTimeout(render, 50); };
+A.setCfg = (k, v) => { A.mutate(cf => { cf[k] = v; }, 'إعدادات الحسابات', k); if (k === 'startDate') setTimeout(() => { try { A.freezeOpen(false); } catch (e) {} }, 30); setTimeout(render, 50); };
 })();
 
 /* ===================== 💼 الحسابات — التقارير والشاشات الإضافية ===================== */
@@ -38340,7 +38561,7 @@ function tctx(over, cfgOver) {
     products: [{ pn: 'TST-1', ar: 'صنف اختبار 1', price: 400, qty: 0 }, { pn: 'TST-2', ar: 'صنف اختبار 2', price: 400, qty: 0 }] }, over || {});
   fake._pcSig = null; fake._pcMap = null;
   const c = JSON.parse(JSON.stringify(A.cfg() || A.freshCfg()));
-  Object.assign(c, { journals: [], supRets: [], voidExp: [], unposts: [], voidSwaps: [], xpays: [], startDate: '', closeDate: '', closeSnap: null }, cfgOver || {});
+  Object.assign(c, { journals: [], supRets: [], voidExp: [], unposts: [], voidSwaps: [], xpays: [], startDate: '', closeDate: '', closeSnap: null, openCost: null }, cfgOver || {});
   return { app: fake, s: fake.state, c };
 }
 function T() {
@@ -38431,7 +38652,33 @@ function T() {
     const [X3, L3] = go({ purchases: [base()], transfers: [xf({ status: 'cancelled', cancelTs: tsOf('2026-01-06') })], stock: { [B1]: { 'TST-1': 10 } } });
     common(r, X3, L3, { qty: { 'TST-1': 10 } }); eq(r, 'الطريق بعد الإلغاء', raw(L3, S('transit')), 0); eq(r, 'المرسل رجع ليهو', ((L3.invB[B1] || {})['TST-1'] || {}).v, 10000);
   });
-  t('تغيّر سعر الصرف بين الشراء والسداد (فرق عملة)', 'لسه ما اتبنى — المرحلة 5 (B11)', 'pending');
+  t('تغيّر سعر الصرف بين الشراء والسداد (فرق عملة — المرحلة 5)', r => {
+    // ₩1000 بسعر 4 = 4000. دفعة 2250 بسعر 4.5 بتسدّد ₩500 (2000 بسعر الشراء) → خسارة 250.
+    // الباقي ₩500 بسعر 3.5 = 1750 بتقفل الفاتورة → ربح 250. الصافي صفر.
+    const p = PU({ id: 'tp61', no: 61, date: '2026-01-02', kind: 'import', currency: '₩', fx: 4, rows: [{ pn: 'TST-2', qty: 2, unit: 500 }], paid: 0 });
+    eq(r, 'إجمالي الفاتورة', num(p.totalSdg), 4000);
+    const pl1 = tctx({ purchases: [p] }).app.puPayPlan({ mode: 'one', id: 'tp61', rate: '4.5', amount: '2250' });
+    eq(r, 'المتبقي بسعر اليوم', pl1.dueAll, 4500); eq(r, 'الدفعة بالوون', pl1.fxPaid, 500); eq(r, 'بتنقص من الذمّة', pl1.rows[0].book, 2000); eq(r, 'فرق الدفعة الأولى', pl1.diff, 250);
+    const pay1 = { id: 'pf1', ts: tsOf('2026-01-10'), date: '2026-01-10', amount: 2000, cash: 2250, rate: 4.5, fxAmt: 500, cur: '₩', method: 'كاش' };
+    const pl2 = tctx({ purchases: [Object.assign({}, p, { payments: [pay1], paid: 2000 })] }).app.puPayPlan({ mode: 'one', id: 'tp61', rate: '3.5', amount: '1750' });
+    eq(r, 'الباقي بسعر 3.5', pl2.dueAll, 1750); eq(r, 'بتقفل الفاتورة', pl2.rows[0].book, 2000);
+    const pay2 = { id: 'pf2', ts: tsOf('2026-01-20'), date: '2026-01-20', amount: 2000, cash: 1750, rate: 3.5, fxAmt: 500, cur: '₩', method: 'تحويل' };
+    const [X, L] = go({ purchases: [Object.assign({}, p, { payments: [pay1, pay2], paid: 4000 })], stock: ST({ 'TST-2': 2 }) });
+    common(r, X, L, { qty: { 'TST-2': 2 } });
+    eq(r, 'ذمّة المورّد بعد الدفعة الأولى', -rawTo(L, S('ap'), '2026-01-15'), 2000);
+    eq(r, 'خسارة فرق العملة يوم 10/1', rawTo(L, S('fx'), '2026-01-15'), 250);
+    eq(r, 'فرق العملة بعد الدفعتين', raw(L, S('fx')), 0);
+    eq(r, 'ذمّة المورّد', raw(L, S('ap')), 0); eq(r, 'الخزنة', raw(L, cash()), -2250); eq(r, 'البنك', raw(L, bank()), -1750);
+    eq(r, 'المخزون بسعر يوم الشراء', raw(L, S('inv')), 4000);
+  });
+  t('المخزون الافتتاحي ثابت لو سعر الصرف اتغيّر (N12 — المرحلة 5)', r => {
+    const X = tctx({ stock: ST({ 'TST-1': 5 }) }, { openCost: { ts: 1, fx: 4, factor: 5, u: { 'TST-1': 2000 } } }), L = A.build(X);
+    common(r, X, L, { qty: { 'TST-1': 5 }, allowOpen: true });
+    eq(r, 'قيمة الافتتاحي بالتكلفة المثبّتة', raw(L, S('inv')), 10000); eq(r, 'الأرصدة الافتتاحية', -raw(L, S('obe')), 10000);
+    if (!(L.openQ && L.openQ[B1] && L.openQ[B1]['TST-1'] === 5)) { r.st = 'fail'; r.msgs.push('كمية الافتتاحي ما ظهرت في openQ'); }
+    const X2 = tctx({ stock: ST({ 'TST-1': 5 }) }), L2 = A.build(X2);
+    eq(r, 'من غير تثبيت = تقدير الإعدادات الحالية', raw(L2, S('inv')), r2(5 * num(X2.app.landedCostOf('TST-1'))), 1);
+  });
   t('جرد بمستند: الأول بيصلّح الافتتاحي والبعدو عجز وزيادة (المرحلة 4)', r => {
     const ct = (id, cno, d, ls, st) => ({ id, kind: 'count', cno, branchId: B1, locId: B1, date: d, ts: tsOf(d), postTs: tsOf(d, 18), postDate: d, status: st || 'posted', lines: ls });
     const [X, L] = go({ purchases: [base()], invoices: [INV({ id: 'tv51', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 2, price: 1500 }] })],
