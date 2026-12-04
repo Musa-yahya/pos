@@ -1375,6 +1375,220 @@
         </div>
       </sc-if>
 
+      <!-- ⟲ إعادة تسعير الفواتير — التضريبة اتغيّرت: افتح فاتورة، اكتب التضريبة الجديدة، الكسور بتترفع -->
+      <sc-if value="{{ isReprice }}" hint-placeholder-val="{{ false }}">
+        <div style="background:linear-gradient(160deg,#152a4a,#1d3a63);border-radius:16px;padding:18px 20px;margin-bottom:16px;color:#eaf0fa">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+            <div style="display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px"><span style="color:#c8a24a">⟲</span> إعادة تسعير الفواتير</div>
+            <sc-if value="{{ rps.canPricing }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ rps.goPricing }}" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">◇ التضريبة العامة في إدارة الأسعار</button></sc-if>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+            <div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px 14px">
+              <div style="font-size:11.5px;color:#a9bcd8">التضريبة العامة هسه</div>
+              <div style="font-size:26px;font-weight:700;color:#f0d9a3;font-family:'IBM Plex Sans',sans-serif;margin-top:4px">{{ rps.curMult }}</div>
+              <div style="font-size:11px;color:#8fa3c2;margin-top:2px">سعر الشراء بالوون × التضريبة</div>
+            </div>
+            <div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px 14px">
+              <div style="font-size:11.5px;color:#a9bcd8">ديون مفتوحة</div>
+              <div style="font-size:22px;font-weight:700;color:#ffb4a8;font-family:'IBM Plex Sans',sans-serif;margin-top:4px">{{ rps.debtSum }}</div>
+              <div style="font-size:11px;color:#8fa3c2;margin-top:2px">{{ rps.debtCount }} فاتورة</div>
+            </div>
+            <div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px 14px">
+              <div style="font-size:11.5px;color:#a9bcd8">اتسعّرت الشهر ده</div>
+              <div style="font-size:22px;font-weight:700;color:#bfe6cf;font-family:'IBM Plex Sans',sans-serif;margin-top:4px">{{ rps.monthDiff }}</div>
+              <div style="font-size:11px;color:#8fa3c2;margin-top:2px">{{ rps.monthCount }} تسعيرة على فواتير معتمدة</div>
+            </div>
+          </div>
+        </div>
+
+        <sc-if value="{{ rps.notAct }}" hint-placeholder-val="{{ false }}">
+          <div style="background:#fff8e9;border:1px solid #f0e2bf;color:#8a6d2f;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12.5px">🔒 بتقدر تشوف وتجرّب الحسبة بس — الاعتماد محتاج صلاحيتين: «تعديل الفواتير» و«تعديل الأسعار».</div>
+        </sc-if>
+
+        <!-- لوحة الفاتورة المفتوحة -->
+        <sc-if value="{{ rps.on }}" hint-placeholder-val="{{ false }}">
+          <div id="pos-rp-panel" style="background:#fff;border:1.5px solid #c8a24a;border-radius:16px;padding:16px 18px;margin-bottom:16px;box-shadow:0 6px 22px rgba(21,42,74,.08)">
+            <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+              <div style="flex:1;min-width:220px">
+                <div style="font-weight:700;font-size:16px;color:#152a4a">{{ rps.title }}</div>
+                <div style="font-size:12px;color:#7d8aa0;margin-top:3px">{{ rps.sub }}</div>
+              </div>
+              <button sc-camel-on-click="{{ rps.openInv }}" style="border:1px solid #dbe2ec;background:#fff;border-radius:9px;padding:7px 12px;font-family:inherit;font-size:12px;cursor:pointer">👁 الفاتورة</button>
+              <button sc-camel-on-click="{{ rps.close }}" style="border:1px solid #dbe2ec;background:#fff;border-radius:9px;padding:7px 12px;font-family:inherit;font-size:12px;cursor:pointer">✕ قفل</button>
+            </div>
+            <sc-if value="{{ rps.hasLast }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fffaf0;border:1px solid #ecdcb4;border-radius:10px;padding:7px 12px;margin-bottom:12px;font-size:12px;color:#5a4a22">
+                <span style="flex:1;min-width:200px">⟲ {{ rps.lastText }}</span>
+                <sc-if value="{{ rps.canUndoCur }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ rps.undoCur }}" style="border:1px solid #e6d3a3;background:#fff;color:#8a6a1e;border-radius:7px;padding:4px 10px;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer">↩ رجّعها للأسعار القديمة</button></sc-if>
+              </div>
+            </sc-if>
+
+            <!-- التضريبة + طريقة الحساب + التقريب -->
+            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+              <div style="flex:1 1 260px;background:#f7f9fc;border:1px solid #e6ebf3;border-radius:12px;padding:12px 14px">
+                <div style="font-weight:700;font-size:13px;color:#1d3a63;margin-bottom:8px">التضريبة</div>
+                <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap">
+                  <div id="pos-rp-old">
+                    <div style="font-size:11px;color:#7d8aa0;margin-bottom:4px">كانت (تقريباً)</div>
+                    <div style="display:flex;align-items:center;gap:4px"><span style="font-weight:700;color:#7d8aa0">×</span><input value="{{ rps.oldMult }}" sc-camel-on-input="{{ rps.onOldMult }}" inputmode="decimal" dir="ltr" placeholder="8" style="width:70px;padding:8px 9px;border:1px solid #dbe2ec;border-radius:8px;font-family:'IBM Plex Sans',sans-serif;font-size:15px;text-align:center;outline:none;background:#fff"></div>
+                  </div>
+                  <div style="font-size:20px;color:#c8a24a;padding-bottom:6px">←</div>
+                  <div id="pos-rp-mult">
+                    <div style="font-size:11px;color:#1d3a63;font-weight:700;margin-bottom:4px">التضريبة الجديدة</div>
+                    <div style="display:flex;align-items:center;gap:4px"><span style="font-weight:700;color:#1d3a63">×</span><input value="{{ rps.mult }}" sc-camel-on-input="{{ rps.onMult }}" inputmode="decimal" dir="ltr" placeholder="13" style="width:84px;padding:8px 9px;border:2px solid #c8a24a;border-radius:8px;font-family:'IBM Plex Sans',sans-serif;font-size:18px;font-weight:700;text-align:center;outline:none;background:#fffdf7"></div>
+                  </div>
+                  <button sc-camel-on-click="{{ rps.useCur }}" style="border:1px solid #dbe2ec;background:#fff;color:#1d3a63;border-radius:8px;padding:7px 10px;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer">{{ rps.curMultBtn }}</button>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+                  <sc-for list="{{ rps.bases }}" as="b" hint-placeholder-count="2"><button sc-camel-on-click="{{ b.pick }}" style="{{ b.style }}">{{ b.label }}</button></sc-for>
+                </div>
+                <div style="font-size:11px;color:#7d8aa0;margin-top:6px;line-height:1.7">{{ rps.basisHint }}</div>
+              </div>
+              <div style="flex:1 1 260px;background:#f7f9fc;border:1px solid #e6ebf3;border-radius:12px;padding:12px 14px">
+                <div style="font-weight:700;font-size:13px;color:#1d3a63;margin-bottom:8px">الكسور — قرّب سعر الوحدة لـ</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <sc-for list="{{ rps.steps }}" as="s" hint-placeholder-count="6"><button sc-camel-on-click="{{ s.pick }}" style="{{ s.style }}">{{ s.label }}</button></sc-for>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+                  <sc-for list="{{ rps.dirs }}" as="d" hint-placeholder-count="2"><button sc-camel-on-click="{{ d.pick }}" style="{{ d.style }}">{{ d.label }}</button></sc-for>
+                </div>
+                <div style="font-size:11.5px;color:#1d6f42;margin-top:8px;font-family:'IBM Plex Sans',sans-serif" dir="rtl">{{ rps.roundHint }}</div>
+              </div>
+            </div>
+
+            <sc-if value="{{ rps.hasRets }}" hint-placeholder-val="{{ false }}">
+              <div style="background:#f4f7fb;border:1px solid #dbe2ec;border-radius:10px;padding:7px 12px;margin-bottom:10px;font-size:12px;color:#3a4a63">↩ الفاتورة دي فيها مرتجع قبل كدا — التسعيرة بتمشي على الأصناف الفاضلة فيها بس.</div>
+            </sc-if>
+            <sc-if value="{{ rps.hasNoWon }}" hint-placeholder-val="{{ false }}">
+              <div style="background:#fff6f4;border:1px solid #f0c9c2;border-radius:10px;padding:7px 12px;margin-bottom:10px;font-size:12px;color:#a33a2c">⚠ {{ rps.noWonText }}</div>
+            </sc-if>
+
+            <!-- الأصناف: كل سطر ليه تضريبة براهو أو سعر باليد أو يفضل بالقديم -->
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+              <div style="font-weight:700;font-size:13px;color:#1d3a63;flex:1">الأصناف — {{ rps.moved }}</div>
+              <sc-if value="{{ rps.anyLine }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ rps.resetLines }}" style="border:1px solid #dbe2ec;background:#fff;border-radius:8px;padding:5px 10px;font-family:inherit;font-size:11.5px;cursor:pointer">↺ رجّع كل السطور للتضريبة العامة</button></sc-if>
+            </div>
+            <div style="overflow-x:auto;border:1px solid #e6ebf3;border-radius:12px;margin-bottom:12px">
+              <sc-raw-table style="width:100%;border-collapse:collapse;font-size:12.5px;min-width:980px">
+                <sc-raw-thead><sc-raw-tr style="color:#7d8aa0;text-align:right;font-size:11px;background:#f7f9fc"><sc-raw-th style="padding:8px 6px;width:28px">م</sc-raw-th><sc-raw-th style="padding:8px 6px">الصنف</sc-raw-th><sc-raw-th style="padding:8px 6px;text-align:center">الكمية</sc-raw-th><sc-raw-th style="padding:8px 6px">سعر الشراء</sc-raw-th><sc-raw-th style="padding:8px 6px">السعر القديم</sc-raw-th><sc-raw-th style="padding:8px 6px;text-align:center">تضريبة السطر</sc-raw-th><sc-raw-th style="padding:8px 6px">السعر الجديد</sc-raw-th><sc-raw-th style="padding:8px 6px;text-align:center">سعر باليد</sc-raw-th><sc-raw-th style="padding:8px 6px">الإجمالي</sc-raw-th><sc-raw-th style="padding:8px 6px">الفرق</sc-raw-th><sc-raw-th style="padding:8px 6px"></sc-raw-th></sc-raw-tr></sc-raw-thead>
+                <sc-raw-tbody>
+                  <sc-for list="{{ rps.lines }}" as="l" hint-placeholder-count="3">
+                    <sc-raw-tr style="{{ l.rowStyle }}"><sc-raw-td style="padding:7px 6px;color:#9aa6ba">{{ l.n }}</sc-raw-td><sc-raw-td style="padding:7px 6px;min-width:170px"><div style="font-weight:600;color:#1a2233">{{ l.ar }}</div><div style="font-size:10.5px;color:#9aa6ba;font-family:'IBM Plex Sans',sans-serif" dir="ltr">{{ l.pn }}</div><sc-if value="{{ l.hasHow }}" hint-placeholder-val="{{ false }}"><div style="font-size:10.5px;color:#8a6a1e">{{ l.how }}</div></sc-if></sc-raw-td><sc-raw-td style="padding:7px 6px;text-align:center;font-family:'IBM Plex Sans',sans-serif">{{ l.qty }}</sc-raw-td><sc-raw-td style="padding:7px 6px;color:#5a6a82;font-family:'IBM Plex Sans',sans-serif;white-space:nowrap">{{ l.won }}</sc-raw-td><sc-raw-td style="padding:7px 6px;white-space:nowrap"><div style="font-family:'IBM Plex Sans',sans-serif">{{ l.old }}</div><div style="font-size:10.5px;color:#9aa6ba">{{ l.oldMult }}</div></sc-raw-td><sc-raw-td style="padding:7px 6px;text-align:center"><input value="{{ l.multVal }}" sc-camel-on-input="{{ l.onMult }}" inputmode="decimal" dir="ltr" placeholder="{{ l.multPh }}" title="تضريبة خاصة للصنف ده بس — فاضي = التضريبة العامة فوق" style="{{ l.multStyle }}"></sc-raw-td><sc-raw-td style="padding:7px 6px;white-space:nowrap"><div style="{{ l.priceStyle }}">{{ l.price }}</div><div style="font-size:10.5px;color:#9aa6ba">{{ l.newMult }}</div></sc-raw-td><sc-raw-td style="padding:7px 6px;text-align:center"><input value="{{ l.priceVal }}" sc-camel-on-input="{{ l.onPrice }}" inputmode="numeric" dir="ltr" placeholder="✎" title="اكتب سعر الوحدة بإيدك — بيتجاهل التضريبة والتقريب" style="{{ l.priceInStyle }}"></sc-raw-td><sc-raw-td style="padding:7px 6px;font-family:'IBM Plex Sans',sans-serif;font-weight:600;white-space:nowrap">{{ l.line }}</sc-raw-td><sc-raw-td style="{{ l.diffStyle }}">{{ l.diff }}</sc-raw-td><sc-raw-td style="padding:7px 6px;white-space:nowrap"><button sc-camel-on-click="{{ l.skip }}" title="الصنف ده يفضل بسعره القديم" style="border:1px solid #dbe2ec;background:#fff;border-radius:7px;padding:4px 8px;font-family:inherit;font-size:11px;cursor:pointer">{{ l.skipLbl }}</button><sc-if value="{{ l.canReset }}" hint-placeholder-val="{{ false }}"> <button sc-camel-on-click="{{ l.reset }}" title="رجّعو للتضريبة العامة" style="border:1px solid #e6d3a3;background:#fffaf0;color:#8a6a1e;border-radius:7px;padding:4px 8px;font-family:inherit;font-size:11px;cursor:pointer">↺</button></sc-if></sc-raw-td></sc-raw-tr>
+                  </sc-for>
+                </sc-raw-tbody>
+              </sc-raw-table>
+            </div>
+
+            <!-- الخصم + المدفوع + موعد السداد + الملاحظة -->
+            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+              <div style="flex:1 1 300px;display:flex;flex-direction:column;gap:10px">
+                <div style="background:#f7f9fc;border:1px solid #e6ebf3;border-radius:12px;padding:11px 14px">
+                  <div style="font-weight:700;font-size:12.5px;color:#1d3a63;margin-bottom:7px">الخصم</div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                    <sc-for list="{{ rps.discs }}" as="d" hint-placeholder-count="3"><button sc-camel-on-click="{{ d.pick }}" style="{{ d.style }}">{{ d.label }}</button></sc-for>
+                    <sc-if value="{{ rps.discTyped }}" hint-placeholder-val="{{ false }}"><input value="{{ rps.discText }}" sc-camel-on-input="{{ rps.onDiscText }}" inputmode="numeric" dir="ltr" placeholder="0" style="width:110px;padding:6px 9px;border:1px solid #c8a24a;border-radius:8px;font-family:'IBM Plex Sans',sans-serif;font-size:13px;outline:none"></sc-if>
+                  </div>
+                </div>
+                <sc-if value="{{ rps.canRest }}" hint-placeholder-val="{{ false }}">
+                  <div style="background:#f7f9fc;border:1px solid #e6ebf3;border-radius:12px;padding:11px 14px">
+                    <div style="font-weight:700;font-size:12.5px;color:#1d3a63;margin-bottom:7px">العميل دفع جزء قبل كدا — الزيادة تمشي على شنو؟</div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap">
+                      <sc-for list="{{ rps.modes }}" as="m" hint-placeholder-count="2"><button sc-camel-on-click="{{ m.pick }}" style="{{ m.style }}"><div style="font-weight:700;font-size:12.5px;color:#152a4a">{{ m.label }}</div><div style="font-size:11px;color:#7d8aa0;margin-top:3px;line-height:1.6">{{ m.sub }}</div></button></sc-for>
+                    </div>
+                    <sc-if value="{{ rps.hasPaidAllHint }}" hint-placeholder-val="{{ false }}"><div style="font-size:11.5px;color:#8a6d2f;margin-top:8px;line-height:1.7">ⓘ {{ rps.paidAllHint }}</div></sc-if>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ rps.needDue }}" hint-placeholder-val="{{ false }}">
+                  <div id="pos-rp-due" style="background:#f7f9fc;border:1px solid #e6ebf3;border-radius:12px;padding:11px 14px">
+                    <div style="font-weight:700;font-size:12.5px;color:#1d3a63;margin-bottom:7px">موعد سداد المتبقي</div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                      <input type="date" value="{{ rps.due }}" sc-camel-on-change="{{ rps.onDue }}" style="{{ rps.dueStyle }}">
+                      <sc-for list="{{ rps.duePresets }}" as="p" hint-placeholder-count="4"><button sc-camel-on-click="{{ p.pick }}" style="border:1px solid #dbe2ec;background:#fff;border-radius:7px;padding:5px 9px;font-family:inherit;font-size:11.5px;cursor:pointer">{{ p.label }}</button></sc-for>
+                    </div>
+                    <div style="font-size:11px;color:#7d8aa0;margin-top:5px">{{ rps.dueText }}</div>
+                  </div>
+                </sc-if>
+                <label style="display:flex;align-items:flex-start;gap:8px;background:#f7f9fc;border:1px solid #e6ebf3;border-radius:12px;padding:10px 14px;cursor:pointer;font-size:12px;color:#3a4a63;line-height:1.7">
+                  <input type="checkbox" checked="{{ rps.noteOn }}" sc-camel-on-change="{{ rps.onNote }}" style="width:15px;height:15px;margin-top:3px;accent-color:#152a4a">
+                  <span>اكتب في ملاحظة الفاتورة: «{{ rps.noteText }}» <span style="color:#9aa6ba">(التضريبة نفسها ما بتنكتب للعميل)</span></span>
+                </label>
+              </div>
+
+              <!-- الملخص: قبل ← بعد -->
+              <div id="pos-rp-sum" style="flex:1 1 300px;background:#152a4a;color:#eaf0fa;border-radius:12px;padding:13px 16px;font-size:12.5px">
+                <div style="font-weight:700;font-size:13px;color:#f0d9a3;margin-bottom:9px">قبل ← بعد</div>
+                <div data-keep="1" style="display:grid;grid-template-columns:1fr auto auto auto;gap:7px 10px;align-items:center">
+                  <span style="color:#a9bcd8">الإجمالي الفرعي</span><span style="font-family:'IBM Plex Sans',sans-serif;color:#a9bcd8">{{ rps.sOldSub }}</span><span style="color:#c8a24a">←</span><span style="font-family:'IBM Plex Sans',sans-serif;font-weight:600">{{ rps.sNewSub }}</span>
+                  <sc-if value="{{ rps.hasDiscRow }}" hint-placeholder-val="{{ false }}"><span style="color:#a9bcd8">الخصم</span><span style="font-family:'IBM Plex Sans',sans-serif;color:#a9bcd8">{{ rps.sOldDisc }}</span><span style="color:#c8a24a">←</span><span style="font-family:'IBM Plex Sans',sans-serif;font-weight:600">{{ rps.sNewDisc }}</span></sc-if>
+                  <sc-if value="{{ rps.hasTax }}" hint-placeholder-val="{{ false }}"><span style="color:#a9bcd8">الضريبة</span><span style="font-family:'IBM Plex Sans',sans-serif;color:#a9bcd8">{{ rps.sOldTax }}</span><span style="color:#c8a24a">←</span><span style="font-family:'IBM Plex Sans',sans-serif;font-weight:600">{{ rps.sNewTax }}</span></sc-if>
+                  <span style="color:#fff;font-weight:700">الإجمالي</span><span style="font-family:'IBM Plex Sans',sans-serif;color:#a9bcd8">{{ rps.sOldTotal }}</span><span style="color:#c8a24a">←</span><span style="font-family:'IBM Plex Sans',sans-serif;font-weight:700;font-size:15px;color:#f0d9a3">{{ rps.sNewTotal }}</span>
+                  <sc-if value="{{ rps.showPaid }}" hint-placeholder-val="{{ false }}"><span style="color:#a9bcd8">المدفوع</span><span></span><span></span><span style="font-family:'IBM Plex Sans',sans-serif">{{ rps.sPaid }}</span><span style="color:#fff;font-weight:700">المتبقي على العميل</span><span style="font-family:'IBM Plex Sans',sans-serif;color:#a9bcd8">{{ rps.sOldRem }}</span><span style="color:#c8a24a">←</span><span style="font-family:'IBM Plex Sans',sans-serif;font-weight:700;font-size:15px;color:#ffb4a8">{{ rps.sNewRem }}</span></sc-if>
+                </div>
+                <sc-if value="{{ rps.hasCredit }}" hint-placeholder-val="{{ false }}"><div style="font-size:11.5px;color:#bfe6cf;margin-top:9px;line-height:1.7">الخصم فيهو {{ rps.sCredit }} فرق المدفوع بالسعر القديم</div></sc-if>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:11px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14)">
+                  <span style="color:#a9bcd8">الفرق</span><span style="{{ rps.diffStyle }};font-size:17px;background:#fff;border-radius:8px;padding:3px 10px">{{ rps.sDiff }}</span>
+                </div>
+              </div>
+            </div>
+
+            <sc-if value="{{ rps.hasErr }}" hint-placeholder-val="{{ false }}">
+              <div style="background:#fff6f4;border:1px solid #f0c9c2;border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:12.5px;color:#a33a2c">⚠ {{ rps.err }}</div>
+            </sc-if>
+            <div style="display:flex;gap:9px;justify-content:flex-start;flex-wrap:wrap">
+              <sc-if value="{{ rps.canAct }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ rps.apply }}" style="{{ rps.applyStyle }}">{{ rps.applyLabel }}</button></sc-if>
+              <button sc-camel-on-click="{{ rps.close }}" style="border:1px solid #dbe2ec;background:#fff;border-radius:10px;padding:12px 18px;font-family:inherit;font-size:13px;cursor:pointer">إلغاء</button>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- اختار الفاتورة -->
+        <div style="background:#fff;border:1px solid #e6ebf3;border-radius:14px;padding:14px 16px;margin-bottom:14px">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+            <div style="font-weight:700;font-size:13.5px;color:#1d3a63">اختار الفاتورة</div>
+            <input value="{{ rps.q }}" sc-camel-on-input="{{ onRpQ }}" placeholder="رقم الفاتورة، اسم العميل، الهاتف، صنف…" style="flex:1 1 260px;min-width:0;padding:9px 12px;border:1px solid #dbe2ec;border-radius:9px;font-family:inherit;font-size:13px;outline:none">
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <sc-for list="{{ rps.views }}" as="v" hint-placeholder-count="4"><button sc-camel-on-click="{{ v.pick }}" style="{{ v.style }}">{{ v.label }}</button></sc-for>
+            <sc-if value="{{ rps.canScope }}" hint-placeholder-val="{{ false }}"><span style="width:10px"></span><sc-for list="{{ rps.scopes }}" as="b" hint-placeholder-count="2"><button sc-camel-on-click="{{ b.pick }}" style="{{ b.style }}">{{ b.label }}</button></sc-for></sc-if>
+          </div>
+        </div>
+        <div style="background:#fff;border:1px solid #e6ebf3;border-radius:14px;padding:6px 6px 10px;margin-bottom:16px">
+          <sc-if value="{{ rps.has }}" hint-placeholder-val="{{ true }}">
+            <div style="overflow-x:auto">
+              <sc-raw-table style="width:100%;border-collapse:collapse;font-size:12.5px;min-width:900px">
+                <sc-raw-thead><sc-raw-tr style="color:#7d8aa0;text-align:right;font-size:11.5px"><sc-raw-th style="padding:9px 8px">الفاتورة</sc-raw-th><sc-raw-th style="padding:9px 8px">التاريخ</sc-raw-th><sc-raw-th style="padding:9px 8px">العميل</sc-raw-th><sc-raw-th style="padding:9px 8px">الحالة</sc-raw-th><sc-raw-th style="padding:9px 8px">الإجمالي</sc-raw-th><sc-raw-th style="padding:9px 8px">المدفوع</sc-raw-th><sc-raw-th style="padding:9px 8px">المتبقي</sc-raw-th><sc-raw-th style="padding:9px 8px" title="مجموع أسعار الفاتورة ÷ سعر الشراء بالوون">تضريبة أسعارها</sc-raw-th><sc-raw-th style="padding:9px 8px">آخر تسعيرة</sc-raw-th><sc-raw-th style="padding:9px 8px"></sc-raw-th></sc-raw-tr></sc-raw-thead>
+                <sc-raw-tbody>
+                  <sc-for list="{{ rps.list }}" as="r" hint-placeholder-count="3">
+                    <sc-raw-tr style="{{ r.rowStyle }}"><sc-raw-td style="padding:8px;font-weight:700;color:#1d3a63;white-space:nowrap">{{ r.no }}</sc-raw-td><sc-raw-td style="padding:8px;white-space:nowrap;color:#5a6a82">{{ r.when }}</sc-raw-td><sc-raw-td style="padding:8px">{{ r.customer }} <span style="font-size:10.5px;color:#9aa6ba;font-family:'IBM Plex Sans',sans-serif">{{ r.phone }}</span> <span style="font-size:10.5px;color:#8a6a1e">{{ r.branch }}</span></sc-raw-td><sc-raw-td style="padding:8px"><span style="{{ r.statusStyle }}">{{ r.status }}</span></sc-raw-td><sc-raw-td style="padding:8px;font-weight:700;white-space:nowrap">{{ r.total }}</sc-raw-td><sc-raw-td style="padding:8px;white-space:nowrap;color:#5a6a82">{{ r.paid }}</sc-raw-td><sc-raw-td style="padding:8px;white-space:nowrap;color:#c0392b;font-weight:600">{{ r.remaining }}</sc-raw-td><sc-raw-td style="padding:8px;white-space:nowrap;font-family:'IBM Plex Sans',sans-serif;color:#8a6a1e;font-weight:700">{{ r.mult }}</sc-raw-td><sc-raw-td style="padding:8px;font-size:11.5px;color:#5a6a82">{{ r.last }}</sc-raw-td><sc-raw-td style="padding:8px;white-space:nowrap"><button sc-camel-on-click="{{ r.pick }}" style="{{ r.pickStyle }}">{{ r.pickLabel }}</button> <button sc-camel-on-click="{{ r.open }}" title="افتح الفاتورة" style="border:1px solid #dbe2ec;background:#fff;border-radius:7px;padding:5px 8px;font-family:inherit;font-size:11.5px;cursor:pointer">👁</button></sc-raw-td></sc-raw-tr>
+                  </sc-for>
+                </sc-raw-tbody>
+              </sc-raw-table>
+            </div>
+            <sc-if value="{{ rps.more }}" hint-placeholder-val="{{ false }}"><div style="font-size:11.5px;color:#9aa6ba;padding:8px 10px">{{ rps.moreText }}</div></sc-if>
+          </sc-if>
+          <sc-if value="{{ rps.none }}" hint-placeholder-val="{{ false }}">
+            <div style="padding:36px 12px;text-align:center;color:#9aa6ba;font-size:13px">⟲ {{ rps.emptyText }}</div>
+          </sc-if>
+        </div>
+
+        <!-- سجل إعادة التسعير -->
+        <sc-if value="{{ rps.hasHist }}" hint-placeholder-val="{{ false }}">
+          <div style="background:#fff;border:1px solid #e6ebf3;border-radius:14px;padding:12px 8px 10px">
+            <div style="font-weight:700;font-size:13.5px;color:#1d3a63;padding:0 8px 8px">⟲ سجل إعادة التسعير</div>
+            <div style="overflow-x:auto">
+              <sc-raw-table style="width:100%;border-collapse:collapse;font-size:12.5px;min-width:900px">
+                <sc-raw-thead><sc-raw-tr style="color:#7d8aa0;text-align:right;font-size:11.5px"><sc-raw-th style="padding:9px 8px">التاريخ</sc-raw-th><sc-raw-th style="padding:9px 8px">الفاتورة</sc-raw-th><sc-raw-th style="padding:9px 8px">العميل</sc-raw-th><sc-raw-th style="padding:9px 8px">التضريبة</sc-raw-th><sc-raw-th style="padding:9px 8px">الأصناف</sc-raw-th><sc-raw-th style="padding:9px 8px">الإجمالي</sc-raw-th><sc-raw-th style="padding:9px 8px">الفرق</sc-raw-th><sc-raw-th style="padding:9px 8px">بواسطة</sc-raw-th><sc-raw-th style="padding:9px 8px"></sc-raw-th></sc-raw-tr></sc-raw-thead>
+                <sc-raw-tbody>
+                  <sc-for list="{{ rps.hist }}" as="h" hint-placeholder-count="2">
+                    <sc-raw-tr style="border-top:1px solid #f1f4f8;vertical-align:top"><sc-raw-td style="padding:8px;white-space:nowrap;color:#5a6a82">{{ h.when }}</sc-raw-td><sc-raw-td style="padding:8px;font-weight:700;white-space:nowrap">{{ h.inv }}</sc-raw-td><sc-raw-td style="padding:8px">{{ h.customer }}</sc-raw-td><sc-raw-td style="padding:8px;white-space:nowrap;font-family:'IBM Plex Sans',sans-serif;color:#8a6a1e;font-weight:700">{{ h.mult }}<div style="font-size:10.5px;color:#9aa6ba;font-weight:400;font-family:inherit">{{ h.how }}</div></sc-raw-td><sc-raw-td style="padding:8px;white-space:nowrap">{{ h.items }}</sc-raw-td><sc-raw-td style="padding:8px;white-space:nowrap">{{ h.total }}</sc-raw-td><sc-raw-td style="{{ h.diffStyle }}">{{ h.diff }}</sc-raw-td><sc-raw-td style="padding:8px;font-size:11.5px;color:#5a6a82">{{ h.by }}</sc-raw-td><sc-raw-td style="padding:8px;white-space:nowrap"><button sc-camel-on-click="{{ h.open }}" style="border:1px solid #dbe2ec;background:#fff;border-radius:7px;padding:4px 9px;font-family:inherit;font-size:11.5px;cursor:pointer">👁</button><sc-if value="{{ h.canUndo }}" hint-placeholder-val="{{ false }}"> <button sc-camel-on-click="{{ h.undo }}" style="border:1px solid #e6d3a3;background:#fffaf0;color:#8a6a1e;border-radius:7px;padding:4px 9px;font-family:inherit;font-size:11.5px;cursor:pointer">↩ رجّع</button></sc-if></sc-raw-td></sc-raw-tr>
+                  </sc-for>
+                </sc-raw-tbody>
+              </sc-raw-table>
+            </div>
+          </div>
+        </sc-if>
+      </sc-if>
+
       <!-- INVOICES — كل الفواتير: أرقام اليوم + مراجعة + تفاصيل -->
       <sc-if value="{{ isInvoices }}" hint-placeholder-val="{{ false }}">
         <!-- شريط اليوم: الأرقام اللي صاحب المحل بيقفل بيها يومه -->
@@ -6215,6 +6429,7 @@
           <div style="display:flex;gap:9px;justify-content:center;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid #e6ebf3;border-radius:12px;padding:12px 14px;margin-bottom:14px">
             <div style="flex:1;min-width:180px;font-size:12px;color:#7d8aa0;line-height:1.7">مستند مبدئي — بعد موافقة العميل اضغط الاعتماد ليتم خصم المخزون وتسجيل البيع وإعطاء رقم فاتورة نهائي.</div>
             <button sc-camel-on-click="{{ approveInvoice }}" style="padding:11px 20px;border:none;border-radius:9px;background:#1f8a5b;color:#fff;font-weight:700;font-family:inherit;font-size:13.5px;cursor:pointer" style-hover="background:#18734a">✔ اعتماد وتحويل إلى فاتورة نهائية</button>
+            <sc-if value="{{ invCanReprice }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ openReprice }}" title="سعّر العرض بتضريبة جديدة — والكسور بتترفع" style="padding:10px 15px;border:1px solid #e6d3a3;border-radius:9px;background:#fffaf0;color:#8a6a1e;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer">⟲ إعادة تسعير</button></sc-if>
             <sc-if value="{{ canDeleteDoc }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ deleteActiveInvoice }}" style="padding:11px 15px;border:1px solid #e6b4ad;border-radius:9px;background:#fff;color:#c0392b;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer">🗑 حذف</button></sc-if>
           </div>
         </sc-if>
@@ -6226,8 +6441,25 @@
             <!-- قيّم العميل بعد ما البيعة تخلص — بيظهر بس لو العميل ليه اسم أو رقم -->
             <sc-if value="{{ invCanRate }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ invRateCust }}" title="{{ invRateTitle }}" style="padding:10px 15px;border:1px solid #e6d3a3;border-radius:9px;background:#fffdf7;color:#b9822a;font-family:inherit;font-weight:700;font-size:12.5px;cursor:pointer" style-hover="border-color:#c8a24a">★ {{ invRateLabel }}</button></sc-if>
             <sc-if value="{{ invCanReturn }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ openReturn }}" title="العميل رجّع صنف أو أكتر" style="padding:10px 15px;border:1px solid #cfd8e6;border-radius:9px;background:#fff;color:#1d3a63;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer">↩ مرتجع</button></sc-if>
+            <sc-if value="{{ invCanReprice }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ openReprice }}" title="التضريبة اتغيّرت؟ سعّر الفاتورة دي بالتضريبة الجديدة — والكسور بتترفع" style="padding:10px 15px;border:1px solid #e6d3a3;border-radius:9px;background:#fffaf0;color:#8a6a1e;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer">⟲ إعادة تسعير</button></sc-if>
             <sc-if value="{{ canRevert }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ revertInvoice }}" title="صلاحيات المدير — يُسجَّل في سجل النشاط" style="padding:10px 15px;border:1px solid #e6d3a3;border-radius:9px;background:#fffaf0;color:#b9822a;font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer">↩ إرجاع إلى عرض سعر (مدير)</button></sc-if>
             <sc-if value="{{ canDeleteDoc }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ deleteActiveInvoice }}" style="padding:10px 15px;border:1px solid #e6b4ad;border-radius:9px;background:#fff;color:#c0392b;font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer">🗑 حذف</button></sc-if>
+          </div>
+        </sc-if>
+
+        <!-- ⟲ سجل إعادة التسعير: ليك بس — بره #pos-print، فالتضريبة ما بتتطبع ولا بتتبعت للعميل -->
+        <sc-if value="{{ invHasRp }}" hint-placeholder-val="{{ false }}">
+          <div style="background:#fffaf0;border:1px solid #ecdcb4;border-radius:12px;padding:10px 14px;margin-bottom:14px">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+              <div style="font-weight:700;font-size:13px;color:#8a6a1e;flex:1;min-width:170px">⟲ الفاتورة دي اتسعّرت من جديد</div>
+              <span style="font-size:10.5px;color:#a8925a">🔒 ليك بس — التضريبة ما بتتطبع</span>
+            </div>
+            <sc-for list="{{ invRpRows }}" as="r" hint-placeholder-count="0">
+              <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#5a4a22;padding:3px 0">
+                <span style="flex:1;min-width:0">{{ r.text }}</span>
+                <sc-if value="{{ r.canUndo }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ r.undo }}" style="border:1px solid #e6d3a3;background:#fff;color:#8a6a1e;border-radius:7px;padding:3px 9px;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap">↩ رجّع الأسعار القديمة</button></sc-if>
+              </div>
+            </sc-for>
           </div>
         </sc-if>
 
@@ -13118,7 +13350,7 @@ class Component extends DCLogic {
   // =====================================================================
   static get SCREEN_PERMS() {
     return [
-      ['pos', 'نقطة البيع'], ['quotes', 'عروض الأسعار'], ['invoices', 'الفواتير'], ['returns', 'المرتجعات'], ['items', 'الأصناف المباعة'], ['products', 'المنتجات'],
+      ['pos', 'نقطة البيع'], ['quotes', 'عروض الأسعار'], ['invoices', 'الفواتير'], ['returns', 'المرتجعات'], ['reprice', 'إعادة تسعير الفواتير (التضريبة)'], ['items', 'الأصناف المباعة'], ['products', 'المنتجات'],
       ['inventory', 'المخزون'], ['swaps', 'البدل مع الجيران'], ['shelves', 'الرفوف وأماكن الأصناف'], ['customers', 'العملاء'], ['debts', 'الديون'],
       ['advances', 'الدفعات المقدمة'],
       ['dashboard', 'لوحة التحكم'], ['intel', 'Business Intelligence — ذكاء الأعمال (للإدارة)'], ['pricing', 'إدارة الأسعار'], ['rivals', 'أسعار المنافسين'],
@@ -17065,6 +17297,284 @@ class Component extends DCLogic {
         + (retRec.restock ? '' : ' — ما رجع للمخزون'));
       this.toast('↩ اتحفظ التعديل واتسجّل مرتجع #' + retRec.no + ' — ' + this.money(retRec.value));
     } else this.toast('تم حفظ التعديلات');
+  };
+
+  // =====================================================================
+  //  ⟲ إعادة تسعير الفواتير — «التضريبة» (2026-12-04، «زبون اخد والتضريبه
+  //  كانت في 8 وقامت اتغيرت … اقدر اخش لي فاتورة اعمل التضريبه مثلا في 13
+  //  والكسور تترفع لي فوق … اقدر اتحكم بالحاجات»).
+  //  الفاتورة بتتفتح في شاشة «⟲ إعادة التسعير» وبتتحسب من جديد:
+  //   • سعر الشراء بالوون × التضريبة الجديدة — أو بنسبة من السعر القديم
+  //     (السعر القديم × الجديدة ÷ القديمة، بيحافظ على سعر خاص اتعمل للزبون)،
+  //   • الكسور بتترفع لفوق لأقرب ٥٠ / ١٠٠ / ٥٠٠ / ١,٠٠٠ / ٥,٠٠٠ (أو لأقرب رقم)،
+  //   • كل سطر ممكن ياخد تضريبة براهو، أو سعر مكتوب باليد، أو يفضل بالقديم.
+  //  المدفوع ما بيتغيّر. لو في مدفوع، صاحب المحل بيختار: الزيادة على الباقي
+  //  بس (المدفوع اتحسب بالتسعيرة القديمة — الفرق بيظهر خصم في الفاتورة)،
+  //  ولا الفاتورة كلها بالسعر الجديد.
+  //  كل تسعيرة بتتحفظ جوة الفاتورة في reprices[] (الأسعار قبل وبعد)، فآخر
+  //  تسعيرة ممكن تترجع، ودفتر الحسابات بيسجّل الفرق يوم التسعيرة — مش يوم
+  //  البيع، عشان الشهر القديم ما يتكتب من جديد.
+  // =====================================================================
+  rpDigits(v) { return String(v == null ? '' : v).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))); }
+  rpNum(v) { const n = parseFloat(this.rpDigits(v).replace(/٫/g, '.').replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; }
+  // خانة التضريبة بتشيل النص زي ما اتكتب («12.» لسه ما كمل)
+  rpDec(v) { return this.cleanDec(this.rpDigits(v).replace(/[٫,]/g, '.')); }
+  static get RP_STEPS() { return [0, 50, 100, 500, 1000, 5000]; }
+  // تقريب سعر الوحدة: «لفوق» = أي كسر بيطلع للدرجة الجاية (171,640 → 172,000)
+  rpRound(x, step, dir) {
+    const v = Math.max(0, Number(x) || 0), s = Number(step) || 0;
+    if (!(s > 0)) return dir === 'near' ? Math.round(v) : Math.ceil(v - 1e-6);
+    const q = v / s;
+    return (dir === 'near' ? Math.round(q) : Math.ceil(q - 1e-9)) * s;
+  }
+  rpProdMap() {
+    const list = this.state.products || [];
+    if (this._rpPmFor === list && this._rpPm) return this._rpPm;
+    const m = {}; list.forEach(p => { if (p && p.pn) m[p.pn] = p; });
+    this._rpPmFor = list; this._rpPm = m;
+    return m;
+  }
+  // التضريبة اللي الفاتورة اتعملت بيها تقريباً: مجموع الأسعار ÷ مجموع الوون
+  // (للأصناف اللي ليها سعر شراء في الكتالوج بس)
+  rpOldMult(inv) {
+    const pm = this.rpProdMap(); let sale = 0, won = 0;
+    ((inv && inv.rows) || []).forEach(r => {
+      const p = r.pn ? pm[r.pn] : null, w = p ? Number(p.price) || 0 : 0, q = this.qnum(r.qty);
+      if (w > 0 && q > 0) { won += w * q; sale += (Number(r.price) || 0) * q; }
+    });
+    return won > 0 ? sale / won : 0;
+  }
+  rpMultTxt(n) { return n > 0 ? '×' + (Math.round(n * 100) / 100) : '—'; }
+  rpPrefs() { return (this.state.settings && this.state.settings.repricePrefs) || {}; }
+  rpBlank(inv) {
+    const pf = this.rpPrefs(), est = this.rpOldMult(inv);
+    return { invId: inv.id, mult: String(this.multText(this.defaultMult())), oldMult: est > 0 ? String(Math.round(est * 100) / 100) : '',
+      basis: pf.basis === 'ratio' ? 'ratio' : 'won', step: Component.RP_STEPS.indexOf(Number(pf.step)) >= 0 ? Number(pf.step) : 500,
+      dir: pf.dir === 'near' ? 'near' : 'up', mode: 'rest', discBy: 'same', discText: '', lines: {}, due: inv.dueDate || '', note: true };
+  }
+  rpOpen = (id) => () => {
+    if (!this.canSee('reprice')) return this.toast('شاشة «إعادة التسعير» مقفولة بصلاحياتك', 'err');
+    const inv = this.invById(id);
+    if (!inv) return this.toast('الفاتورة دي ما لقيتها', 'err');
+    if (!(inv.rows || []).length) return this.toast('الفاتورة دي ما فيها أصناف', 'err');
+    this.setState({ screen: 'reprice', rpForm: this.rpBlank(inv), activeInvoice: null, shareOpen: false });
+    this.focusPanel('pos-rp-panel');
+  };
+  rpOpenActive = () => { const ai = this.state.activeInvoice; if (ai) this.rpOpen(ai.id)(); };
+  rpClose = () => this.setState({ rpForm: null });
+  rpSet = (k) => (e) => {
+    let v = e && e.target ? (e.target.type === 'checkbox' ? e.target.checked : e.target.value) : e;
+    if (k === 'mult' || k === 'oldMult') v = this.rpDec(v);
+    if (k === 'discText') v = this.rpDigits(v).replace(/[^0-9]/g, '');
+    this.setState(s => s.rpForm ? { rpForm: { ...s.rpForm, [k]: v } } : null);
+  };
+  rpPick = (k, v) => () => {
+    this.setState(s => s.rpForm ? { rpForm: { ...s.rpForm, [k]: v } } : null);
+    // التقريب وطريقة الحساب بيتفتكروا للفاتورة الجاية
+    if ((k === 'step' || k === 'dir' || k === 'basis') && this.can('editPrices')) {
+      const pf = { ...this.rpPrefs(), [k]: v };
+      this.setState(s => ({ settings: { ...s.settings, repricePrefs: pf } }), () => this.saveNow('settings'));
+    }
+  };
+  rpLine = (i, k) => (e) => {
+    let v = e && e.target ? e.target.value : e;
+    v = k === 'mult' ? this.rpDec(v) : this.rpDigits(v).replace(/[^0-9]/g, '');
+    this.setState(s => {
+      const f = s.rpForm; if (!f) return null;
+      const L = { ...((f.lines || {})[i] || {}), [k]: v, skip: false };
+      if (k === 'mult' && v) L.price = '';      // تضريبة السطر بتلغي السعر المكتوب باليد
+      if (k === 'price' && v) L.mult = '';
+      return { rpForm: { ...f, lines: { ...(f.lines || {}), [i]: L } } };
+    });
+  };
+  rpLineSkip = (i) => () => this.setState(s => {
+    const f = s.rpForm; if (!f) return null;
+    const was = (f.lines || {})[i] || {};
+    return { rpForm: { ...f, lines: { ...(f.lines || {}), [i]: was.skip ? {} : { skip: true } } } };
+  });
+  rpLineReset = (i) => () => this.setState(s => {
+    const f = s.rpForm; if (!f) return null;
+    const lines = { ...(f.lines || {}) }; delete lines[i];
+    return { rpForm: { ...f, lines } };
+  });
+  rpResetLines = () => this.setState(s => s.rpForm ? { rpForm: { ...s.rpForm, lines: {} } } : null);
+
+  // المحرّك: نفس الحساب للمعاينة والاعتماد — الشاشة ما بتعرض رقم ما بيتحفظ
+  rpCalc(inv, f) {
+    const pm = this.rpProdMap();
+    const toMult = this.mnum(f.mult, 0), fromRef = this.mnum(f.oldMult, 0);
+    const step = Number(f.step) || 0, dir = f.dir === 'near' ? 'near' : 'up';
+    const isQuote = inv.status === 'quote';
+    const lines = (inv.rows || []).map((r, i) => {
+      const L = (f.lines || {})[i] || {};
+      const qty = this.qnum(r.qty), old = Math.max(0, Math.round(Number(r.price) || 0));
+      const p = r.pn ? pm[r.pn] : null;
+      const won = p ? Math.max(0, Number(p.price) || 0) : 0;
+      const typed = String(L.price == null ? '' : L.price).trim();
+      const lm = String(L.mult == null ? '' : L.mult).trim() ? this.mnum(L.mult, 0) : 0;
+      let price = old, how = 'none';
+      if (L.skip) how = 'skip';
+      else if (typed) { price = Math.round(this.rpNum(typed)); how = 'typed'; }
+      else if (lm > 0 && won > 0) { price = this.rpRound(won * lm, step, dir); how = 'line'; }
+      else if (lm > 0 && fromRef > 0) { price = this.rpRound(old * lm / fromRef, step, dir); how = 'lineRatio'; }
+      else if (f.basis !== 'ratio' && won > 0 && toMult > 0) { price = this.rpRound(won * toMult, step, dir); how = 'won'; }
+      else if (toMult > 0 && fromRef > 0) { price = this.rpRound(old * toMult / fromRef, step, dir); how = won > 0 ? 'ratio' : 'noWon'; }
+      return { i, r, qty, old, won, price, how, typed, lm, skip: !!L.skip, L,
+        oldMult: won > 0 ? old / won : 0, newMult: won > 0 ? price / won : 0, oldLine: old * qty, newLine: price * qty };
+    });
+    const oldSub = lines.reduce((s, l) => s + l.oldLine, 0);
+    const newSub = lines.reduce((s, l) => s + l.newLine, 0);
+    const oldDisc = Math.max(0, Math.round(Number(inv.discount) || 0));
+    let disc = oldDisc;
+    if (f.discBy === 'pct') disc = oldSub > 0 ? Math.round(newSub * oldDisc / oldSub) : 0;
+    else if (f.discBy === 'typed') disc = Math.round(this.rpNum(f.discText));
+    disc = Math.max(0, Math.min(disc, newSub));
+    const oldTax = Math.max(0, Number(inv.tax) || 0), oldTotal = Math.round(Number(inv.total) || 0);
+    const paid = Math.max(0, Math.round(Number(inv.paid) || 0));
+    const oldNet = oldSub - oldDisc, newNet0 = newSub - disc;
+    const share = oldTotal > 0 ? Math.min(1, paid / oldTotal) : 0;
+    // «الزيادة على الباقي بس»: الجزء المدفوع (نسبته من الفاتورة) ما بتلحقه الزيادة
+    const canRest = !isQuote && paid > 0 && newNet0 > oldNet;
+    const mode = canRest ? (f.mode === 'all' ? 'all' : 'rest') : 'all';
+    let credit = 0;
+    if (mode === 'rest') {
+      const raw = share * (newNet0 - oldNet);
+      credit = Math.round(raw);
+      // المتبقي الجديد كمان بيتقرّب بنفس القاعدة (الكسور لفوق) — مش رقم مكسّر زي 362,242
+      if (step > 0) credit = Math.max(0, Math.round(newNet0 - paid - this.rpRound(newNet0 - raw - paid, step, dir)));
+    }
+    const discount = Math.min(newSub, disc + credit);
+    const tax = oldTax > 0 && oldNet > 0 ? Math.round(oldTax * (newSub - discount) / oldNet) : 0;
+    const total = newSub - discount + tax;
+    // عرض السعر: المدفوع نيّة — لو كان «الكل» بيمشي مع الإجمالي الجديد
+    let newPaid = paid;
+    if (isQuote) newPaid = (oldTotal > 0 && paid >= oldTotal && !this.isMixPay(inv.payment)) ? total : Math.min(paid, total);
+    const remaining = total - newPaid;
+    const changed = lines.some(l => l.price !== l.old) || discount !== oldDisc;
+    const due = this.cleanIso(f.due) || '';
+    let err = '', errAt = '';
+    const anyOwn = lines.some(l => l.how === 'typed' || l.how === 'line' || l.how === 'lineRatio');
+    if (f.basis === 'ratio' && !(fromRef > 0) && !anyOwn) { err = 'اكتب التضريبة القديمة اللي الفاتورة اتعملت بيها'; errAt = 'pos-rp-old'; }
+    else if (!(toMult > 0) && !anyOwn) { err = 'اكتب التضريبة الجديدة'; errAt = 'pos-rp-mult'; }
+    else if (!isQuote && remaining < 0) { err = 'الإجمالي الجديد (' + this.money(total) + ') أقل من المدفوع (' + this.money(paid) + ') — النقص ده محتاج «↩ مرتجع» أو خصم عند السداد، مش تسعيرة'; errAt = 'pos-rp-sum'; }
+    else if (!isQuote && remaining > 0 && !due) { err = 'في متبقي ' + this.money(remaining) + ' — حدد موعد السداد'; errAt = 'pos-rp-due'; }
+    return { lines, oldSub, newSub, oldDisc, disc, discount, credit, share, canRest, mode, oldTax, tax, oldTotal, total,
+      paid, newPaid, oldRemaining: Math.round(Number(inv.remaining) || 0), remaining, diff: total - oldTotal, changed, due, err, errAt,
+      toMult, fromRef, isQuote, estOld: this.rpOldMult(inv),
+      noWon: lines.filter(l => l.how === 'noWon' || l.how === 'none').length };
+  }
+  // «نقدي + تحويل» في عرض سعر المدفوع بتاعو نقص: جزء التحويل ما بيعدّي المدفوع
+  rpMixFix(updated, newPaid) {
+    if (!this.isMixPay(updated.payment)) return;
+    const x = Math.min(Math.max(0, Number(updated.payXfer) || 0), newPaid);
+    updated.payXfer = x; updated.payCash = Math.max(0, newPaid - x);
+  }
+  rpApply = () => {
+    if (!this.can('editInvoice') || !this.can('editPrices')) return this.toast('إعادة التسعير محتاجة صلاحيتين: «تعديل الفواتير» و«تعديل الأسعار»', 'err');
+    const f = this.state.rpForm;
+    const inv = f && this.invById(f.invId);
+    if (!inv) return this.toast('الفاتورة دي ما لقيتها — يمكن اتحذفت', 'err');
+    const c = this.rpCalc(inv, f);
+    if (c.err) { this.toast(c.err, 'err'); if (c.errAt) this.focusPanel(c.errAt); return; }
+    if (!c.changed) { this.toast('ما في سعر اتغيّر — غيّر التضريبة أو سعر سطر', 'err'); return this.focusPanel('pos-rp-mult'); }
+    const moved = c.lines.filter(l => l.price !== l.old);
+    const sgn = n => (n >= 0 ? '+' : '−') + this.money(Math.abs(n));
+    if (!confirm('⟲ إعادة تسعير ' + this.invLabel(inv) + ' — ' + (inv.customer || '') + '\n'
+      + '• التضريبة: ' + this.rpMultTxt(c.estOld) + ' ← ' + this.rpMultTxt(c.toMult) + '\n'
+      + '• ' + moved.length + ' صنف سعره اتغيّر من ' + c.lines.length + '\n'
+      + '• الإجمالي: ' + this.money(c.oldTotal) + ' ← ' + this.money(c.total) + ' (' + sgn(c.diff) + ')\n'
+      + (c.credit ? '• خصم فرق المدفوع بالسعر القديم: ' + this.money(c.credit) + '\n' : '')
+      + (c.isQuote ? '' : '• المتبقي على العميل: ' + this.money(c.oldRemaining) + ' ← ' + this.money(c.remaining) + '\n')
+      + '\nتعتمد التسعيرة الجديدة؟')) return;
+    const now = new Date();
+    const when = now.toLocaleDateString('ar-EG');
+    // سطر للعميل في ملاحظة الفاتورة — من غير التضريبة (دي حسبة المحل الداخلية)
+    const noteLine = f.note ? ('الأسعار اتحدّثت بتاريخ ' + when + (c.credit ? ' — المدفوع قبلها (' + this.money(c.paid) + ') اتحسب بالأسعار القديمة' : '')) : '';
+    const rec = { id: 'rp' + now.getTime().toString(36) + Math.random().toString(36).slice(2, 5),
+      ts: now.getTime(), date: when, time: now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+      user: this.currentUser(), device: this.deviceLabel(), branchName: this.currentBranch(),
+      onQuote: c.isQuote, basis: f.basis === 'ratio' ? 'ratio' : 'won',
+      fromMult: Math.round(c.estOld * 100) / 100, toMult: c.toMult, step: Number(f.step) || 0, dir: f.dir === 'near' ? 'near' : 'up', mode: c.mode,
+      oldSub: inv.subtotal != null ? Number(inv.subtotal) || 0 : c.oldSub, newSub: c.newSub,
+      oldDisc: Number(inv.discount) || 0, newDisc: c.discount, credit: c.credit,
+      oldTax: Number(inv.tax) || 0, newTax: c.tax, oldTotal: Number(inv.total) || 0, newTotal: c.total,
+      oldPaid: Number(inv.paid) || 0, newPaid: c.newPaid, oldRemaining: Number(inv.remaining) || 0, newRemaining: c.remaining,
+      oldDue: inv.dueDate || '', noteLine,
+      rows: moved.map(l => ({ i: l.i, pn: l.r.pn || '', ar: l.r.ar || '', qty: l.qty, oldPrice: l.old, newPrice: l.price })) };
+    const rows = (inv.rows || []).map((r, i) => {
+      const l = c.lines[i];
+      return l && l.price !== l.old ? { ...r, price: l.price, line: l.price * l.qty } : r;
+    });
+    const entry = { user: this.currentUser(), time: now.toLocaleString('ar-EG'),
+      text: '⟲ إعادة تسعير ' + this.rpMultTxt(c.estOld) + ' ← ' + this.rpMultTxt(c.toMult) + ': ' + moved.length + ' صنف — الإجمالي '
+        + this.money(c.oldTotal) + ' ← ' + this.money(c.total) + (c.credit ? ' (خصم فرق المدفوع ' + this.money(c.credit) + ')' : '') };
+    const updated = { ...inv, rows, subtotal: c.newSub, discount: c.discount, tax: c.tax, total: c.total, paid: c.newPaid, remaining: c.remaining,
+      dueDate: c.remaining > 0 ? (c.due || inv.dueDate || '') : (c.isQuote ? (inv.dueDate || '') : ''),
+      edited: true, reprices: (Array.isArray(inv.reprices) ? inv.reprices : []).concat([rec]), audit: [...(inv.audit || []), entry] };
+    if (noteLine) updated.note = inv.note ? String(inv.note).trim() + '\n' + noteLine : noteLine;
+    if (c.isQuote) {
+      this.rpMixFix(updated, c.newPaid);
+      if (inv.advancePlan && Number(inv.advancePlan.amount) > c.newPaid) updated.advancePlan = { ...inv.advancePlan, amount: c.newPaid };
+    }
+    const invoices = this.state.invoices.map(v => v.id === inv.id ? updated : v);
+    // بعد الاعتماد الفاتورة بتتفتح — تطبعها أو ترسلها للعميل طوالي
+    this.setState({ invoices, rpForm: null, activeInvoice: updated, xfDoc: null,
+      invFormat: this.state.settings.defaultInvoiceFormat || 'a4', shareOpen: false, shareImg: '' }, () => this.save());
+    this.saveNow('invoices');
+    this.audit('إعادة تسعير فاتورة', this.invLabel(updated) + ' — ' + (updated.customer || '') + ' — ' + entry.text.replace(/^⟲ /, ''));
+    this.toast('⟲ اتسعّرت ' + this.invLabel(updated) + ' — الإجمالي ' + this.money(c.total) + ' (' + sgn(c.diff) + ')');
+  };
+  // الرجوع: آخر تسعيرة بس، وبشرط إن الفاتورة ما اتغيّرت بعدها
+  rpCanUndo(inv) {
+    const list = Array.isArray(inv && inv.reprices) ? inv.reprices : [];
+    const rec = list[list.length - 1];
+    if (!rec) return { ok: false, why: 'ما في تسعيرة' };
+    if (rec.onQuote && inv.status !== 'quote') return { ok: false, why: 'العرض اتعتمد بعد التسعيرة' };
+    if (Math.round(Number(inv.total) || 0) !== Math.round(Number(rec.newTotal) || 0)) return { ok: false, why: 'الفاتورة اتعدّلت بعد التسعيرة' };
+    const rows = inv.rows || [];
+    if ((rec.rows || []).some(x => !rows[x.i] || (rows[x.i].pn || '') !== (x.pn || '') || Math.round(Number(rows[x.i].price) || 0) !== Math.round(Number(x.newPrice) || 0)))
+      return { ok: false, why: 'أسعار الأصناف اتغيّرت بعد التسعيرة' };
+    if (this.invReturns(inv).some(r => (Number(r.ts) || 0) > rec.ts)) return { ok: false, why: 'في مرتجع بعد التسعيرة' };
+    if ((Array.isArray(inv.settleDiscounts) ? inv.settleDiscounts : []).some(x => (Number(x.ts) || 0) > rec.ts)) return { ok: false, why: 'في خصم سداد بعد التسعيرة' };
+    if (inv.status !== 'quote' && (Number(inv.paid) || 0) > (Number(rec.oldTotal) || 0)) return { ok: false, why: 'المدفوع بقى أكبر من الإجمالي القديم' };
+    return { ok: true, rec };
+  }
+  rpUndo = (id) => () => {
+    if (!this.can('editInvoice') || !this.can('editPrices')) return this.toast('الرجوع محتاج صلاحيتين: «تعديل الفواتير» و«تعديل الأسعار»', 'err');
+    const inv = this.invById(id);
+    if (!inv) return this.toast('الفاتورة دي ما لقيتها', 'err');
+    const u = this.rpCanUndo(inv);
+    if (!u.ok) return this.toast('ما بقدر أرجّعها: ' + u.why, 'err');
+    const rec = u.rec, isQuote = inv.status === 'quote';
+    const paid = Math.max(0, Number(inv.paid) || 0), oldTotal = Number(rec.oldTotal) || 0;
+    const newPaid = isQuote ? (Math.round(paid) === Math.round(Number(rec.newPaid) || 0) ? Math.min(Number(rec.oldPaid) || 0, oldTotal) : Math.min(paid, oldTotal)) : paid;
+    const remaining = oldTotal - newPaid;
+    if (!confirm('↩ ترجّع ' + this.invLabel(inv) + ' لأسعارها قبل التسعيرة (' + this.rpMultTxt(rec.toMult) + ' ← ' + this.rpMultTxt(rec.fromMult) + ')؟\n'
+      + '• الإجمالي: ' + this.money(inv.total) + ' ← ' + this.money(oldTotal)
+      + (isQuote ? '' : '\n• المتبقي على العميل: ' + this.money(inv.remaining || 0) + ' ← ' + this.money(remaining)))) return;
+    const rows = (inv.rows || []).map((r, i) => {
+      const x = (rec.rows || []).find(y => y.i === i);
+      return x ? { ...r, price: x.oldPrice, line: x.oldPrice * this.qnum(r.qty) } : r;
+    });
+    const list = inv.reprices.slice(0, -1);
+    const entry = { user: this.currentUser(), time: new Date().toLocaleString('ar-EG'),
+      text: '↩ رجوع من إعادة التسعير — الإجمالي ' + this.money(inv.total) + ' ← ' + this.money(oldTotal) };
+    const updated = { ...inv, rows, subtotal: Number(rec.oldSub) || 0, discount: Number(rec.oldDisc) || 0, tax: Number(rec.oldTax) || 0,
+      total: oldTotal, paid: newPaid, remaining,
+      dueDate: remaining > 0 ? (rec.oldDue || inv.dueDate || '') : (isQuote ? (rec.oldDue || '') : ''),
+      audit: [...(inv.audit || []), entry] };
+    if (list.length) updated.reprices = list; else delete updated.reprices;
+    if (rec.noteLine && inv.note) {
+      const n = String(inv.note).split('\n').filter(x => x.trim() !== rec.noteLine).join('\n').trim();
+      if (n) updated.note = n; else delete updated.note;
+    }
+    if (isQuote) this.rpMixFix(updated, newPaid);
+    const invoices = this.state.invoices.map(v => v.id === inv.id ? updated : v);
+    const ai = this.state.activeInvoice;
+    this.setState({ invoices, activeInvoice: ai && ai.id === inv.id ? updated : ai }, () => this.save());
+    this.saveNow('invoices');
+    this.audit('رجوع من إعادة التسعير', this.invLabel(updated) + ' — ' + (updated.customer || '') + ' — ' + this.money(rec.newTotal) + ' ← ' + this.money(oldTotal));
+    this.toast('↩ رجعت ' + this.invLabel(updated) + ' لأسعارها القديمة');
   };
 
   seedInvoices(products) {
@@ -29536,7 +30046,7 @@ class Component extends DCLogic {
     // cashier simply has no Settings entry and cannot land on it.
     const navDef = [
       ['dashboard', 'لوحة التحكم', '▦'], ['intel', 'Business Intelligence', '✦'], ['pos', 'نقطة البيع', '▤'], ['quotes', 'عروض الأسعار', '◈'],
-      ['invoices', 'الفواتير', '▧'], ['returns', 'المرتجعات', '↩'], ['items', 'الأصناف المباعة', '▨'], ['products', 'المنتجات', '▣'],
+      ['invoices', 'الفواتير', '▧'], ['returns', 'المرتجعات', '↩'], ['reprice', 'إعادة التسعير', '⟲'], ['items', 'الأصناف المباعة', '▨'], ['products', 'المنتجات', '▣'],
       ['inventory', 'المخزون', '◫'], ['swaps', 'البدل', '⇄'], ['shelves', 'الرفوف', '⊞'], ['customers', 'العملاء', '◐'], ['debts', 'الديون', '₪'],
       ['advances', 'الدفعات المقدمة', '◎'],
       ['staff', 'الموظفين', '☺'],
@@ -29571,7 +30081,7 @@ class Component extends DCLogic {
       };
     });
 
-    const titles = { swaps: ['البدل مع الجيران', 'اللي شلتو من جيرانك أو شالوه منك — لحد ما يرجع'], returns: ['المرتجعات', 'كل اللي رجع من الفواتير المعتمدة'], intel: ['BUSINESS INTELLIGENCE', 'ذكاء الأعمال — تحليل من بيانات المحل الحقيقية'], dashboard: ['لوحة التحكم', 'نظرة عامة على أداء المحل'], pos: ['نقطة البيع', 'إنشاء عرض سعر ثم اعتماده كفاتورة'], invoices: ['الفواتير', 'كل الفواتير — مراجعة وتفاصيل وأرقام اليوم'], items: ['الأصناف المباعة', 'كل صنف اتباع منو كم — والأكثر مبيعاً'], products: ['المنتجات', 'كتالوج قطع الغيار'], inventory: ['المخزون', 'متابعة الكميات والحالة'], shelves: ['الرفوف', 'كل صنف محطوط وين — ظاهر ليك وللموظفين بس، ما بيطلع في فاتورة العميل'], customers: ['العملاء', 'إدارة قاعدة العملاء'], debts: ['الديون', 'متابعة مديونيات العملاء ومواعيد السداد'], advances: ['الدفعات المقدمة', 'فلوس وصلت والبضاعة لسه ما خرجت — أمانة عند المحل'], reports: ['التقارير', 'تحليل المبيعات'], ai: ['المساعد الذكي', 'تحليل ذكي لبياناتك'], pricing: ['إدارة الأسعار', 'اضرب سعر الوون لكل منتج'], quotes: ['عروض الأسعار', 'الفواتير المبدئية بانتظار اعتماد العميل'], audit: ['سجل النشاط', 'كل عملية تمت داخل النظام — من، متى، وأين'], branches: ['مقارنة الفروع', 'أداء كل فرع جنباً إلى جنب'], staff: ['الموظفين', 'ملفات الموظفين — الرواتب والتقييم'], rivals: ['أسعار المنافسين', 'كشوف أسعار الموردين — قارن سعرك بسعر السوق'], profit: ['قائمة الدخل', 'الأرباح والخسائر من القيود — المبيعات ناقص التكلفة والمصاريف والرواتب'], acct: ['الحسابات والمالية', 'دليل الحسابات، القيود، الخزنة والبنوك، القوائم المالية — بتتولّد من مستنداتك'], purchases: ['المشتريات والمصاريف', 'فواتير الشراء من بره + المصاريف التشغيلية'], settings: ['الإعدادات', 'بيانات الشركة والنظام والنسخ الاحتياطي'] };
+    const titles = { swaps: ['البدل مع الجيران', 'اللي شلتو من جيرانك أو شالوه منك — لحد ما يرجع'], returns: ['المرتجعات', 'كل اللي رجع من الفواتير المعتمدة'], reprice: ['إعادة تسعير الفواتير', 'فاتورة اتعملت بتضريبة قديمة؟ سعّرها بالتضريبة الجديدة — والكسور بتترفع لفوق'], intel: ['BUSINESS INTELLIGENCE', 'ذكاء الأعمال — تحليل من بيانات المحل الحقيقية'], dashboard: ['لوحة التحكم', 'نظرة عامة على أداء المحل'], pos: ['نقطة البيع', 'إنشاء عرض سعر ثم اعتماده كفاتورة'], invoices: ['الفواتير', 'كل الفواتير — مراجعة وتفاصيل وأرقام اليوم'], items: ['الأصناف المباعة', 'كل صنف اتباع منو كم — والأكثر مبيعاً'], products: ['المنتجات', 'كتالوج قطع الغيار'], inventory: ['المخزون', 'متابعة الكميات والحالة'], shelves: ['الرفوف', 'كل صنف محطوط وين — ظاهر ليك وللموظفين بس، ما بيطلع في فاتورة العميل'], customers: ['العملاء', 'إدارة قاعدة العملاء'], debts: ['الديون', 'متابعة مديونيات العملاء ومواعيد السداد'], advances: ['الدفعات المقدمة', 'فلوس وصلت والبضاعة لسه ما خرجت — أمانة عند المحل'], reports: ['التقارير', 'تحليل المبيعات'], ai: ['المساعد الذكي', 'تحليل ذكي لبياناتك'], pricing: ['إدارة الأسعار', 'اضرب سعر الوون لكل منتج'], quotes: ['عروض الأسعار', 'الفواتير المبدئية بانتظار اعتماد العميل'], audit: ['سجل النشاط', 'كل عملية تمت داخل النظام — من، متى، وأين'], branches: ['مقارنة الفروع', 'أداء كل فرع جنباً إلى جنب'], staff: ['الموظفين', 'ملفات الموظفين — الرواتب والتقييم'], rivals: ['أسعار المنافسين', 'كشوف أسعار الموردين — قارن سعرك بسعر السوق'], profit: ['قائمة الدخل', 'الأرباح والخسائر من القيود — المبيعات ناقص التكلفة والمصاريف والرواتب'], acct: ['الحسابات والمالية', 'دليل الحسابات، القيود، الخزنة والبنوك، القوائم المالية — بتتولّد من مستنداتك'], purchases: ['المشتريات والمصاريف', 'فواتير الشراء من بره + المصاريف التشغيلية'], settings: ['الإعدادات', 'بيانات الشركة والنظام والنسخ الاحتياطي'] };
     const now = new Date();
     // شاشة مش في القايمة (صلاحية اتشالت مثلاً) ما تكسّرش الرسمة
     const tt = titles[screen] || ['نظام نقطة البيع', ''];
@@ -29598,7 +30108,7 @@ class Component extends DCLogic {
       isInventory: screen === 'inventory', isCustomers: screen === 'customers', isDebts: screen === 'debts',
       isReports: screen === 'reports', isAi: screen === 'ai', isPricing: screen === 'pricing', isSettings: screen === 'settings',
       isQuotes: screen === 'quotes', isAudit: screen === 'audit', isBranches: screen === 'branches',
-      isInvoices: screen === 'invoices', isReturns: screen === 'returns', isSwaps: screen === 'swaps', isItems: screen === 'items', isStaff: screen === 'staff',
+      isInvoices: screen === 'invoices', isReturns: screen === 'returns', isReprice: screen === 'reprice', isSwaps: screen === 'swaps', isItems: screen === 'items', isStaff: screen === 'staff',
       isRivals: screen === 'rivals', isAdvances: screen === 'advances',
       isProfit: screen === 'profit', isProfitOld: false, isAcct: screen === 'acct', isPurchases: screen === 'purchases', isShelves: screen === 'shelves',
       co: S.settings, employeeName: S.settings.employee,
@@ -32921,6 +33431,171 @@ class Component extends DCLogic {
           note: r.note && r.note !== 'من تعديل الفاتورة' ? r.note : '', open: () => this.openInvoiceNo(r.invId) }))
       };
     }
+    // ⟲ إعادة تسعير الفواتير — الشاشة: قايمة الفواتير + لوحة الفاتورة المفتوحة + السجل
+    out.rps = { list: [], views: [], scopes: [], hist: [], lines: [], steps: [], dirs: [], bases: [], discs: [], modes: [], duePresets: [] };
+    out.onRpQ = (e) => this.setState({ rpQ: e.target.value });
+    if (screen === 'reprice') {
+      const X = out.rps;
+      const rpCanAct = this.can('editInvoice') && this.can('editPrices');
+      const rpCanScope = isManager && this.branches().length > 1;
+      const rpScope = rpCanScope ? (S.rpScope || 'current') : 'current';
+      const rpView = S.rpView || 'debts';
+      const rpAll = this.branchInvoices(rpScope).filter(v => v && !v.deleted && (v.rows || []).length);
+      const rpIsDebt = v => v.status !== 'quote' && (Number(v.remaining) || 0) > 0;
+      const rpHas = v => Array.isArray(v.reprices) && v.reprices.length > 0;
+      const rpDebts = rpAll.filter(rpIsDebt);
+      const rpCnt = { debts: rpDebts.length, quotes: rpAll.filter(v => v.status === 'quote').length, all: rpAll.length, done: rpAll.filter(rpHas).length };
+      let rpList = rpView === 'quotes' ? rpAll.filter(v => v.status === 'quote') : rpView === 'done' ? rpAll.filter(rpHas) : rpView === 'all' ? rpAll : rpDebts;
+      const rpq = this.aiNorm(S.rpQ || '');
+      if (rpq) {
+        const terms = rpq.split(' ').filter(Boolean);
+        rpList = rpList.filter(v => { const h = this.invHay(v); return terms.every(t => h.indexOf(t) !== -1); });
+      }
+      rpList = rpList.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
+      const rpChip = (on) => 'border:1px solid ' + (on ? '#1d3a63' : '#dbe2ec') + ';background:' + (on ? '#eef4fd' : '#fff') + ';color:' + (on ? '#1d3a63' : '#7d8aa0')
+        + ';border-radius:8px;padding:6px 11px;font-family:inherit;font-size:12px;font-weight:' + (on ? 700 : 600) + ';cursor:pointer;white-space:nowrap';
+      const rpF = S.rpForm, rpInv = rpF ? this.invById(rpF.invId) : null;
+      const rpDm = this.defaultMult();
+      const rpSg = n => (n >= 0 ? '+' : '−') + this.money(Math.abs(n));
+      // السجل: كل تسعيرة اتعملت على فواتير النطاق ده، الأحدث فوق
+      const rpHist = [];
+      rpAll.forEach(v => { const arr = Array.isArray(v.reprices) ? v.reprices : []; arr.forEach((r, k) => rpHist.push({ v, r, last: k === arr.length - 1 })); });
+      rpHist.sort((a, b) => (b.r.ts || 0) - (a.r.ts || 0));
+      const rpM0 = new Date(); rpM0.setDate(1); rpM0.setHours(0, 0, 0, 0);
+      const rpMonth = rpHist.filter(h => (h.r.ts || 0) >= rpM0.getTime() && !h.r.onQuote);
+      Object.assign(X, {
+        canAct: rpCanAct, notAct: !rpCanAct,
+        curMult: this.rpMultTxt(rpDm), canPricing: this.canSee('pricing'), goPricing: this.go('pricing'),
+        debtCount: this.fmt(rpCnt.debts), debtSum: this.money(rpDebts.reduce((s, v) => s + (Number(v.remaining) || 0), 0)),
+        monthCount: this.fmt(rpMonth.length), monthDiff: rpSg(rpMonth.reduce((s, h) => s + ((Number(h.r.newTotal) || 0) - (Number(h.r.oldTotal) || 0)), 0)),
+        q: S.rpQ || '',
+        views: [['debts', 'الديون المفتوحة', rpCnt.debts], ['quotes', 'عروض الأسعار', rpCnt.quotes], ['all', 'كل الفواتير', rpCnt.all], ['done', 'اتسعّرت قبل كدا', rpCnt.done]]
+          .map(([k, label, n]) => ({ label: label + ' (' + this.fmt(n) + ')', style: rpChip(rpView === k), pick: () => this.setState({ rpView: k }) })),
+        canScope: rpCanScope,
+        scopes: [['current', 'الفرع ده'], ['all', 'كل الفروع']].map(([k, label]) => ({ label, style: rpChip(rpScope === k), pick: () => this.setState({ rpScope: k }) })),
+        has: rpList.length > 0, none: !rpList.length,
+        emptyText: rpq ? 'ما في فاتورة بالبحث ده' : (rpView === 'debts' ? 'ما في ديون مفتوحة' : rpView === 'quotes' ? 'ما في عروض أسعار' : rpView === 'done' ? 'لسه ما في فاتورة اتسعّرت' : 'ما في فواتير'),
+        more: rpList.length > 200, moreText: 'بيظهر أحدث ٢٠٠ — ابحث برقم الفاتورة أو اسم العميل',
+        list: rpList.slice(0, 200).map(v => {
+          const arr = Array.isArray(v.reprices) ? v.reprices : [], lastR = arr[arr.length - 1];
+          const on = !!(rpInv && rpInv.id === v.id), isQ = v.status === 'quote', debt = !isQ && (Number(v.remaining) || 0) > 0;
+          return { no: this.invLabel(v), when: this.invDay(v), customer: v.customer || '—', phone: v.phone && v.phone !== '—' ? v.phone : '',
+            branch: rpScope === 'all' ? this.branchName(v.branchId) : '',
+            status: isQ ? 'عرض سعر' : (debt ? 'دين' : 'مدفوعة'),
+            statusStyle: 'display:inline-block;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap;'
+              + (isQ ? 'background:#eef4fd;color:#1d3a63' : debt ? 'background:#fdf0ee;color:#c0392b' : 'background:#eaf7f0;color:#1d6f42'),
+            total: this.money(v.total || 0), paid: isQ ? '—' : this.money(v.paid || 0), remaining: isQ ? '—' : this.money(v.remaining || 0),
+            mult: this.rpMultTxt(this.rpOldMult(v)),
+            last: lastR ? (this.rpMultTxt(lastR.fromMult) + ' ← ' + this.rpMultTxt(lastR.toMult) + ' • ' + (lastR.date || '')) : '',
+            rowStyle: 'border-top:1px solid #f1f4f8;vertical-align:middle' + (on ? ';background:#fffaf0' : ''),
+            pickLabel: on ? '✓ مفتوحة فوق' : '⟲ سعّرها',
+            pickStyle: 'border:none;border-radius:8px;padding:6px 12px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;'
+              + (on ? 'background:#f3ead2;color:#8a6a1e' : 'background:#1d3a63;color:#fff'),
+            pick: this.rpOpen(v.id), open: () => this.openInvoiceNo(v.id) };
+        }),
+        hasHist: rpHist.length > 0,
+        hist: rpHist.slice(0, 100).map(h => {
+          const u = h.last ? this.rpCanUndo(h.v) : { ok: false };
+          const d = (Number(h.r.newTotal) || 0) - (Number(h.r.oldTotal) || 0);
+          return { when: (h.r.date || '') + (h.r.time ? ' ' + h.r.time : ''), inv: this.invLabel(h.v) + (h.r.onQuote ? ' (وهي عرض)' : ''),
+            customer: h.v.customer || '—', mult: this.rpMultTxt(h.r.fromMult) + ' ← ' + this.rpMultTxt(h.r.toMult),
+            items: (h.r.rows || []).length + ' صنف', total: this.money(h.r.oldTotal || 0) + ' ← ' + this.money(h.r.newTotal || 0), diff: rpSg(d),
+            diffStyle: 'padding:8px;font-weight:700;white-space:nowrap;color:' + (d >= 0 ? '#1d6f42' : '#c0392b'),
+            how: [h.r.mode === 'rest' && h.r.credit ? 'على الباقي بس (خصم ' + this.money(h.r.credit) + ')' : '',
+              h.r.step ? 'تقريب ' + (h.r.dir === 'near' ? 'لأقرب ' : 'لفوق ') + this.fmt(h.r.step) : '', h.r.basis === 'ratio' ? 'بالنسبة' : ''].filter(Boolean).join(' • '),
+            by: h.r.user || '—', open: () => this.openInvoiceNo(h.v.id), canUndo: rpCanAct && u.ok, undo: this.rpUndo(h.v.id) };
+        })
+      });
+      X.on = !!rpInv;
+      if (rpInv) {
+        const c = this.rpCalc(rpInv, rpF);
+        const isQ = c.isQuote;
+        const howTxt = { ratio: 'بالنسبة', noWon: 'ما ليهو سعر شراء — اتحسب بالنسبة', typed: '✎ سعر باليد', line: 'تضريبة خاصة',
+          lineRatio: 'تضريبة خاصة (بالنسبة)', skip: 'خلّيتو بالسعر القديم', none: 'ما اتحسب — اكتب سعره باليد' };
+        const cAlt = c.canRest ? this.rpCalc(rpInv, { ...rpF, mode: c.mode === 'rest' ? 'all' : 'rest' }) : null;
+        const cRest = c.mode === 'rest' ? c : cAlt, cAll = c.mode === 'all' ? c : cAlt;
+        const exL = c.lines.find(l => l.won > 0);
+        const exRaw = exL && c.toMult > 0 ? exL.won * c.toMult : 171640;
+        const card = (on) => 'flex:1 1 240px;text-align:right;border:1.5px solid ' + (on ? '#1d3a63' : '#dbe2ec') + ';background:' + (on ? '#eef4fd' : '#fff')
+          + ';border-radius:11px;padding:10px 13px;font-family:inherit;cursor:pointer';
+        const ownStyle = (on) => 'width:62px;padding:6px 7px;border:1px solid ' + (on ? '#c8a24a' : '#dbe2ec') + ';border-radius:7px;font-family:\'IBM Plex Sans\',sans-serif;font-size:12.5px;text-align:center;outline:none;background:' + (on ? '#fffaf0' : '#fff');
+        const lastR = (Array.isArray(rpInv.reprices) ? rpInv.reprices : []).slice(-1)[0];
+        const uCur = lastR ? this.rpCanUndo(rpInv) : { ok: false };
+        Object.assign(X, {
+          title: '⟲ ' + this.invLabel(rpInv) + ' — ' + (rpInv.customer || 'عميل'),
+          sub: [this.invDay(rpInv), isQ ? 'عرض سعر' : 'فاتورة معتمدة', rpInv.payment || '', rpInv.branchName || ''].filter(Boolean).join(' • '),
+          estOld: this.rpMultTxt(c.estOld), hasEst: c.estOld > 0,
+          mult: rpF.mult, onMult: this.rpSet('mult'), oldMult: rpF.oldMult, onOldMult: this.rpSet('oldMult'),
+          useCur: this.rpPick('mult', String(this.multText(rpDm))), curMultBtn: 'التضريبة العامة في النظام ' + this.rpMultTxt(rpDm),
+          isRatio: rpF.basis === 'ratio',
+          bases: [['won', '₩ سعر الشراء × التضريبة'], ['ratio', 'بنسبة من السعر القديم']].map(([k, label]) => ({ label,
+            style: rpChip((rpF.basis === 'ratio' ? 'ratio' : 'won') === k), pick: this.rpPick('basis', k) })),
+          basisHint: rpF.basis === 'ratio'
+            ? 'السعر الجديد = السعر القديم × ' + (c.toMult || '؟') + ' ÷ ' + (c.fromRef || '؟') + ' — بيحافظ على أي سعر خاص اتعمل للزبون'
+            : 'السعر الجديد = سعر الشراء بالوون × ' + (c.toMult || '؟') + ' — نفس حسبة إدارة الأسعار. الصنف اللي ما ليهو سعر شراء بيتحسب بالنسبة.',
+          steps: Component.RP_STEPS.map(s => ({ label: s ? this.fmt(s) : 'بدون', style: rpChip((Number(rpF.step) || 0) === s), pick: this.rpPick('step', s) })),
+          dirs: [['up', '⬆ لفوق'], ['near', '↕ لأقرب رقم']].map(([k, label]) => ({ label, style: rpChip((rpF.dir === 'near' ? 'near' : 'up') === k), pick: this.rpPick('dir', k) })),
+          roundHint: 'مثلاً ' + this.fmt(Math.round(exRaw * 100) / 100) + ' ← ' + this.fmt(this.rpRound(exRaw, rpF.step, rpF.dir)),
+          lines: c.lines.map(l => {
+            const L = l.L || {};
+            const d = l.newLine - l.oldLine;
+            const own = l.how === 'typed' || l.how === 'line' || l.how === 'lineRatio';
+            return { n: l.i + 1, ar: l.r.ar || '—', pn: l.r.pn || '', qty: this.fmt(l.qty), won: l.won ? '₩' + this.fmt(l.won) : '—',
+              old: this.fmt(l.old), oldMult: l.oldMult ? this.rpMultTxt(l.oldMult) : '',
+              price: this.fmt(l.price), newMult: l.newMult ? this.rpMultTxt(l.newMult) : '',
+              priceStyle: 'font-weight:700;font-family:\'IBM Plex Sans\',sans-serif;font-size:13px;color:' + (l.price > l.old ? '#1d6f42' : l.price < l.old ? '#c0392b' : '#5a6a82'),
+              multVal: L.mult || '', multPh: c.toMult > 0 ? String(c.toMult) : '×', onMult: this.rpLine(l.i, 'mult'), multStyle: ownStyle(!!L.mult),
+              priceVal: L.price || '', onPrice: this.rpLine(l.i, 'price'), priceInStyle: ownStyle(!!L.price).replace('width:62px', 'width:92px'),
+              line: this.fmt(l.newLine), diff: d ? (d > 0 ? '+' : '−') + this.fmt(Math.abs(d)) : '—',
+              diffStyle: 'padding:7px 6px;white-space:nowrap;font-family:\'IBM Plex Sans\',sans-serif;font-size:12px;color:' + (d > 0 ? '#1d6f42' : d < 0 ? '#c0392b' : '#9aa6ba'),
+              how: howTxt[l.how] || '', hasHow: !!howTxt[l.how],
+              skipLbl: l.skip ? '↺ سعّرو' : '✕ بالقديم', skip: this.rpLineSkip(l.i),
+              canReset: !!(L.mult || L.price), reset: this.rpLineReset(l.i),
+              rowStyle: 'border-top:1px solid #f1f4f8;vertical-align:middle;' + (l.skip ? 'background:#f7f8fa;color:#9aa6ba'
+                : own ? 'background:#fffaf0' : (l.how === 'noWon' || l.how === 'none') ? 'background:#fff6f4' : '') };
+          }),
+          anyLine: Object.keys(rpF.lines || {}).length > 0, resetLines: this.rpResetLines,
+          discs: (c.oldDisc > 0
+            ? [['same', 'نفس المبلغ ' + this.money(c.oldDisc)], ['pct', 'نفس النسبة' + (c.oldSub > 0 ? ' (' + (Math.round(c.oldDisc / c.oldSub * 1000) / 10) + '٪)' : '')], ['typed', 'اكتب خصم']]
+            : [['same', 'بدون خصم'], ['typed', 'اكتب خصم']])
+            .map(([k, label]) => ({ label, style: rpChip((rpF.discBy || 'same') === k), pick: this.rpPick('discBy', k) })),
+          discTyped: rpF.discBy === 'typed', discText: rpF.discText || '', onDiscText: this.rpSet('discText'),
+          canRest: c.canRest,
+          modes: c.canRest ? [
+            ['rest', 'الزيادة على الباقي بس', 'المدفوع (' + this.money(c.paid) + ') اتحسب بالسعر القديم — المتبقي يبقى ' + this.money(cRest.remaining)],
+            ['all', 'الفاتورة كلها بالسعر الجديد', 'المدفوع بيتخصم من الإجمالي الجديد — المتبقي يبقى ' + this.money(cAll.remaining)]
+          ].map(([k, label, sub]) => ({ label, sub, style: card(c.mode === k), pick: this.rpPick('mode', k) })) : [],
+          paidAllHint: c.canRest && c.mode === 'rest' && c.share >= 0.999
+            ? 'الفاتورة دي مدفوعة كلها بالسعر القديم — فبالطريقة دي ما في حاجة زايدة على العميل. لو داير تزوّد عليه اختار «الفاتورة كلها بالسعر الجديد».' : '',
+          hasPaidAllHint: !!(c.canRest && c.mode === 'rest' && c.share >= 0.999),
+          needDue: !isQ && c.remaining > 0, due: rpF.due || '', onDue: this.rpSet('due'),
+          dueStyle: 'padding:8px 10px;border:1px solid ' + (c.due ? '#dbe2ec' : '#e0897c') + ';border-radius:8px;font-family:\'IBM Plex Sans\',sans-serif;font-size:12.5px;outline:none;background:' + (c.due ? '#fff' : '#fff6f4'),
+          duePresets: [['اليوم', 0], ['أسبوع', 7], ['١٥ يوم', 15], ['شهر', 30]].map(([label, n]) => ({ label, pick: this.rpPick('due', this.isoInDays(n)) })),
+          dueText: c.due ? this.dueText(c.due) : 'لازم تحدد موعد سداد للمتبقي',
+          noteOn: !!rpF.note, onNote: this.rpSet('note'),
+          noteText: 'الأسعار اتحدّثت بتاريخ ' + new Date().toLocaleDateString('ar-EG') + (c.credit ? ' — المدفوع قبلها (' + this.money(c.paid) + ') اتحسب بالأسعار القديمة' : ''),
+          sOldSub: this.money(c.oldSub), sNewSub: this.money(c.newSub),
+          hasDiscRow: c.oldDisc > 0 || c.discount > 0, sOldDisc: this.money(c.oldDisc), sNewDisc: this.money(c.discount),
+          hasCredit: c.credit > 0, sCredit: this.money(c.credit),
+          hasTax: c.oldTax > 0 || c.tax > 0, sOldTax: this.money(c.oldTax), sNewTax: this.money(c.tax),
+          sOldTotal: this.money(c.oldTotal), sNewTotal: this.money(c.total), sDiff: rpSg(c.diff),
+          diffStyle: 'font-weight:700;font-family:\'IBM Plex Sans\',sans-serif;color:' + (c.diff > 0 ? '#1d6f42' : c.diff < 0 ? '#c0392b' : '#7d8aa0'),
+          showPaid: !isQ, sPaid: this.money(c.paid), sOldRem: this.money(c.oldRemaining), sNewRem: this.money(c.remaining),
+          moved: c.lines.filter(l => l.price !== l.old).length + ' من ' + c.lines.length + ' صنف سعره اتغيّر',
+          hasRets: this.invReturns(rpInv).length > 0,
+          hasNoWon: c.noWon > 0,
+          noWonText: c.noWon + ' صنف ما ليهو سعر شراء في الكتالوج — ' + (c.fromRef > 0 ? 'اتحسب بنسبة التضريبة القديمة ' + this.rpMultTxt(c.fromRef) : 'اكتب التضريبة القديمة فوق أو اكتب سعره باليد'),
+          hasErr: !!c.err, err: c.err,
+          applyStyle: 'border:none;border-radius:10px;padding:12px 22px;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;color:#fff;background:'
+            + (c.err || !c.changed ? '#9aa6ba' : '#1f8a5b'),
+          applyLabel: isQ ? '✔ اعتمد الأسعار الجديدة في العرض' : '✔ اعتمد التسعيرة الجديدة',
+          apply: this.rpApply, close: this.rpClose, openInv: () => this.openInvoiceNo(rpInv.id),
+          hasLast: !!lastR, lastText: lastR ? ('آخر تسعيرة: ' + this.rpMultTxt(lastR.fromMult) + ' ← ' + this.rpMultTxt(lastR.toMult) + ' يوم ' + (lastR.date || '')
+            + ' — ' + this.money(lastR.oldTotal || 0) + ' ← ' + this.money(lastR.newTotal || 0) + ' • ' + (lastR.user || '')) : '',
+          canUndoCur: rpCanAct && uCur.ok, undoCur: this.rpUndo(rpInv.id)
+        });
+      }
+    }
     // ⇄ البدل مع الجيران — الشاشة
     out.sw = { list: [], nbs: [], views: [], dirs: [], scopes: [] };
     out.openSwapIn = this.openSwap('in'); out.openSwapOut = this.openSwap('out');
@@ -34093,6 +34768,18 @@ class Component extends DCLogic {
       const ai = S.activeInvoice;
       out.invCanReturn = !!(ai && ai.status !== 'quote' && (ai.rows || []).length && this.can('editInvoice'));
       out.openReturn = this.openReturn;
+      // ⟲ إعادة التسعير: زر في الفاتورة + سجل تسعيراتها (ليك بس — بره #pos-print)
+      out.invCanReprice = !!(ai && !ai.deleted && (ai.rows || []).length && this.canSee('reprice') && this.can('editInvoice') && this.can('editPrices'));
+      out.openReprice = this.rpOpenActive;
+      const rpl = ai && Array.isArray(ai.reprices) ? ai.reprices : [];
+      out.invHasRp = rpl.length > 0 && this.can('editPrices');
+      const rpU = rpl.length ? this.rpCanUndo(ai) : { ok: false };
+      out.invRpRows = rpl.slice().reverse().map((r, k) => {
+        const d = (Number(r.newTotal) || 0) - (Number(r.oldTotal) || 0);
+        return { text: (r.date || '') + ' • ' + this.rpMultTxt(r.fromMult) + ' ← ' + this.rpMultTxt(r.toMult) + ' • ' + this.money(r.oldTotal || 0) + ' ← ' + this.money(r.newTotal || 0)
+          + ' (' + (d >= 0 ? '+' : '−') + this.money(Math.abs(d)) + ')' + (r.credit ? ' • على الباقي بس' : '') + (r.onQuote ? ' • وهي عرض سعر' : '') + ' • ' + (r.user || ''),
+          canUndo: k === 0 && rpU.ok && out.invCanReprice, undo: this.rpUndo(ai.id) };
+      });
       const rts = ai ? this.invReturns(ai) : [];
       out.invHasRets = rts.length > 0;
       out.invRets = rts.map(r => ({ no: 'مرتجع #' + r.no, when: (r.date || '') + (r.time ? ' ' + r.time : ''),
@@ -35696,7 +36383,7 @@ Object.assign(ACC, { M, S, acc, accName, accSort, cashAcc, bankAcc, payAcc, expA
 /* =====================================================================
    المحرك: بيحوّل مستندات النظام لقيود مزدوجة متوازنة
    ===================================================================== */
-const PRIO = { open: 0, je: 1, pu: 2, sr: 3, sale: 4, ret: 5, sd: 6, pay: 7, adv: 7, advr: 8, pupay: 8, exp: 9, sal: 9, loan: 9, loanr: 9, wo: 9, adj: 99 };
+const PRIO = { open: 0, je: 1, pu: 2, sr: 3, sale: 4, rp: 5, ret: 5, sd: 6, pay: 7, adv: 7, advr: 8, pupay: 8, exp: 9, sal: 9, loan: 9, loanr: 9, wo: 9, adj: 99 };
 function safe(fn, d) { try { return fn(); } catch (e) { return d; } }
 function build() {
   const s = st(), c = cfg() || freshCfg(), ev = [];
@@ -35706,15 +36393,20 @@ function build() {
   const pays = v => safe(() => APP.payList(v), []);
   const prodBy = {}; (s.products || []).forEach(p => { if (p && p.pn) prodBy[p.pn] = p; });
   const estCost = pn => safe(() => num(APP.landedCostOf(pn)), 0);
-  const label = { sale: 'فاتورة', pay: 'سداد دين', ret: 'مرتجع', sd: 'خصم سداد', adv: 'دفعة مقدمة', advr: 'استرداد دفعة مقدمة', pu: 'فاتورة شراء', pupay: 'سداد مورّد', exp: 'مصروف', sal: 'راتب', loan: 'سلفة موظف', loanr: 'سداد سلفة', wo: 'صرف داخلي', je: 'قيد يومية', sr: 'مرتجع لمورّد', open: 'مخزون افتتاحي', adj: 'تسوية المخزون' };
+  const label = { sale: 'فاتورة', rp: 'إعادة تسعير', pay: 'سداد دين', ret: 'مرتجع', sd: 'خصم سداد', adv: 'دفعة مقدمة', advr: 'استرداد دفعة مقدمة', pu: 'فاتورة شراء', pupay: 'سداد مورّد', exp: 'مصروف', sal: 'راتب', loan: 'سلفة موظف', loanr: 'سداد سلفة', wo: 'صرف داخلي', je: 'قيد يومية', sr: 'مرتجع لمورّد', open: 'مخزون افتتاحي', adj: 'تسوية المخزون' };
   const E = (ty, d, ts, sid, no, bid, memo, party, fn) => ev.push({ ty, d: isoOk(d) ? d : isoOf(ts), ts: ts || pd(d).getTime(), sid, no: no == null ? '' : String(no), bid: bid || '', memo: memo || '', party: party || '', fn, lbl: label[ty] || ty });
 
   // ---- المبيعات ----
   finals.forEach(v => {
     const bid = v.branchId || '', no = safe(() => APP.invLabel(v), v.no), cust = v.customer || '';
     const rs = ret(v), sds = Array.isArray(v.settleDiscounts) ? v.settleDiscounts : [];
-    const total = num(v.total) + sum(rs, r => num(r.value)) + sum(sds, x => num(x.amount));
-    const tax = num(v.tax), discAt = Math.max(0, num(v.discount) - sum(sds, x => num(x.amount)));
+    // ⟲ إعادة التسعير: قيد البيع بيفضل بالأسعار القديمة يوم البيع، والفرق
+    // بيتقيّد يوم التسعيرة (rp) — عشان الشهر القديم ما يتكتب من جديد.
+    // تسعيرة اتعملت والمستند لسه عرض سعر (onQuote) ما ليها قيد: البيع كلو يوم الاعتماد.
+    const rps = (Array.isArray(v.reprices) ? v.reprices : []).filter(x => x && !x.onQuote);
+    const rpT = sum(rps, x => num(x.newTotal) - num(x.oldTotal)), rpTax = sum(rps, x => num(x.newTax) - num(x.oldTax)), rpDisc = sum(rps, x => num(x.newDisc) - num(x.oldDisc));
+    const total = num(v.total) + sum(rs, r => num(r.value)) + sum(sds, x => num(x.amount)) - rpT;
+    const tax = num(v.tax) - rpTax, discAt = Math.max(0, num(v.discount) - sum(sds, x => num(x.amount)) - rpDisc);
     const split = safe(() => APP.invPaySplit(v), { cash: num(v.paid), xfer: 0 });
     const qty = {}; (v.rows || []).forEach(r => { if (r.pn) qty[r.pn] = (qty[r.pn] || 0) + num(r.qty); });
     rs.forEach(r => (r.rows || []).forEach(x => { if (x.pn) qty[x.pn] = (qty[x.pn] || 0) + num(x.qty); }));
@@ -35732,6 +36424,10 @@ function build() {
       });
     });
     sds.forEach((x, i) => E('sd', '', x.ts, v.id + ':sd' + i, no, bid, 'خصم عند السداد — ' + cust, cust, P => { P(S('disc'), num(x.amount)); P(S('ar'), -num(x.amount), { party: cust }); }));
+    rps.forEach((x, i) => E('rp', '', x.ts, v.id + ':' + (x.id || 'rp' + i), no, bid, 'إعادة تسعير ' + (x.fromMult ? '×' + x.fromMult : '') + ' ← ×' + (x.toMult || '') + ' — ' + cust, cust, P => {
+      const dT = num(x.newTotal) - num(x.oldTotal), dTax = num(x.newTax) - num(x.oldTax), dDisc = num(x.newDisc) - num(x.oldDisc);
+      P(S('ar'), dT, { party: cust }); P(S('sales'), -(dT - dTax + dDisc)); P(S('disc'), dDisc); P(S('taxout'), -dTax, { tx: 'out', txb: dT - dTax });
+    }));
     rs.forEach(r => E('ret', '', r.ts, v.id + ':' + r.id, (r.no ? 'مرتجع #' + r.no + ' — ' : '') + no, bid, 'مرتجع من ' + cust, cust, (P, I) => {
       const val = num(r.value), cut = num(r.debtCut), ref = num(r.refund);
       P(S('ret'), val); P(S('ar'), -cut, { party: cust }); P(payAcc(r.method, bid), -ref); P(S('custadv'), -(val - cut - ref));
@@ -36109,7 +36805,7 @@ A.showDoc = k => {
   const ps = L.posts.filter(p => p.k === k), D = sum(ps.filter(p => p.a > 0), p => p.a), C = sum(ps.filter(p => p.a < 0), p => -p.a);
   const j = d.ty === 'je' ? (A.cfg().journals || []).find(x => x.id === d.sid) : null;
   const sr = d.ty === 'sr' ? (A.cfg().supRets || []).find(x => x.id === d.sid) : null;
-  const where = { sale: 'invoices', pay: 'invoices', ret: 'returns', sd: 'invoices', adv: 'advances', advr: 'advances', pu: 'purchases', pupay: 'purchases', exp: 'purchases', sal: 'staff', loan: 'staff', loanr: 'staff', wo: 'inventory' }[d.ty];
+  const where = { sale: 'invoices', rp: 'invoices', pay: 'invoices', ret: 'returns', sd: 'invoices', adv: 'advances', advr: 'advances', pu: 'purchases', pupay: 'purchases', exp: 'purchases', sal: 'staff', loan: 'staff', loanr: 'staff', wo: 'inventory' }[d.ty];
   modal({ title: (TYN[d.ty] || '') + (d.no ? ' — ' + esc(d.no) : ''), w: true, body: `<div class="row sm mut" style="margin-bottom:10px"><span>التاريخ: <b class="an">${fdt(d.d)}</b></span>${d.bid ? `<span>الفرع: ${esc(A.bName(d.bid))}</span>` : ''}<span>${esc(d.memo || '')}</span></div>
    <table class="ln"><thead><tr><th>الحساب</th><th>البيان</th><th>الاسم</th><th class="n">مدين</th><th class="n">دائن</th></tr></thead><tbody>${ps.map(p => `<tr><td>${esc(accName(p.acc))}</td><td class="sm">${esc(p.memo || '')}${p.pn ? ' <span class="mut an">' + esc(p.pn) + '</span>' : ''}</td><td class="sm">${esc(p.party || '')}</td><td class="an" style="text-align:right">${p.a > 0 ? fmt(p.a) : ''}</td><td class="an" style="text-align:right">${p.a < 0 ? fmt(-p.a) : ''}</td></tr>`).join('')}</tbody>
    <tfoot><tr><td colspan="3"><b>الإجمالي</b></td><td class="an" style="text-align:right"><b>${fmt(D)}</b></td><td class="an" style="text-align:right"><b>${fmt(C)}</b></td></tr></tfoot></table>
