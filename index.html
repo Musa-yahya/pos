@@ -6689,7 +6689,7 @@
             <div>{{ rps.shDocLabel }} <b dir="ltr" style="unicode-bidi:isolate;font-family:'IBM Plex Sans',sans-serif">{{ rps.shInvNo }}</b> بتاريخ <span style="font-family:'IBM Plex Sans',sans-serif">{{ rps.shInvDate }}</span></div>
           </div>
           <sc-raw-table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px">
-            <sc-raw-thead><sc-raw-tr style="background:{{ invAccent }};color:#fff"><sc-raw-th style="padding:9px 6px;text-align:center;width:34px;font-weight:700">م</sc-raw-th><sc-raw-th style="padding:9px 10px;text-align:right;font-weight:700">المنتج</sc-raw-th><sc-raw-th style="padding:9px 10px;text-align:right;width:120px;font-weight:700">رقم القطعة</sc-raw-th><sc-raw-th style="padding:9px 6px;text-align:center;width:54px;font-weight:700">الكمية</sc-raw-th><sc-raw-th style="padding:9px 10px;text-align:right;width:118px;font-weight:700">السعر يوم الفاتورة</sc-raw-th><sc-raw-th style="padding:9px 10px;text-align:right;width:104px;font-weight:700">سعر اليوم</sc-raw-th><sc-raw-th style="padding:9px 10px;text-align:right;width:80px;font-weight:700">التغيّر</sc-raw-th></sc-raw-tr></sc-raw-thead>
+            <sc-raw-thead><sc-raw-tr style="background:{{ invAccent }};color:#fff"><sc-raw-th style="padding:9px 6px;text-align:center;width:34px;font-weight:700">م</sc-raw-th><sc-raw-th style="padding:9px 10px;text-align:right;font-weight:700">المنتج</sc-raw-th><sc-raw-th style="padding:9px 10px;text-align:right;width:120px;font-weight:700">رقم القطعة</sc-raw-th><sc-raw-th style="padding:9px 6px;text-align:center;width:54px;font-weight:700">الكمية</sc-raw-th><sc-raw-th style="padding:9px 10px;text-align:right;width:118px;font-weight:700">السعر يوم الفاتورة</sc-raw-th><sc-raw-th style="padding:9px 10px;text-align:right;width:104px;font-weight:700">سعر اليوم</sc-raw-th><sc-raw-th style="padding:9px 10px;text-align:right;width:96px;font-weight:700">الفرق</sc-raw-th></sc-raw-tr></sc-raw-thead>
             <sc-raw-tbody>
               <sc-for list="{{ rps.sheetRows }}" as="s" hint-placeholder-count="3">
                 <sc-raw-tr style="border-bottom:1px solid #e6ebf3;background:{{ s.bg }}"><sc-raw-td style="padding:8px 6px;text-align:center;color:#8592a6;font-family:'IBM Plex Sans',sans-serif">{{ s.idx }}</sc-raw-td><sc-raw-td style="padding:8px 10px;text-align:right;line-height:1.5;overflow-wrap:anywhere">{{ s.ar }}</sc-raw-td><sc-raw-td style="padding:8px 10px;text-align:right;font-family:'IBM Plex Sans',sans-serif;color:#4a5769;overflow-wrap:anywhere"><span dir="ltr" style="unicode-bidi:isolate">{{ s.pn }}</span></sc-raw-td><sc-raw-td style="padding:8px 6px;text-align:center;font-family:'IBM Plex Sans',sans-serif;font-weight:600">{{ s.qty }}</sc-raw-td><sc-raw-td style="padding:8px 10px;text-align:right;font-family:'IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums">{{ s.old }}</sc-raw-td><sc-raw-td style="padding:8px 10px;text-align:right;font-family:'IBM Plex Sans',sans-serif;font-weight:700;font-variant-numeric:tabular-nums">{{ s.now }}</sc-raw-td><sc-raw-td style="{{ s.chStyle }}">{{ s.ch }}</sc-raw-td></sc-raw-tr>
@@ -17471,11 +17471,11 @@ class Component extends DCLogic {
         const ch = l.unknown ? 0 : l.price - l.old;
         return { idx: String(k + 1), ar: l.r.ar || '—', pn: l.r.pn || '—', qty: this.fmt(l.qty), old: this.fmt(l.old),
           now: l.unknown ? '—' : this.fmt(l.price),
-          ch: !ch ? '—' : (l.old > 0 ? this.rpPct(ch / l.old * 100) : '‎+' + this.fmt(ch)),
+          ch: !ch ? '—' : '‎' + (ch > 0 ? '+' : '−') + this.fmt(Math.abs(ch)),
           color: ch > 0 ? UP : ch < 0 ? DOWN : SAME };
       }),
       oldSub: this.money(c.oldSub), newSub: this.money(c.newSub),
-      diff: this.rpSigned(c.diff) + (c.diff && c.oldSub > 0 ? '  (' + this.rpPct(c.pct) + ')' : ''),
+      diff: this.rpSigned(c.diff),
       diffColor: c.diff > 0 ? UP : c.diff < 0 ? DOWN : '#4a5769',
       note: 'هذا الكشف للاطلاع على تغيّر الأسعار فقط، ولا يغيّر قيمة فاتورتك أو حسابك',
       unknownNote: c.unknown ? '— : صنف لم يُحدَّد سعره اليوم، وحُسب في المجموع بسعره يوم الفاتورة' : '',
@@ -17600,7 +17600,7 @@ class Component extends DCLogic {
       y += 48;
 
       // ── الجدول: م • المنتج • رقم القطعة • الكمية • يوم الفاتورة • اليوم • التغيّر
-      const cCh = [M, M + 84], cNow = [M + 84, M + 196], cOld = [M + 196, M + 316], cQt = [M + 316, M + 370], cPn = [M + 370, M + 490], cNm = [M + 490, R - 30], cIx = [R - 30, R];
+      const cCh = [M, M + 100], cNow = [M + 100, M + 212], cOld = [M + 212, M + 332], cQt = [M + 332, M + 386], cPn = [M + 386, M + 506], cNm = [M + 506, R - 30], cIx = [R - 30, R];
       c.fillStyle = accent; c.fillRect(M, y, TW, 34);
       c.fillStyle = '#fff'; c.font = AR(12, '700');
       c.textAlign = 'center'; c.fillText('م', mid(cIx[0], cIx[1]), y + 22);
@@ -17610,7 +17610,7 @@ class Component extends DCLogic {
       c.textAlign = 'right';
       c.fillText('السعر يوم الفاتورة', cOld[1] - 10, y + 22);
       c.fillText('سعر اليوم', cNow[1] - 10, y + 22);
-      c.fillText('التغيّر', cCh[1] - 10, y + 22);
+      c.fillText('الفرق', cCh[1] - 10, y + 22);
       y += 34;
       D.rows.forEach((r, i) => {
         if (i % 2) { c.fillStyle = '#f7f9fc'; c.fillRect(M, y, TW, 32); }
