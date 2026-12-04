@@ -21649,6 +21649,7 @@ class Component extends DCLogic {
     if (this._pcSig === sig && this._pcMap) return this._pcMap;
     const agg = {};
     list.forEach(pu => {
+      if (pu.status !== 'received') return;   // B3: المسودة والطلبية ما بضاعة وصلت — زي الدفاتر بالظبط
       (pu.rows || []).forEach(r => {
         const q = this.qnum(r.qty);
         const c = Number(r.landed) || 0;       // تكلفة الوحدة واصلة بالجنيه
@@ -21745,6 +21746,24 @@ class Component extends DCLogic {
       rawCost: raw, rawProfit: rev - raw,
       rawPct: rev > 0 ? Math.round((rev - raw) / rev * 1000) / 10 : 0 };
   };
+  // ---- المرحلة 1: الربح من الدفاتر ----
+  // ربح فترة من قيود الدفاتر (تاريخ القيد + فرع) — المرجع الوحيد لكل الشاشات.
+  // لو الدفاتر ما اشتغلت بيرجع null والشاشة بتوري الحساب القديم (والخطأ بيظهر في الكونسول).
+  periodProfit(from, to, scope) {
+    const sc = scope || 'current', bid = sc === 'all' ? '' : sc === 'current' ? (this.state.branchId || '') : sc;
+    try { if (window.ACC && window.ACC.profitRange) return window.ACC.profitRange(from || '', to || '', bid); }
+    catch (e) { console.error('periodProfit: الدفاتر ما اشتغلت', e); }
+    return null;
+  }
+  // نفس شكل aiProfit (عشان الشاشات القديمة) بس المبيعات والتكلفة والربح من الدفاتر:
+  // المبيعات بعد الخصم والمرتجع، والتكلفة بالمتوسط المرجّح.
+  periodAi(from, to, scope, list) {
+    const o = this.aiProfit(list || this.finalsIn(from, to, scope));
+    const lp = this.periodProfit(from, to, scope);
+    if (!lp) return o;
+    return { ...o, rev: lp.inc, cost: lp.cogs, profit: lp.gross, pct: lp.inc > 0 ? Math.round(lp.gross / lp.inc * 1000) / 10 : 0,
+      disc: lp.disc, ret: lp.ret, cogsAdj: lp.invadj, src: 'ledger' };
+  }
   // =====================================================================
   //  المشتريات — فاتورة الشراء من بره (كوريا وغيرها)
   //  «اشتريت بي كدا وبعتو بي كدا»: هنا بتتسجّل الشحنة — المورّد والعملة
@@ -25162,7 +25181,26 @@ class Component extends DCLogic {
       const x = im[k];
       return { ...x, profit: x.rev - x.cost, pct: x.rev > 0 ? Math.round((x.rev - x.cost) / x.rev * 1000) / 10 : 0 };
     }).sort((a, b) => b.profit - a.profit);
-    return { range: r, invoices: inv, count: inv.length,
+    // المرحلة 1: الأرقام من الدفاتر — المبيعات بعد الخصم والمرتجع، التكلفة بالمتوسط
+    // المرجّح، الرواتب حسب فرعها (B8)، والصرف الداخلي بتكلفتو الحقيقية.
+    const lp = this.periodProfit(r.from, r.to, scope);
+    if (lp) {
+      items.forEach(it => { if (it.pn && lp.itemCost[it.pn] != null) { it.cost = lp.itemCost[it.pn]; it.profit = it.rev - it.cost; it.pct = it.rev > 0 ? Math.round(it.profit / it.rev * 1000) / 10 : 0; } });
+      items.sort((a, b) => b.profit - a.profit);
+      const pc = (n, d) => d > 0 ? Math.round(n / d * 1000) / 10 : 0;
+      return { range: r, invoices: inv, count: inv.length, src: 'ledger',
+        rev: lp.inc, cogs: lp.cogs, gross: lp.gross, grossPct: pc(lp.gross, lp.inc),
+        salesGross: lp.sales, discTotal: lp.disc, retTotal: lp.ret, cogsAdj: lp.invadj,
+        rawProfit: gross.rawProfit, rawPct: gross.rawPct, missing: gross.missing,
+        units: gross.units, fromPurchase: gross.fromPurchase,
+        expenses: exp, expTotal: Math.round((lp.opex - lp.wages - lp.writeoff) * 100) / 100, byKind, payroll: pay, payTotal: lp.wages,
+        writeoffs: wo, woTotal: lp.writeoff, opex: lp.opex,
+        net: lp.net, netPct: pc(lp.net, lp.inc),
+        purchases: pur, purTotal, purDue,
+        items, best: items.slice(0, 8), worst: items.slice().reverse().filter(x => x.profit <= 0 || x.pct < 10).slice(0, 8),
+        avgDaily: 0 };
+    }
+    return { range: r, invoices: inv, count: inv.length, src: 'docs',
       rev: gross.rev, cogs: gross.cost, gross: gross.profit, grossPct: gross.pct,
       rawProfit: gross.rawProfit, rawPct: gross.rawPct, missing: gross.missing,
       units: gross.units, fromPurchase: gross.fromPurchase,
@@ -26434,7 +26472,7 @@ class Component extends DCLogic {
       return b.name + ': ' + f.length + ' فاتورة / ' + this.fmt(this.aiSum(f));
     }).join('، ') || '—';
     const fm = this.metrics();
-    const pr = this.aiProfit(this.finalsIn(fm.monthFrom, fm.monthTo));
+    const pr = this.periodAi(fm.monthFrom, fm.monthTo, null, this.finalsIn(fm.monthFrom, fm.monthTo));
     const stf = this.staffBook();
     const dbt = this.debtBook();
     const rvb = this.rivalBook();
@@ -26871,7 +26909,7 @@ class Component extends DCLogic {
         const mo = this.monthRange(this.localIso());
         const pm = this.monthRange(this.isoShift(mo.from, -1));
         const a = this.finalsIn(mo.from, mo.to), prev = this.finalsIn(pm.from, pm.to);
-        const pr = this.aiProfit(a);
+        const pr = this.periodAi(mo.from, mo.to, null, a);
         const d = this.aiSum(a) - this.aiSum(prev);
         return 'مبيعات شهر ' + mo.label + ' (من ١ لـ ' + this.isoShort(mo.to) + '): '
           + this.money(this.aiSum(a)) + ' من ' + a.length + ' فاتورة.'
@@ -26895,7 +26933,7 @@ class Component extends DCLogic {
     if (has('ربح', 'ارباح', 'مكسب', 'هامش', 'صافي')) {
       const q = this.landedParts();
       const pb = this.profitBook('month');
-      const pAll = this.aiProfit(st.fin);
+      const pAll = this.periodAi('', '', null, st.fin);
       const L = ['💰 أرباح شهر ' + this.monthRange(this.localIso()).label + ':'];
       L.push('• المبيعات: ' + this.money(pb.rev) + ' من ' + pb.count + ' فاتورة');
       L.push('• تكلفة البضاعة المباعة (واصلة المحل): ' + this.money(pb.cogs));
@@ -27583,7 +27621,7 @@ class Component extends DCLogic {
       cashIn: atSale + settled + advIn - advRefund - retOut,
       avg: fin.length ? Math.round(sales / fin.length) : 0,
       pay, top: Object.keys(items).map(k => items[k]).sort((a, b) => b.qty - a.qty),
-      profit: this.aiProfit(fin)
+      profit: this.periodAi(day, day, scope, fin)
     };
   }
 
@@ -27798,10 +27836,15 @@ class Component extends DCLogic {
     const cur = all.filter(v => inP(v, w.from, w.to));
     const prv = w.prev ? all.filter(v => inP(v, w.prev.from, w.prev.to)) : [];
     const A = this.intelAgg(cur), P = this.intelAgg(prv);
+    // المرحلة 1: صافي المبيعات والتكلفة ومجمل الربح من الدفاتر (نفس شاشة الأرباح)
+    const led = (o, a, b) => { const lp = this.periodProfit(a, b, sc); if (lp) Object.assign(o, { net: lp.inc, cost: lp.cogs, gross: lp.gross, margin: lp.inc > 0 ? Math.round(lp.gross / lp.inc * 1000) / 10 : 0, src: 'ledger' }); return lp; };
+    const lpC = led(A, w.from, w.to); if (w.prev) led(P, w.prev.from, w.prev.to);
     const itC = this.intelItems(cur), itP = this.intelItems(prv);
     const idx = this.intelIdx();
     const items = Object.keys(itC).map(k => {
       const x = itC[k], p = itP[k];
+      const lc = lpC && x.pn && lpC.itemCost[x.pn] != null ? lpC.itemCost[x.pn] : null;
+      if (lc != null) return { ...x, cost: lc, profit: x.rev - lc, prevQty: p ? p.qty : 0, prevRev: p ? p.rev : 0 };
       return { ...x, profit: x.costed === x.qty && x.qty > 0 ? x.rev - x.cost : null, prevQty: p ? p.qty : 0, prevRev: p ? p.rev : 0 };
     });
     const rowsRevTotal = items.reduce((s, x) => s + x.rev, 0) || 0;
@@ -33458,7 +33501,7 @@ class Component extends DCLogic {
     const rRange = this.invRange(S.reportPeriod || 'month');
     const rInv = reportInv.filter(v => this.inRange(this.invDay(v), rRange.from, rRange.to));
     const rSales = rInv.reduce((s, v) => s + (Number(v.total) || 0), 0);
-    const rProf = this.aiProfit(rInv);
+    const rProf = this.periodAi(rRange.from, rRange.to, rScope, rInv);
     const rPct = n => (rProf.rev > 0 ? Math.max(2, Math.round(Math.min(100, Math.abs(n) / rProf.rev * 100))) : 0) + '%';
     out.reportPeriod = S.reportPeriod || 'month';
     out.onReportPeriod = e => this.setState({ reportPeriod: e.target.value });
@@ -37644,7 +37687,7 @@ function checks(L) {
     const opexL = r2(led.exp + led.oe - led.oi);
     const rows = [['المبيعات', num(pb.rev), led.inc, r2(led.inc - num(pb.rev))], ['تكلفة البضاعة', num(pb.cogs), led.cogs, r2(led.cogs - num(pb.cogs))], ['المصاريف والرواتب', num(pb.opex), opexL, r2(opexL - num(pb.opex))], ['صافي الربح', num(pb.net), led.net, r2(led.net - num(pb.net))]];
     const far = Math.abs(led.net - num(pb.net)) > Math.max(1, Math.abs(led.inc) * 0.005);
-    return { st: far ? 'warn' : 'ok', exp: r2(num(pb.net)), act: led.net, msg: far ? 'شاشة التقارير والمساعد وشاشة Intelligence وربح الفواتير لسه بالطريقة القديمة (B3، B4، N10) — بتتوحّد مع الدفاتر في المرحلة 1. الدفاتر هي المرجع.' : 'متطابقين.', cols: ['البند', 'الشاشات القديمة', 'الدفاتر', 'الفرق'], rows, ks: rows.map(() => null) };
+    return { st: far ? 'warn' : 'ok', exp: r2(num(pb.net)), act: led.net, msg: far ? (pb.src === 'ledger' ? 'شاشة الأرباح ما بتطابق الدفاتر — راجع الفرق. الدفاتر هي المرجع.' : 'شاشة الأرباح ما قدرت تقرا من الدفاتر فرجعت للحساب القديم — في خطأ لازم يتراجع.') : 'متطابقين — كل الشاشات بتقرا الربح من الدفاتر (المرحلة 1).', cols: ['البند', 'الشاشات القديمة', 'الدفاتر', 'الفرق'], rows, ks: rows.map(() => null) };
   });
   run('close', 'الفترة المقفولة ما اتغيّرت', () => {
     const c = A.cfg();
@@ -37785,6 +37828,13 @@ function T() {
   t('تغيّر سعر الصرف بين الشراء والسداد (فرق عملة)', 'لسه ما اتبنى — المرحلة 5 (B11)', 'pending');
   t('جرد بمستند: عجز وزيادة', 'لسه ما اتبنى — المرحلة 4 (N16)', 'pending');
   t('إلغاء فاتورة بمستند بدل الحذف', 'لسه ما اتبنى — المرحلة 2 (B2)', 'pending');
+  t('ربح الفترة من الدفاتر بعد الخصم والمصاريف (المرحلة 1)', r => { const [X, L] = go({ purchases: [base()], invoices: [INV({ id: 'tv20', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 2, price: 1500 }], discount: 300 })],
+      expenses: [{ id: 'te20', date: '2026-01-10', ts: tsOf('2026-01-10'), kind: 'rent', amount: 400, branchId: B1, method: 'كاش' }], stock: ST({ 'TST-1': 8 }) });
+    common(r, X, L, { qty: { 'TST-1': 8 } });
+    if (!A.profitRange) { r.st = 'fail'; r.msgs.push('محرّك الربح الموحّد ما موجود'); return; }
+    const p = A.profitRange('2026-01-01', '2026-01-31', '', L);
+    eq(r, 'صافي المبيعات بعد الخصم', p.inc, 2700); eq(r, 'تكلفة البضاعة', p.cogs, 2000); eq(r, 'مجمل الربح', p.gross, 700); eq(r, 'المصاريف', p.opex, 400); eq(r, 'صافي الربح', p.net, 300);
+    eq(r, 'تكلفة الصنف', p.itemCost['TST-1'], 2000); eq(r, 'ربح فبراير', A.profitRange('2026-02-01', '2026-02-28', '', L).net, 0); });
   t('منع تعديل فترة مقفولة من كل الشاشات', 'لسه ما اتبنى — المرحلة 2 (N11)؛ الكشف شغّال من هسه', 'pending');
   t('بيع أكتر من المخزون بصلاحية وسبب', 'لسه ما اتبنى — المرحلة 2 (B6)', 'pending');
   return R;
@@ -37797,6 +37847,38 @@ A.testsUI = () => {
     <p class="sm mut" style="margin:0 0 10px">كل اختبار بيبني دفاتر من مستندات وهمية في الذاكرة ويتأكد إن كل قيد مدينو = دائنو، والعملاء والموردين والأمانات والمخزون مطابقين للدفاتر. بياناتك ما اتلمست.</p>
     <table class="ln"><thead><tr><th>الاختبار</th><th>النتيجة</th><th>التفاصيل</th></tr></thead><tbody>${R.map(x => `<tr><td>${esc(x.name)}</td><td><span class="bdg ${TC[x.st][1]}">${TC[x.st][0]}</span></td><td class="sm">${esc(x.msgs.join(' • '))}</td></tr>`).join('')}</tbody></table>`,
     foot: `<button class="ab" onclick="ACC.close();ACC.render()">إغلاق</button>` });
+};
+})();
+
+/* ===== المرحلة 1 (2026-12-04): محرّك ربح واحد =====
+   كل شاشة بتعرض ربح فترة (الأرباح، التقارير، Intelligence، المساعد، ملخص اليوم)
+   بتاخدو من هنا: نفس قيود الدفاتر ونفس تكلفة المتوسط المرجّح. قبل كدا كل شاشة
+   كانت بتحسب براها بتكلفة الوصول الحالية وبتنسى الخصم (B3، B4، B8، N10). */
+(function () {
+const A = window.ACC; if (!A) return;
+const r2 = x => Math.round((Number(x) || 0) * 100) / 100;
+// ربح فترة بتاريخ القيد — نفس plSum بالظبط، ومعاهو التفصيل وتكلفة كل صنف
+A.profitRange = (from, to, bid, LL) => {
+  const L = LL || A.L();
+  const o = { inc: 0, cogs: 0, exp: 0, oi: 0, oe: 0 }, x = { sales: 0, disc: 0, ret: 0, cogsBase: 0, invadj: 0, wages: 0, writeoff: 0 }, items = {}, byAcc = {};
+  for (const p of L.posts) {
+    if (from && p.d < from) continue; if (to && p.d > to) continue; if (bid && p.bid !== bid) continue;
+    const a = A.acc(p.acc); if (!a || !A.isPL(a)) continue;
+    o[a.type] += p.a; byAcc[a.id] = (byAcc[a.id] || 0) + p.a;
+    switch (a.sys) {
+      case 'sales': x.sales -= p.a; break;
+      case 'disc': x.disc += p.a; break;
+      case 'ret': x.ret += p.a; break;
+      case 'cogs': x.cogsBase += p.a; if (p.pn) items[p.pn] = (items[p.pn] || 0) + p.a; break;
+      case 'invadj': x.invadj += p.a; break;
+      case 'wages': x.wages += p.a; break;
+      case 'writeoff': x.writeoff += p.a; break;
+    }
+  }
+  const r = { inc: r2(-o.inc), cogs: r2(o.cogs), exp: r2(o.exp), oi: r2(-o.oi), oe: r2(o.oe), itemCost: items, byAcc };
+  Object.keys(x).forEach(k => { r[k] = r2(x[k]); });
+  r.gross = r2(r.inc - r.cogs); r.opex = r2(r.exp + r.oe - r.oi); r.net = r2(r.gross - r.opex);
+  return r;
 };
 })();
 
