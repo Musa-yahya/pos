@@ -12549,7 +12549,7 @@ class Component extends DCLogic {
       const invoices = (this.readJSON(K.invoices, []) || []).map(v => ({
         ...v,
         id: v.id || ('v' + (v.no != null ? v.no : Math.random().toString(36).slice(2)) + '_' + (v.ts || 0)),
-        status: v.status === 'quote' ? 'quote' : 'final',
+        status: v.status === 'quote' || v.status === 'void' ? v.status : 'final',   // void = ملغية بمستند (المرحلة 2)
         branchId: v.branchId || mainBranchId          // pre-branch records belong to the main branch
       }));
       patch.invoices = invoices;
@@ -13099,12 +13099,12 @@ class Component extends DCLogic {
     return products.map(p => ({ ...p, qty: Number(m[p.pn]) || 0 }));
   }
   // Write quantities for a branch and keep the visible list in sync.
-  commitStock(changes, bid) {
+  commitStock(changes, bid, allowNeg) {   // allowNeg: بيع بأكتر من المخزون بموافقة (المرحلة 2)
     const branch = bid || this.state.branchId;
     this.setState(s => {
       const stock = { ...(s.stock || {}) };
       const m = { ...(stock[branch] || {}) };
-      Object.keys(changes).forEach(pn => { m[pn] = Math.max(0, Number(changes[pn]) || 0); });
+      Object.keys(changes).forEach(pn => { const q = Number(changes[pn]) || 0; m[pn] = allowNeg ? q : Math.max(0, q); });
       stock[branch] = m;
       const products = branch === s.branchId
         ? s.products.map(p => (changes[p.pn] != null ? { ...p, qty: Math.max(0, Number(changes[p.pn]) || 0) } : p))
@@ -13401,13 +13401,15 @@ class Component extends DCLogic {
     return [
       ['approve', 'اعتماد الفواتير'],
       ['editInvoice', 'تعديل الفواتير وعروض الأسعار'],
+      ['editFinal', 'تعديل الفواتير النهائية بعد الاعتماد (للمدير)'],
       ['backdate', 'إدخال فواتير قديمة وتغيير تاريخ الفاتورة'],
       ['revert', 'إرجاع فاتورة نهائية إلى عرض سعر'],
-      ['deleteInvoice', 'حذف الفواتير النهائية'],
+      ['deleteInvoice', 'إلغاء الفواتير النهائية بمستند (ما بتتمسح، ورقمها ما بيتكرر)'],
       ['manageAdvances', 'استلام وتعديل الدفعات المقدمة'],
       ['refundAdvances', 'استرداد أو حذف دفعة مقدمة (فلوس بتخرج)'],
       ['discount', 'منح خصم'],
       ['editStock', 'تعديل كميات المخزون'],
+      ['negStock', 'البيع بأكتر من الكمية الموجودة في المخزون (بسبب مكتوب)'],
       ['transfer', 'تحويل مخزون بين الفروع (إصدار وتعديل وإلغاء الإذن)'],
       ['receiveTransfer', 'استلام التحويلات وتأكيد الكميات الواصلة'],
       ['writeoff', 'الصرف الداخلي — خصم قطع من المخزون من غير بيع (استخدام / مجاناً / تالف)'],
@@ -16924,6 +16926,9 @@ class Component extends DCLogic {
   // ---- invoice editing ----
   openEdit = (v) => () => {
     if (!this.can('editInvoice')) return this.toast('تعديل الفواتير غير مسموح بصلاحياتك', 'err');
+    if (v.status === 'void') return this.toast('الفاتورة دي ملغية — ما بتتعدّل', 'err');
+    if (v.status !== 'quote' && !this.can('editFinal')) return this.toast('تعديل الفاتورة النهائية للمدير بس — صلاحية «تعديل الفواتير النهائية»', 'err');
+    if (v.status !== 'quote' && this.periodClosed(this.invDay(v))) return this.toast(this.closedMsg('الفاتورة #' + v.no), 'err');
     const c = JSON.parse(JSON.stringify(v));
     c._orig = JSON.parse(JSON.stringify(v));
     c.query = ''; c.lineQuery = ''; c.advPickId = '';
@@ -17324,8 +17329,9 @@ class Component extends DCLogic {
       // مرتجع تالف: القطع ما بترجع للمخزون
       if (retRec && !retRec.restock) retRec.rows.forEach(r => { if (r.pn) delta[r.pn] = (delta[r.pn] || 0) + r.qty; });
       const changes = {};
-      Object.keys(delta).forEach(pn => { if (delta[pn]) changes[pn] = Math.max(0, this.qtyIn(ebid, pn) - delta[pn]); });
-      if (Object.keys(changes).length) this.commitStock(changes, ebid);
+      const neg = this.can('negStock');
+      Object.keys(delta).forEach(pn => { if (delta[pn]) { const q = this.qtyIn(ebid, pn) - delta[pn]; changes[pn] = neg ? q : Math.max(0, q); } });
+      if (Object.keys(changes).length) this.commitStock(changes, ebid, neg);
     }
     this.saveNow('invoices');
     this.audit('تعديل فاتورة', this.invLabel(updated) + ' — ' + entry.text);
@@ -17776,7 +17782,13 @@ class Component extends DCLogic {
     const bid = sc === 'current' ? S.branchId : sc;
     return S.invoices.filter(v => v.branchId === bid);
   }
-  finals(scope) { return this.branchInvoices(scope).filter(v => v.status !== 'quote'); }
+  finals(scope) { return this.branchInvoices(scope).filter(v => v.status !== 'quote' && v.status !== 'void'); }
+  // الفواتير الملغية بمستند (المرحلة 2) — ما بتدخل المبيعات ولا الديون، بس بتفضل في السجل
+  voids(scope) { return this.branchInvoices(scope).filter(v => v.status === 'void'); }
+  // الفترة المقفولة (إقفال الدفاتر): أي مستند تاريخو جوه الفترة ما بيتعدّل ولا بيتلغى ولا بيتمسح
+  closeDateIso() { return (((this.state.settings || {}).acct) || {}).closeDate || ''; }
+  periodClosed(iso) { const c = this.closeDateIso(); return !!(iso && c && String(iso) <= c); }
+  closedMsg(what) { return what + ' في فترة مقفولة (الدفاتر مقفولة لحدي ' + this.closeDateIso() + ') — ما بيتعدّل. اعمل مستند تصحيح بتاريخ اليوم.'; }
   quotes(scope) { return this.branchInvoices(scope).filter(v => v.status === 'quote'); }
   nextFinalNo(bid) { return this.docNext(this.state.invoices, 'no', 0, bid); }
   nextQuoteNo(bid) { return this.docNext(this.state.invoices, 'qno', 1000, bid); }
@@ -17789,7 +17801,18 @@ class Component extends DCLogic {
     if (inv.status !== 'quote') return this.toast('هذه فاتورة نهائية بالفعل', 'err');
     if (!inv.rows || !inv.rows.length) return this.toast('لا يمكن اعتماد عرض سعر فارغ', 'err');
     const short = inv.rows.filter(r => { const p = this.state.products.find(x => x.pn === r.pn); return p && p.qty < r.qty; });
-    if (short.length && !confirm('الكمية غير كافية في المخزون للأصناف التالية:\n' + short.map(r => '• ' + r.ar + ' (المطلوب ' + r.qty + ')').join('\n') + '\n\nهل تريد الاعتماد رغم ذلك؟')) return;
+    // B6 (المرحلة 2): البيع بأكتر من المخزون ما بيتصفّر ساكت — بيحتاج صلاحية وسبب مكتوب،
+    // والكمية بتبقى بالسالب وتظهر في «سلامة الحسابات» لحدي ما شراء أو جرد يصلّحها.
+    let negOk = null;
+    if (short.length) {
+      const haveOf = r => { const p = this.state.products.find(x => x.pn === r.pn); return p ? (Number(p.qty) || 0) : 0; };
+      const txt = short.map(r => '• ' + r.ar + ': المطلوب ' + r.qty + ' — الموجود ' + haveOf(r)).join('\n');
+      if (!this.can('negStock')) return this.toast('الكمية ما كافية في المخزون (' + short.map(r => r.ar).join('، ') + ') — البيع بأكتر من الموجود محتاج موافقة المدير', 'err');
+      const why = prompt('الكمية ما كافية في المخزون:\n' + txt + '\n\nلو القطع موجودة فعلاً، اكتب السبب عشان تبيع. الكمية حتبقى بالسالب وتظهر في «سلامة الحسابات» لحدي ما شراء أو جرد يصلّحها:', '');
+      if (why === null) return;
+      if (!String(why).trim()) return this.toast('لازم تكتب السبب عشان تبيع بأكتر من المخزون', 'err');
+      negOk = { reason: String(why).trim(), by: this.currentUser(), ts: Date.now(), rows: short.map(r => ({ pn: r.pn, ar: r.ar, need: Number(r.qty) || 0, have: haveOf(r) })) };
+    }
     // Pieces held for another customer are not a shortage, but the seller has to know.
     const held = inv.rows.filter(r => { const p = this.state.products.find(x => x.pn === r.pn); return p && this.reservedQty(r.pn) > 0 && this.availableQty(p) < r.qty; });
     if (held.length && !confirm('الأصناف دي فيها قطع محجوزة لعملاء آخرين:\n'
@@ -17833,6 +17856,7 @@ class Component extends DCLogic {
       approvedBy: this.currentUser(), approvedBranch: this.currentBranch(),
       approvedDevice: this.deviceLabel()
     };
+    if (negOk) approved.negOk = negOk;
     // الدفعة المقدمة بتتصرف هنا — لحظة ما البضاعة تخرج فعلاً. المبلغ اللي
     // اتغطّى بالأمانة بيتسجّل سداد معلّم بـ advanceId فما بيتحسب فلوس داخلة
     // تاني (هي دخلت يوم استلام الدفعة).
@@ -17883,8 +17907,11 @@ class Component extends DCLogic {
     // the branch that owns the invoice.
     const bid = inv.branchId || this.state.branchId;
     const changes = {};
-    approved.rows.forEach(r => { changes[r.pn] = Math.max(0, this.qtyIn(bid, r.pn) - r.qty); });
-    this.commitStock(changes, bid);
+    // نفس الصنف في سطرين بيتخصم مرتين (قبل كدا السطر التاني كان بيغطّي على الأول)
+    const need = {}; approved.rows.forEach(r => { if (r.pn) need[r.pn] = (need[r.pn] || 0) + (Number(r.qty) || 0); });
+    Object.keys(need).forEach(pn => { const q = this.qtyIn(bid, pn) - need[pn]; changes[pn] = negOk ? q : Math.max(0, q); });
+    this.commitStock(changes, bid, !!negOk);
+    if (negOk) this.audit('بيع بأكتر من المخزون', 'الفاتورة #' + no + ' — ' + negOk.rows.map(x => x.ar + ' (المطلوب ' + x.need + '، الموجود ' + x.have + ')').join('، ') + ' — السبب: ' + negOk.reason);
     this.saveNow('invoices');
     this.audit('اعتماد فاتورة', 'اعتماد عرض السعر ' + this.qLabel(inv) + ' كفاتورة نهائية #' + no + ' — ' + approved.customer + ' — ' + this.money(approved.total)
       + advNote + (keepDate ? ' — بتاريخ ' + this.invDay(approved) : ''));
@@ -17892,6 +17919,7 @@ class Component extends DCLogic {
   };
 
   revertToQuote = (id) => {
+    { const iv = this.invById(id); if (iv && iv.status === 'void') return this.toast('الفاتورة دي ملغية', 'err'); if (iv && iv.status !== 'quote' && this.periodClosed(this.invDay(iv))) return this.toast(this.closedMsg('الفاتورة #' + iv.no), 'err'); }
     if (!this.can('revert')) return this.toast('إرجاع الفاتورة إلى مبدئية غير مسموح بصلاحياتك', 'err');
     const inv = this.invById(id);
     if (!inv || inv.status !== 'final') return;
@@ -17928,6 +17956,7 @@ class Component extends DCLogic {
     const inv = this.invById(id);
     if (!inv) return;
     const isQuote = inv.status === 'quote';
+    if (!isQuote) return this.voidInvoice(id);   // المرحلة 2: الفاتورة النهائية ما بتتمسح — بتتلغى بمستند
     if (!isQuote && !this.can('deleteInvoice')) return this.toast('حذف الفواتير النهائية غير مسموح بصلاحياتك', 'err');
     const label = isQuote ? ('عرض السعر ' + this.qLabel(inv)) : ('الفاتورة النهائية #' + inv.no);
     if (!isQuote && this.offsetBlocks(inv, 'تحذف ' + label)) return;
@@ -17946,6 +17975,44 @@ class Component extends DCLogic {
     this.saveNow('invoices');
     this.audit(isQuote ? 'حذف عرض سعر' : 'حذف فاتورة', label + ' — ' + inv.customer + ' — ' + this.money(inv.total));
     this.toast('تم الحذف');
+  };
+
+  // =====================================================================
+  //  إلغاء فاتورة نهائية بمستند (المرحلة 2 — B1، B2)
+  //  الفاتورة ما بتتمسح: بتبقى «ملغية» برقمها (ما بيتكرر) وسببها ومين لغاها،
+  //  البضاعة بترجع المخزن، والدفاتر بتعكس قيودها بتاريخ الإلغاء — فالشهر
+  //  القديم ما بيتغيّر. الفلوس المدفوعة بتتسجّل راجعة للزبون يوم الإلغاء.
+  // =====================================================================
+  voidInvoice = (id) => {
+    const inv = this.invById(id);
+    if (!inv || inv.status === 'quote') return;
+    if (inv.status === 'void') return this.toast('الفاتورة دي ملغية من قبل', 'err');
+    if (!this.can('deleteInvoice')) return this.toast('إلغاء الفواتير النهائية غير مسموح بصلاحياتك', 'err');
+    const label = 'الفاتورة النهائية #' + inv.no;
+    if (this.periodClosed(this.invDay(inv))) return this.toast(this.closedMsg(label), 'err');
+    if ((inv.returns || []).length) return this.toast('الفاتورة دي عليها مرتجع — رجّع الباقي بمرتجع بدل الإلغاء', 'err');
+    if (this.offsetBlocks(inv, 'تلغي ' + label)) return;
+    const rel = this.releaseAdvancesOf(inv);
+    const paidOut = Math.max(0, Number(rel ? rel.paid : inv.paid) || 0);
+    const why = prompt('إلغاء ' + label + ' — ' + (inv.customer || 'عميل نقدي') + ' — ' + this.money(inv.total)
+      + '\n\nالفاتورة ما بتتمسح: بتفضل في السجل مكتوب عليها «ملغية» ورقمها ما بيتكرر، والبضاعة بترجع المخزن، وقيودها بتتعكس بتاريخ اليوم.'
+      + (paidOut > 0 ? '\n• ' + this.money(paidOut) + ' اتدفعت — بتتسجّل راجعة للزبون اليوم.' : '')
+      + (rel ? '\n• ' + this.money(rel.amount) + ' متخصومة من دفعة مقدمة حترجع أمانة للعميل.' : '')
+      + '\n\nاكتب سبب الإلغاء:', '');
+    if (why === null) return;
+    if (!String(why).trim()) return this.toast('لازم تكتب سبب الإلغاء', 'err');
+    const now = new Date(), reason = String(why).trim();
+    const voided = { ...inv, ...(rel ? { payments: rel.payments, paid: rel.paid, advanceUsed: 0 } : {}),
+      status: 'void', remainingAtVoid: Number(inv.remaining) || 0, remaining: 0, refundAtVoid: paidOut,
+      voidTs: now.getTime(), voidDate: this.localIso(now), voidBy: this.currentUser(), voidReason: reason };
+    this.setState({ invoices: this.state.invoices.map(v => v.id === id ? voided : v), activeInvoice: null, editingInvoice: null, ...(rel ? { advances: rel.advances } : {}) });
+    if (rel) { this.saveNow('advances'); this.audit('إرجاع دفعة مقدمة', this.money(rel.amount) + ' رجعت أمانة للعميل ' + (inv.customer || '') + ' بعد إلغاء ' + label); }
+    const dbid = inv.branchId || this.state.branchId, back = {};
+    (inv.rows || []).forEach(r => { if (r.pn) back[r.pn] = (back[r.pn] != null ? back[r.pn] : this.qtyIn(dbid, r.pn)) + (Number(r.qty) || 0); });
+    this.commitStock(back, dbid, true);
+    this.saveNow('invoices');
+    this.audit('إلغاء فاتورة', label + ' — ' + (inv.customer || '') + ' — ' + this.money(inv.total) + (paidOut > 0 ? ' — رجع للزبون ' + this.money(paidOut) : '') + ' — السبب: ' + reason);
+    this.toast('اتلغت ' + label + ' — رقمها محفوظ والبضاعة رجعت المخزن');
   };
 
   qLabel(v) { return 'Q-' + (v.qno || '—'); }
@@ -24984,6 +25051,7 @@ class Component extends DCLogic {
     const amount = Math.round(this.numOf(f.amount));
     if (amount <= 0) return this.toast('اكتب مبلغ المصروف الأول', 'err');
     const date = this.cleanIso(f.date) || this.localIso();
+    { const old = f.id ? (this.state.expenses || []).find(x => x.id === f.id) : null; if ((old && this.periodClosed(old.date)) || this.periodClosed(date)) return this.toast(this.closedMsg('المصروف ده'), 'err'); }
     const d = this.isoDate(date) || new Date();
     const rec = { id: f.id, kind: f.kind || 'other', amount, date, ts: d.getTime(),
       note: (f.note || '').trim(), user: this.currentUser(),
@@ -24998,6 +25066,7 @@ class Component extends DCLogic {
   };
   deleteExpense = () => {
     const f = this.state.expForm;
+    { const old = f && f.id ? (this.state.expenses || []).find(x => x.id === f.id) : null; if (old && this.periodClosed(old.date)) return this.toast(this.closedMsg('المصروف ده'), 'err'); }
     if (!f) return;
     if (f._new) return this.setState({ expForm: null });
     if (!this.can('manageExpenses')) return this.toast('حذف المصاريف غير مسموح بصلاحياتك', 'err');
@@ -29910,13 +29979,13 @@ class Component extends DCLogic {
     if (status === 'final') list = list.filter(v => v.status !== 'quote');
     else if (status === 'quote') list = list.filter(v => v.status === 'quote');
     else if (status === 'debt') list = list.filter(v => v.status !== 'quote' && (Number(v.remaining) || 0) > 0);
-    else if (status === 'paid') list = list.filter(v => v.status !== 'quote' && (Number(v.remaining) || 0) <= 0);
+    else if (status === 'paid') list = list.filter(v => v.status !== 'quote' && v.status !== 'void' && (Number(v.remaining) || 0) <= 0);
     else if (status === 'edited') list = list.filter(v => !!v.edited || !!v.backdated);
     if (payf !== 'all') list = list.filter(v => this.invPayKind(v) === payf);
     if (r.from) list = list.filter(v => { const d = this.invDay(v); return d >= r.from && d <= r.to; });
     if (q) list = list.filter(v => this.invHay(v).indexOf(q) !== -1);
     list.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    const fin = list.filter(v => v.status !== 'quote');
+    const fin = list.filter(v => v.status !== 'quote' && v.status !== 'void');
     const qList = list.filter(v => v.status === 'quote');
     const totals = {
       count: fin.length, quotes: qList.length,
@@ -30011,7 +30080,7 @@ class Component extends DCLogic {
     const rows = [['رقم المستند', 'النوع', 'التاريخ', 'الوقت', 'العميل', 'الهاتف', 'عدد الأصناف', 'عدد القطع',
       'الإجمالي', 'المدفوع', 'المتبقي', 'طريقة الدفع', 'موعد السداد', 'البائع', 'الفرع', 'ملاحظة']];
     b.list.forEach(v => rows.push([
-      this.invLabel(v), v.status === 'quote' ? 'عرض سعر' : 'فاتورة نهائية',
+      this.invLabel(v), v.status === 'quote' ? 'عرض سعر' : v.status === 'void' ? 'ملغية' : 'فاتورة نهائية',
       this.invDay(v), v.time || '', v.customer || '', v.phone || '',
       (v.rows || []).length, this.invUnits(v),
       Math.round(Number(v.total) || 0), Math.round(Number(v.paid) || 0),
@@ -33652,8 +33721,8 @@ class Component extends DCLogic {
       const rpScope = rpCanScope ? (S.rpScope || 'current') : 'current';
       const rpView = S.rpView === 'final' || S.rpView === 'quotes' ? S.rpView : 'all';
       const rpAll = this.branchInvoices(rpScope).filter(v => v && !v.deleted && (v.rows || []).length);
-      const rpCnt = { all: rpAll.length, final: rpAll.filter(v => v.status !== 'quote').length, quotes: rpAll.filter(v => v.status === 'quote').length };
-      let rpList = rpView === 'quotes' ? rpAll.filter(v => v.status === 'quote') : rpView === 'final' ? rpAll.filter(v => v.status !== 'quote') : rpAll;
+      const rpCnt = { all: rpAll.length, final: rpAll.filter(v => v.status !== 'quote' && v.status !== 'void').length, quotes: rpAll.filter(v => v.status === 'quote').length };
+      let rpList = rpView === 'quotes' ? rpAll.filter(v => v.status === 'quote') : rpView === 'final' ? rpAll.filter(v => v.status !== 'quote' && v.status !== 'void') : rpAll;
       const rpq = this.aiNorm(S.rpQ || '');
       if (rpq) {
         const terms = rpq.split(' ').filter(Boolean);
@@ -34004,7 +34073,7 @@ class Component extends DCLogic {
       const rem = Math.max(0, Number(v.remaining) || 0);
       const isOpen = S.invOpenId === v.id;
       const pk = this.invPayKind(v);
-      const statusLabel = isQ ? 'عرض سعر' : (rem > 0 ? 'متبقي ' + this.money(rem) : 'مسدّدة ✔');
+      const statusLabel = isQ ? 'عرض سعر' : v.status === 'void' ? 'ملغية' + (v.voidReason ? ' — ' + v.voidReason : '') : (rem > 0 ? 'متبقي ' + this.money(rem) : 'مسدّدة ✔');
       return {
         id: v.id, label: this.invLabel(v), isQuote: isQ, notQuote: !isQ,
         dayText: this.dueText(this.invDay(v)), time: v.time || '—',
@@ -34939,7 +35008,7 @@ class Component extends DCLogic {
     // ↩ المرتجع: زر الفاتورة + النافذة + قسم «المرتجعات» في الفاتورة
     {
       const ai = S.activeInvoice;
-      out.invCanReturn = !!(ai && ai.status !== 'quote' && (ai.rows || []).length && this.can('editInvoice'));
+      out.invCanReturn = !!(ai && ai.status !== 'quote' && ai.status !== 'void' && (ai.rows || []).length && this.can('editInvoice'));
       out.openReturn = this.openReturn;
       // ⟲ كشف تغيّر الأسعار: زرار في الفاتورة بيفتح المقارنة (ما بيغيّر الفاتورة)
       out.invCanReprice = !!(ai && !ai.deleted && (ai.rows || []).length && this.canSee('reprice'));
@@ -35687,7 +35756,7 @@ class Component extends DCLogic {
     const inPeriod = v => !days || v.ts >= cutoff;
 
     const cmpRaw = this.branches().map(b => {
-      const inv = S.invoices.filter(v => v.branchId === b.id && v.status !== 'quote' && inPeriod(v));
+      const inv = S.invoices.filter(v => v.branchId === b.id && v.status !== 'quote' && v.status !== 'void' && inPeriod(v));
       const sales = inv.reduce((s, v) => s + v.total, 0);
       const qcount = S.invoices.filter(v => v.branchId === b.id && v.status === 'quote').length;
       const sold = {};
@@ -36555,13 +36624,13 @@ function build(X) {
   X = X || {};
   const APP = X.app || ACC.app();
   const s = X.s || st(), c = X.c || cfg() || freshCfg(), ev = [], diffs = [];
-  const finals = safe(() => APP.finals('all'), []).filter(v => v && !v.deleted);
+  const finals = safe(() => APP.finals('all'), []).filter(v => v && !v.deleted).concat((s.invoices || []).filter(v => v && v.status === 'void'));   // الملغية: بيعها بتاريخها وعكسها بتاريخ الإلغاء
   const purchases = (s.purchases || []).filter(p => p && p.id);
   const ret = v => safe(() => APP.invReturns(v), []);
   const pays = v => safe(() => APP.payList(v), []);
   const prodBy = {}; (s.products || []).forEach(p => { if (p && p.pn) prodBy[p.pn] = p; });
   const estCost = pn => safe(() => num(APP.landedCostOf(pn)), 0);
-  const label = { sale: 'فاتورة', rp: 'إعادة تسعير', pay: 'سداد دين', ret: 'مرتجع', sd: 'خصم سداد', adv: 'دفعة مقدمة', advr: 'استرداد دفعة مقدمة', pu: 'فاتورة شراء', pupay: 'سداد مورّد', exp: 'مصروف', sal: 'راتب', loan: 'سلفة موظف', loanr: 'سداد سلفة', wo: 'صرف داخلي', je: 'قيد يومية', sr: 'مرتجع لمورّد', open: 'مخزون افتتاحي', adj: 'تسوية المخزون' };
+  const label = { sale: 'فاتورة', void: 'إلغاء فاتورة', rp: 'إعادة تسعير', pay: 'سداد دين', ret: 'مرتجع', sd: 'خصم سداد', adv: 'دفعة مقدمة', advr: 'استرداد دفعة مقدمة', pu: 'فاتورة شراء', pupay: 'سداد مورّد', exp: 'مصروف', sal: 'راتب', loan: 'سلفة موظف', loanr: 'سداد سلفة', wo: 'صرف داخلي', je: 'قيد يومية', sr: 'مرتجع لمورّد', open: 'مخزون افتتاحي', adj: 'تسوية المخزون' };
   const E = (ty, d, ts, sid, no, bid, memo, party, fn) => ev.push({ ty, d: isoOk(d) ? d : isoOf(ts), ts: ts || pd(d).getTime(), sid, no: no == null ? '' : String(no), bid: bid || '', memo: memo || '', party: party || '', fn, lbl: label[ty] || ty });
 
   // ---- المبيعات ----
@@ -36611,6 +36680,20 @@ function build(X) {
       const hist = Array.isArray(a.refunds) ? a.refunds : [{ ts: a.refundTs || a.ts, amount: safe(() => APP.advRefundLast(a), 0), method: a.refundMethod || a.method }];
       hist.forEach((r, i) => E('advr', '', r.ts, a.id + ':r' + i, a.no ? 'دفعة #' + a.no : '', bid, 'استرداد أمانة لـ' + who, who, P => { const x = num(r.amount); P(S('custadv'), x); P(payAcc(r.method || a.refundMethod || a.method, bid), -x); }));
     }
+  });
+  // ---- الفواتير الملغية (المرحلة 2): كل قيودها بتتعكس بتاريخ الإلغاء ----
+  finals.forEach(v => {
+    if (v.status !== 'void') return;
+    const bid = v.branchId || '', no = safe(() => APP.invLabel(v), v.no), cust = v.customer || '';
+    E('void', v.voidDate || '', v.voidTs || v.ts, v.id + ':void', no, bid, 'إلغاء فاتورة' + (v.voidReason ? ' — ' + v.voidReason : ''), cust, (P, I) => {
+      const pre = v.id + ':', cg = {}, sInv = S('inv'), sCogs = S('cogs');
+      posts.forEach(p => {
+        if (p.sid !== v.id && String(p.sid).indexOf(pre) !== 0) return;
+        if (p.acc === sInv || p.acc === sCogs) { if (p.acc === sCogs && p.pn) cg[p.pn] = (cg[p.pn] || 0) + p.a; return; }
+        P(p.acc, -p.a, { party: p.party, bid: p.bid, memo: 'عكس: ' + (p.memo || ''), tx: p.tx, txb: p.txb != null ? -p.txb : undefined });
+      });
+      Object.keys(cg).forEach(pn => { const c = r2(cg[pn]), q = sum((v.rows || []).filter(r => r.pn === pn), r => num(r.qty)); if (q > 0) I.in(pn, q, c); P(sInv, c, { pn }); P(sCogs, -c, { pn }); });
+    });
   });
   // ---- المشتريات ----
   purchases.forEach(p => {
@@ -36685,6 +36768,7 @@ function build(X) {
   const add = (pn, q) => { if (pn) flow[pn] = (flow[pn] || 0) + q; };
   purchases.forEach(p => { if (p.status === 'received') (safe(() => APP.puCompute(p).rows, []) || []).forEach(r => add(r.pn, num(r.qty))); });
   finals.forEach(v => { (v.rows || []).forEach(r => add(r.pn, -num(r.qty))); ret(v).forEach(r => (r.rows || []).forEach(x => { add(x.pn, -num(x.qty)); if (r.restock) add(x.pn, num(x.qty)); })); });
+  finals.forEach(v => { if (v.status === 'void') (v.rows || []).forEach(r => add(r.pn, num(r.qty))); });   // الملغية رجعت المخزن
   (s.writeoffs || []).forEach(w => { if (w && !w.cancelled) (w.lines || []).forEach(l => add(l.pn, -num(l.qty))); });
   (c.supRets || []).forEach(r => { if (!r.void) (r.rows || []).forEach(x => add(x.pn, -num(x.qty))); });
   const openQ = {}; new Set([...Object.keys(nowQ), ...Object.keys(flow)]).forEach(pn => { const q = r2((nowQ[pn] || 0) - (flow[pn] || 0)); if (q > 0) openQ[pn] = q; });
@@ -37827,7 +37911,13 @@ function T() {
   t('تحويل بضاعة بين الفرعين بقيد وبضاعة في الطريق', 'لسه ما اتبنى — المرحلة 4', 'pending');
   t('تغيّر سعر الصرف بين الشراء والسداد (فرق عملة)', 'لسه ما اتبنى — المرحلة 5 (B11)', 'pending');
   t('جرد بمستند: عجز وزيادة', 'لسه ما اتبنى — المرحلة 4 (N16)', 'pending');
-  t('إلغاء فاتورة بمستند بدل الحذف', 'لسه ما اتبنى — المرحلة 2 (B2)', 'pending');
+  t('إلغاء فاتورة بمستند بدل الحذف (المرحلة 2)', r => { const [X, L] = go({ purchases: [base()], invoices: [INV({ id: 'tv30', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 2, price: 1500 }], status: 'void', voidTs: tsOf('2026-01-10'), voidDate: '2026-01-10', voidReason: 'اختبار', remaining: 0 })], stock: ST({ 'TST-1': 10 }) });
+    common(r, X, L, { qty: { 'TST-1': 10 } });
+    eq(r, 'الخزنة يوم البيع', rawTo(L, cash(), '2026-01-05'), -7000); eq(r, 'الخزنة بعد الإلغاء', raw(L, cash()), -10000);
+    eq(r, 'ربح قبل الإلغاء', A.profitRange('2026-01-01', '2026-01-09', '', L).gross, 1000); eq(r, 'ربح يناير كلو', A.profitRange('2026-01-01', '2026-01-31', '', L).net, 0);
+    eq(r, 'الملغية برة المبيعات', X.app.finals('all').length, 0);
+    if (!L.docs.some(d => d.ty === 'void')) { r.st = 'fail'; r.msgs.push('ما في مستند إلغاء في الدفاتر'); } });
+
   t('ربح الفترة من الدفاتر بعد الخصم والمصاريف (المرحلة 1)', r => { const [X, L] = go({ purchases: [base()], invoices: [INV({ id: 'tv20', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 2, price: 1500 }], discount: 300 })],
       expenses: [{ id: 'te20', date: '2026-01-10', ts: tsOf('2026-01-10'), kind: 'rent', amount: 400, branchId: B1, method: 'كاش' }], stock: ST({ 'TST-1': 8 }) });
     common(r, X, L, { qty: { 'TST-1': 8 } });
@@ -37835,8 +37925,15 @@ function T() {
     const p = A.profitRange('2026-01-01', '2026-01-31', '', L);
     eq(r, 'صافي المبيعات بعد الخصم', p.inc, 2700); eq(r, 'تكلفة البضاعة', p.cogs, 2000); eq(r, 'مجمل الربح', p.gross, 700); eq(r, 'المصاريف', p.opex, 400); eq(r, 'صافي الربح', p.net, 300);
     eq(r, 'تكلفة الصنف', p.itemCost['TST-1'], 2000); eq(r, 'ربح فبراير', A.profitRange('2026-02-01', '2026-02-28', '', L).net, 0); });
-  t('منع تعديل فترة مقفولة من كل الشاشات', 'لسه ما اتبنى — المرحلة 2 (N11)؛ الكشف شغّال من هسه', 'pending');
-  t('بيع أكتر من المخزون بصلاحية وسبب', 'لسه ما اتبنى — المرحلة 2 (B6)', 'pending');
+  t('الفترة المقفولة ما بتتعدّل (المرحلة 2)', r => { const X = tctx({ settings: Object.assign({}, app().state.settings, { acct: { closeDate: '2026-01-31' } }) }); const a = X.app;
+    if (!a.periodClosed) { r.st = 'fail'; r.msgs.push('حماية الفترة ما موجودة'); return; }
+    if (!a.periodClosed('2026-01-15')) { r.st = 'fail'; r.msgs.push('يوم 15/1 لازم يكون مقفول'); }
+    if (a.periodClosed('2026-02-01')) { r.st = 'fail'; r.msgs.push('يوم 1/2 لازم يكون مفتوح'); } });
+  t('بيع أكتر من المخزون بموافقة: الكمية بالسالب من غير فروقات (المرحلة 2)', r => { const [X, L] = go({ purchases: [base()], invoices: [INV({ id: 'tv31', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 12, price: 1500 }], negOk: { reason: 'اختبار', rows: [] } })], stock: ST({ 'TST-1': -2 }) });
+    if (L.diffs.some(d => d.k === 'stock')) { r.st = 'fail'; r.msgs.push('الكمية السالبة دخلت فروقات'); }
+    if (L.docs.some(d => d.ty === 'open')) { r.st = 'fail'; r.msgs.push('اتعمل مخزون افتتاحي تقديري'); }
+    eq(r, 'كمية الصنف في الدفاتر', (L.inv['TST-1'] || {}).q, -2); eq(r, 'تكلفة المبيعات', raw(L, S('cogs')), 12000, 1); });
+
   return R;
 }
 A.runTests = () => { A.ensureCfg(); const R = T(); LAST = { pass: 0, fail: 0, known: 0, pending: 0 }; R.forEach(x => { LAST[x.st]++; }); return R; };
