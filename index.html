@@ -8247,10 +8247,20 @@
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:9px;margin-bottom:14px">
             <sc-for list="{{ puExtras }}" as="x" hint-placeholder-count="4">
+              <div style="display:flex;flex-direction:column;gap:5px">
               <div style="display:flex;gap:6px;align-items:center">
                 <input value="{{ x.label }}" sc-camel-on-input="{{ x.onLabel }}" style="flex:1;min-width:0;padding:8px 10px;border:1px solid #dbe2ec;border-radius:8px;font-size:12px;font-family:inherit;outline:none">
                 <input value="{{ x.amount }}" sc-camel-on-input="{{ x.onAmount }}" inputmode="decimal" placeholder="0" style="width:96px;padding:8px 10px;border:1px solid #dbe2ec;border-radius:8px;font-size:12.5px;font-family:'IBM Plex Sans',sans-serif;font-weight:700;outline:none">
                 <button sc-camel-on-click="{{ x.rm }}" title="شيل البند" style="border:none;background:#fbecea;color:#c0392b;border-radius:6px;width:24px;height:24px;cursor:pointer;flex:none">×</button>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center">
+                <sc-raw-select value="{{ x.pay }}" sc-camel-on-change="{{ x.onPay }}" title="هذا المبلغ مستحق لمن؟" style="flex:none;width:122px;padding:6px 8px;border:1px solid #dbe2ec;border-radius:8px;font-size:11.5px;font-family:inherit;background:#fff;color:#152a4a;outline:none">
+                  <option value="sup">على المورّد</option><option value="other">لجهة أخرى</option><option value="cash">دُفع نقداً</option><option value="xfer">دُفع بتحويل</option>
+                </sc-raw-select>
+                <sc-if value="{{ x.isOther }}" hint-placeholder-val="{{ false }}">
+                  <input value="{{ x.payee }}" sc-camel-on-input="{{ x.onPayee }}" placeholder="اسم الجهة: شركة الشحن، المخلّص…" style="flex:1;min-width:0;padding:6px 9px;border:1px solid #dbe2ec;border-radius:8px;font-size:11.5px;font-family:inherit;outline:none">
+                </sc-if>
+              </div>
               </div>
             </sc-for>
           </div>
@@ -12802,6 +12812,7 @@ class Component extends DCLogic {
     const val = Math.max(0, Number(String(raw).replace(/[^0-9]/g, '')) || 0);
     const before = this.qtyIn(whId, pn);
     if (before === val) return;
+    this.qaMark(whId, pn);
     this.commitStock({ [pn]: val }, whId);
     const k = whId + '|' + pn;
     this._whTimers = this._whTimers || {}; this._whFrom = this._whFrom || {}; this._whTo = this._whTo || {};
@@ -12813,6 +12824,7 @@ class Component extends DCLogic {
       delete this._whFrom[k]; delete this._whTo[k];
       const p = this.state.products.find(x => x.pn === pn);
       if (from !== now) this.audit('تعديل المخزون', (p ? p.ar : pn) + ' (' + pn + ') في ' + this.branchName(whId) + ': ' + from + ' ← ' + now);
+      this.qaFlush(whId, pn, now, 'wh');
     }, 1200);
   };
   // =====================================================================
@@ -18293,13 +18305,26 @@ class Component extends DCLogic {
     const sw = (this.state.swaps || []).find(x => x.id === id);
     if (!this.swapIsOpen(sw)) return;
     if (!this.can('editStock')) return this.toast('البدل محتاج صلاحية «تعديل المخزون»', 'err');
-    const note = prompt('قفل البدل #' + sw.no + ' مع ' + sw.neighbor + ' من غير ما الباقي (' + this.swapLeft(sw) + ' قطعة) يرجع.\n'
+    const left = this.swapLeft(sw), out = sw.dir === 'out';
+    const note = prompt('قفل البدل #' + sw.no + ' مع ' + sw.neighbor + ' من غير ما الباقي (' + left + ' قطعة) يرجع.\n'
       + 'اكتب السبب — مثلاً: اتحاسبنا بالفلوس ١٥٠٠٠', '');
     if (note === null) return;
+    // المرحلة 4: التسوية بتتقيّد في الدفاتر — بكم اتحاسبتوا؟ (صفر = من غير مقابل)
+    const rawAmt = prompt((out ? 'كم استلمت من ' : 'كم دفعت إلى ') + sw.neighbor + ' مقابل القطع التي لم تُرجع (' + left + ' قطعة)؟\nاكتب 0 إذا لم يكن هناك مقابل.', '0');
+    if (rawAmt === null) return;
+    const amount = Math.max(0, Math.round(this.numOf(this.rpDigits(rawAmt))));
+    let method = 'كاش';
+    if (amount > 0) {
+      const m = prompt('طريقة ' + (out ? 'الاستلام' : 'الدفع') + ': اكتب 1 للنقد أو 2 للتحويل البنكي', '1');
+      if (m === null) return;
+      method = this.rpDigits(m).trim() === '2' ? 'تحويل' : 'كاش';
+    }
+    if (this.periodClosed(this.localIso())) return this.toast(this.closedMsg(), 'err');
     const now = new Date();
-    const upd = { ...sw, closed: { ts: now.getTime(), date: now.toLocaleDateString('ar-EG'), note: String(note).trim(), left: this.swapLeft(sw), user: this.currentUser() } };
+    const upd = { ...sw, closed: { ts: now.getTime(), date: now.toLocaleDateString('ar-EG'), iso: this.localIso(now), note: String(note).trim(), left, amount, method, user: this.currentUser() } };
     this.setState(s => ({ swaps: (s.swaps || []).map(x => x.id === id ? upd : x) }), () => this.saveNow('swaps'));
-    this.audit('بدل', '✔ قفل بدل #' + sw.no + ' مع ' + sw.neighbor + ' (باقي ' + this.swapLeft(sw) + ' قطعة ما رجعت)' + (upd.closed.note ? ' — ' + upd.closed.note : ''));
+    this.audit('بدل', '✔ قفل بدل #' + sw.no + ' مع ' + sw.neighbor + ' (باقي ' + left + ' قطعة ما رجعت)'
+      + (amount ? ' — ' + (out ? 'استلمنا ' : 'دفعنا ') + this.money(amount) + ' ' + method : ' — بلا مقابل') + (upd.closed.note ? ' — ' + upd.closed.note : ''));
     this.toast('✔ البدل #' + sw.no + ' اتقفل');
   };
   deleteSwap = (id) => () => {
@@ -18307,7 +18332,10 @@ class Component extends DCLogic {
     if (!sw) return;
     if (S.role !== 'manager') return this.toast('حذف البدل للمدير بس', 'err');
     if ((sw.backs || []).length) return this.toast('البدل ده رجع منو حاجة — اقفلو بـ«✔ اتسوّى» بدل الحذف', 'err');
+    if (sw.closed) return this.toast('البدل مقفول بتسوية — لا يمكن حذفه', 'err');
     if (!confirm('حذف البدل #' + sw.no + ' مع ' + sw.neighbor + '؟\nده للغلطة في التسجيل — المخزون بيرجع زي ما كان قبل البدل.')) return;
+    // المرحلة 4: قيد البدل بيفضل بتاريخه، وبيتعكس يوم الحذف (نسخة في إعدادات الحسابات)
+    try { if (window.ACC && ACC.noteUndo) ACC.noteUndo('swap', { ...sw, _del: { ts: Date.now(), by: this.currentUser() } }); } catch (e) { console.warn('noteUndo', e); }
     const loc = sw.locId || sw.branchId || S.branchId, deltas = {};
     (sw.rows || []).forEach(r => { deltas[r.pn] = (deltas[r.pn] || 0) + (sw.dir === 'out' ? this.qnum(r.qty) : -this.qnum(r.qty)); });
     this.setState(s => ({ swaps: (s.swaps || []).filter(x => x.id !== id), ...this.swapStockPatch(s, loc, deltas) }),
@@ -19547,7 +19575,7 @@ class Component extends DCLogic {
         const pay = { id: oid + '_p' + String(p.id).slice(-5), batch: oid, offsetId: oid, ts, date: iso, amount: a,
           method: 'مقاصة', txnRef: '', note: puNote, user: me };
         const paid = (Number(p.paid) || 0) + a;
-        return { ...p, payments: [...(p.payments || []), pay], paid, remaining: Math.max(0, (Number(p.totalSdg) || 0) - paid) };
+        return { ...p, payments: [...(p.payments || []), pay], paid, remaining: Math.max(0, this.puSupTotal(p) - paid) };
       }),
       acctDoc: s.acctDoc ? { ...s.acctDoc, img: '' } : null
     }), () => this.saveNow('invoices', 'purchases'));
@@ -19575,7 +19603,7 @@ class Component extends DCLogic {
         const mine = (p.payments || []).filter(y => y && y.offsetId === oid);
         if (!mine.length) return p;
         const paid = Math.max(0, (Number(p.paid) || 0) - sumOf(mine));
-        return { ...p, payments: (p.payments || []).filter(y => !(y && y.offsetId === oid)), paid, remaining: Math.max(0, (Number(p.totalSdg) || 0) - paid) };
+        return { ...p, payments: (p.payments || []).filter(y => !(y && y.offsetId === oid)), paid, remaining: Math.max(0, this.puSupTotal(p) - paid) };
       }),
       acctDoc: s.acctDoc ? { ...s.acctDoc, img: '' } : null
     }), () => this.saveNow('invoices', 'purchases'));
@@ -20905,7 +20933,8 @@ class Component extends DCLogic {
     const val = Math.max(0, Number(String(raw).replace(/[^0-9]/g, '')) || 0);
     const cur = this.state.products.find(p => p.pn === pn);
     if (cur && cur.qty === val) return;
-    const before = cur ? cur.qty : 0;
+    const before = cur ? cur.qty : 0, qb = this.state.branchId;
+    this.qaMark(qb, pn);   // المرحلة 4: الكمية قبل التعديل اليدوي → مستند «تسوية كمية»
     this.commitStock({ [pn]: val });   // writes into the ACTIVE branch only
     // Debounced so holding +/- logs one line with the final quantity.
     this._stockTimers = this._stockTimers || {};
@@ -20918,9 +20947,30 @@ class Component extends DCLogic {
       const from = this._stockFrom[pn]; const now = this._stockTo[pn];
       delete this._stockFrom[pn]; delete this._stockTo[pn];
       if (from !== now) this.audit('تعديل المخزون', (cur ? cur.ar : pn) + ' (' + pn + '): ' + from + ' ← ' + now);
+      this.qaFlush(qb, pn, now, 'inv');
     }, 1200);
   };
   chStock = (pn, d) => () => { const p = this.state.products.find(x => x.pn === pn); if (p) this.setStock(pn, String(p.qty + d)); };
+  // ---- المرحلة 4: «ما في كمية من غير مستند» ----
+  // كل تعديل يدوي للكمية (أزرار المخزون، كمية المخزن، نموذج الصنف) بيعمل مستند
+  // «تسوية كمية» (مين، متين، من كم لكم) محفوظ مع الصرف الداخلي بنوع qadj — بيتزامن
+  // زيو بالظبط. الدفاتر بتقيّدو: قبل أول جرد للمكان تصحيح للمخزون الافتتاحي، وبعدو
+  // عجز أو زيادة في «فروقات الجرد والتالف».
+  qaMark(loc, pn) { this._qaFrom = this._qaFrom || {}; const k = loc + '|' + pn; if (this._qaFrom[k] == null) this._qaFrom[k] = this.qtyIn(loc, pn); }
+  qaFlush(loc, pn, to, via) { const m = this._qaFrom || {}, k = loc + '|' + pn, from = m[k]; if (from == null) return; delete m[k]; if (Number(to) !== Number(from)) this.noteQtyAdj(loc, [{ pn, from, to }], via); }
+  noteQtyAdj(loc, rows, via) {
+    const ls = (rows || []).filter(r => r && r.pn && Number(r.to) !== Number(r.from));
+    if (!ls.length || !loc) return null;
+    const now = new Date(), prods = this.state.products || [];
+    const rec = { id: 'qa' + now.getTime().toString(36) + Math.random().toString(36).slice(2, 5), kind: 'qadj',
+      branchId: this.xfOwnerBranch(loc) || this.state.branchId, locId: loc, locName: this.branchName(loc),
+      date: this.localIso(now), ts: now.getTime(), via: via || '',
+      lines: ls.map(r => { const p = prods.find(x => x.pn === r.pn); return { pn: r.pn, ar: p ? p.ar : r.pn, qty: (Number(r.to) || 0) - (Number(r.from) || 0), from: Number(r.from) || 0, to: Number(r.to) || 0 }; }),
+      totalQty: 0, user: this.currentUser(), device: this.deviceLabel() };
+    rec.totalQty = rec.lines.reduce((s, l) => s + l.qty, 0);
+    this.setState(s => ({ writeoffs: [rec].concat(s.writeoffs || []) }), () => this.saveNow('writeoffs'));
+    return rec;
+  }
 
   // ---- minimum level, straight from the inventory row ----
   setMin = (pn, raw) => {
@@ -21283,7 +21333,9 @@ class Component extends DCLogic {
       this.persistProducts();
       // the quantity typed in the form belongs to the active branch's stock map,
       // which is the real source of truth for quantities
-      this.commitStock({ [pn]: rec.qty });
+      { const q0 = this.qtyIn(this.state.branchId, pn), q1 = Math.max(0, Number(rec.qty) || 0);
+        this.commitStock({ [pn]: rec.qty });
+        if (q0 !== q1) this.noteQtyAdj(this.state.branchId, [{ pn, from: q0, to: q1 }], 'product'); }
       if (renamed) this.audit('تعديل رقم القطعة', rec.ar + ': ' + f._origPn + ' ← ' + pn);
     });
     this.saveNow('products', 'removed', 'stock', 'pricing', 'reserves', 'transfers', 'writeoffs');
@@ -21941,7 +21993,7 @@ class Component extends DCLogic {
       const e = add(p.supplier); if (!e) return;
       e.count++;
       e.total += Number(p.totalSdg) || 0;
-      e.owed += Math.max(0, Number(p.remaining != null ? p.remaining : ((Number(p.totalSdg) || 0) - (Number(p.paid) || 0))) || 0);
+      e.owed += Math.max(0, Number(p.remaining != null ? p.remaining : this.puDue(p)) || 0);
       e.kinds[this.puIsLocal(p) ? 'local' : 'import'] = true;
       const ts = Number(p.ts) || 0;
       if (ts >= e.lastTs) {
@@ -22067,7 +22119,11 @@ class Component extends DCLogic {
   //  بتدفع على كل فواتيره المفتوحة: الأقدم أولاً. الدفعة الغلط بتتحذف من
   //  تفاصيل الفاتورة والمتبقي بيرجع.
   // =====================================================================
-  puDue(p) { return Math.max(0, (Number(p && p.totalSdg) || 0) - (Number(p && p.paid) || 0)); }
+  // المرحلة 4 (N7): مصروف الشراء المستحق لجهة غير المورّد (شركة شحن، مخلّص) أو المدفوع
+  // كاش/تحويل وقتها ما بيدخل في المتبقي للمورّد. البند من غير pay = على المورّد (زي زمان).
+  puOffSup(p) { return ((p && p.extras) || []).reduce((s, x) => s + (x && x.pay && x.pay !== 'sup' ? (Number(this.numOf(x.amount)) || 0) : 0), 0); }
+  puSupTotal(p) { return Math.max(0, (Number(p && p.totalSdg) || 0) - this.puOffSup(p)); }
+  puDue(p) { return Math.max(0, this.puSupTotal(p) - (Number(p && p.paid) || 0)); }
   supOpenPurchases(key) {
     return (this.state.purchases || []).filter(p => this.supKey(p.supplier) === key && this.puDue(p) > 0)
       .sort((a, b) => (a.ts || 0) - (b.ts || 0));
@@ -22129,7 +22185,7 @@ class Component extends DCLogic {
         if (!a) return p;
         const pay = { id: batch + '_' + String(p.id).slice(-5), batch, ts: now, date, amount: a, method, txnRef, note, user: me };
         const paid = (Number(p.paid) || 0) + a;
-        return { ...p, payments: [...(p.payments || []), pay], paid, remaining: Math.max(0, (Number(p.totalSdg) || 0) - paid) };
+        return { ...p, payments: [...(p.payments || []), pay], paid, remaining: Math.max(0, this.puSupTotal(p) - paid) };
       })
     }), () => this.saveNow('purchases'));
     const which = targets.filter(p => alloc[p.id]).map(p => '#' + p.no + (targets.length > 1 ? ' (' + this.money(alloc[p.id]) + ')' : '')).join('، ');
@@ -22149,7 +22205,7 @@ class Component extends DCLogic {
     this.setState(s => ({ purchases: (s.purchases || []).map(x => {
       if (x.id !== pid) return x;
       const paid = Math.max(0, (Number(x.paid) || 0) - (Number(pay.amount) || 0));
-      return { ...x, payments: (x.payments || []).filter(y => y.id !== payId), paid, remaining: Math.max(0, (Number(x.totalSdg) || 0) - paid) };
+      return { ...x, payments: (x.payments || []).filter(y => y.id !== payId), paid, remaining: Math.max(0, this.puSupTotal(x) - paid) };
     }) }), () => this.saveNow('purchases'));
     this.audit('حذف سداد مورّد', p.supplier + ' — فاتورة #' + p.no + ' — ' + this.money(pay.amount) + ' ' + pay.method + ' بتاريخ ' + pay.date);
     this.toast('اتحذفت الدفعة — المتبقي لـ«' + p.supplier + '» زاد ' + this.money(pay.amount));
@@ -22319,6 +22375,8 @@ class Component extends DCLogic {
       reserved[pn] = true;
       return { ...r, pn, _new: { ...r._new, pn, auto } };
     });
+    { const bad = (f.extras || []).find(x => x && x.pay === 'other' && this.numOf(x.amount) > 0 && !String(x.payee || '').trim());
+      if (bad) return this.toast('اكتب اسم الجهة المستحقة لمصروف «' + (bad.label || '') + '»', 'err'); }
     const date = this.cleanIso(f.date) || this.localIso();
     const calc = this.puCompute({ ...f, rows });
     const d = this.isoDate(date) || new Date();
@@ -22332,7 +22390,8 @@ class Component extends DCLogic {
         lineSdg: Math.round(r.lineSdg), landed: r.landed,
         // سعر البيع المكتوب في ملف الإكسل (لو فيهو العمود) — بيبقى «السعر الجديد»
         ...(!r._new && Number(r.sale) > 0 ? { sale: Math.round(Number(r.sale)) } : {}) })),
-      extras: calc.extras.filter(x => x.amount > 0).map(x => ({ label: x.label, amount: Math.round(x.amount) })),
+      extras: calc.extras.filter(x => x.amount > 0).map(x => ({ label: x.label, amount: Math.round(x.amount),
+        ...(x.pay && x.pay !== 'sup' ? { pay: x.pay, ...(x.pay === 'other' ? { payee: String(x.payee || '').trim() } : {}) } : {}) })),
       goodsFx: Math.round(calc.goodsFx), goodsSdg: Math.round(calc.goodsSdg),
       extrasSdg: Math.round(calc.extrasSdg), totalSdg: Math.round(calc.totalSdg), units: calc.units,
       paid: Math.max(0, Math.round(this.numOf(f.paid))),
@@ -22342,7 +22401,7 @@ class Component extends DCLogic {
       savedTs: Date.now(),
       ...(f.impFile ? { impFile: f.impFile } : {})
     };
-    rec.remaining = Math.max(0, rec.totalSdg - rec.paid);
+    rec.remaining = Math.max(0, this.puSupTotal(rec) - rec.paid);
     // سجل «💵 سداد» بيفضل مع الفاتورة لو اتعدّلت (خانة المدفوع في النموذج شايلة مجموعه أصلاً)
     { const old = f._new ? null : this.puById(f.id); if (old && (old.payments || []).length) rec.payments = old.payments; }
     // المقاصة المتسجّلة ليها طرف تاني في فواتير العميل — المدفوع ما بينزل تحتها بالكتابة
@@ -24979,7 +25038,7 @@ class Component extends DCLogic {
     list.forEach(p => rows.push([p.no, this.puIsLocal(p) ? 'محلي' : 'استيراد', p.date, p.supplier, p.origin || '',
       p.currency || '₩', p.fx,
       (p.rows || []).length, p.units || 0, p.goodsSdg || 0, p.extrasSdg || 0, p.totalSdg || 0,
-      p.paid || 0, Math.max(0, (p.totalSdg || 0) - (p.paid || 0)), this.puLabel(p.status), p.note || '']));
+      p.paid || 0, this.puDue(p), this.puLabel(p.status), p.note || '']));
     rows.push([]);
     rows.push(['تفصيل الأصناف']);
     rows.push(['رقم الشراء', 'التاريخ', 'المورّد', 'الصنف', 'رقم القطعة', 'الكمية',
@@ -25128,7 +25187,8 @@ class Component extends DCLogic {
   }
   woKindLabel(k) { const f = Component.WO_KINDS.find(x => x[0] === k); return f ? f[1] : k; }
   branchWriteoffs(scope) {
-    const list = this.state.writeoffs || [];
+    // مستندات الجرد وتسويات الكمية (المرحلة 4) محفوظة هنا برضو — بس دي مش صرف
+    const list = (this.state.writeoffs || []).filter(w => w && w.kind !== 'count' && w.kind !== 'qadj');
     const sc = scope || 'current';
     if (sc === 'all') return list;
     const bid = sc === 'current' ? this.state.branchId : sc;
@@ -25262,7 +25322,7 @@ class Component extends DCLogic {
     // مشتريات الفترة — دي مش تكلفة مبيعات، دي فلوس خرجت على بضاعة
     const pur = this.branchPurchases(scope).filter(p => this.inRange(p.date, r.from, r.to));
     const purTotal = pur.reduce((s, p) => s + (Number(p.totalSdg) || 0), 0);
-    const purDue = pur.reduce((s, p) => s + Math.max(0, (Number(p.totalSdg) || 0) - (Number(p.paid) || 0)), 0);
+    const purDue = pur.reduce((s, p) => s + this.puDue(p), 0);
     // 🎁 الصرف الداخلي: قطع اتصرفت من غير بيع — تكلفتها مصروف (مش مبيعات)
     const wo = this.branchWriteoffs(scope).filter(w => !w.cancelled && this.inRange(w.date, r.from, r.to));
     const woTotal = wo.reduce((s, w) => s + (Number(w.totalCost) || 0), 0);
@@ -33165,8 +33225,9 @@ class Component extends DCLogic {
       onQty: this.setPuRow(i, 'qty'), onUnit: this.setPuRow(i, 'unit'), rm: this.puRmRow(i)
     })) : [];
     out.puExtras = PF2 ? (PF2.extras || []).map((x, i) => ({
-      label: x.label, amount: x.amount,
-      onLabel: this.setPuExtra(i, 'label'), onAmount: this.setPuExtra(i, 'amount'), rm: this.puRmExtra(i)
+      label: x.label, amount: x.amount, pay: x.pay || 'sup', isOther: x.pay === 'other', payee: x.payee || '',
+      onLabel: this.setPuExtra(i, 'label'), onAmount: this.setPuExtra(i, 'amount'), rm: this.puRmExtra(i),
+      onPay: this.setPuExtra(i, 'pay'), onPayee: this.setPuExtra(i, 'payee')
     })) : [];
     out.puCalc = puCalc ? {
       goodsFx: (PF2.currency || '₩') + this.fmt(puCalc.goodsFx),
@@ -33178,7 +33239,7 @@ class Component extends DCLogic {
     out.puDueLine = puCalc
       ? (() => {
           const paid = Math.max(0, this.numOf(PF2.paid));
-          const due = Math.max(0, puCalc.totalSdg - paid);
+          const due = Math.max(0, puCalc.totalSdg - this.puOffSup(PF2) - paid);
           // فاتورة فاضية ما «مدفوعة بالكامل» — ما فيها حاجة لسه
           if (!(puCalc.totalSdg > 0)) return '';
           return due > 0 ? ('متبقي للمورّد ' + this.money(due) + ' من إجمالي ' + this.money(puCalc.totalSdg))
@@ -33502,7 +33563,7 @@ class Component extends DCLogic {
     const puGoods = puMon.reduce((s, p) => s + (Number(p.goodsSdg) || 0), 0);
     const puExtras = puMon.reduce((s, p) => s + (Number(p.extrasSdg) || 0), 0);
     const puTotal = puMon.reduce((s, p) => s + (Number(p.totalSdg) || 0), 0);
-    const puDue = puMon.reduce((s, p) => s + Math.max(0, (Number(p.totalSdg) || 0) - (Number(p.paid) || 0)), 0);
+    const puDue = puMon.reduce((s, p) => s + this.puDue(p), 0);
     const expMon = this.branchExpenses(S.puScope).filter(x => this.inRange(x.date, puMonth.from, puMonth.to));
     const expMonTotal = expMon.reduce((s, x) => s + (Number(x.amount) || 0), 0);
     const payMon = (S.payroll || []).filter(p => p.paid && this.inRange(p.date, puMonth.from, puMonth.to))
@@ -33533,7 +33594,7 @@ class Component extends DCLogic {
     }));
     out.puRows = puList.slice(0, 60).map(p => {
       const open = S.puOpenId === p.id;
-      const due = Math.max(0, (Number(p.totalSdg) || 0) - (Number(p.paid) || 0));
+      const due = this.puDue(p);
       const isLocal = this.puIsLocal(p);
       return {
         no: p.no, supplier: p.supplier, origin: p.origin || '—', date: p.date,
@@ -36577,8 +36638,12 @@ function defaultChart() {
     A(1020, 'البنك — التحويلات', 'bank', 'bank', 'كل التحويلات البنكية من وإلى المحل'),
     A(1100, 'ذمم العملاء (الديون)', 'ar', 'ar'), A(1150, 'سلف الموظفين', 'oca', 'adv'),
     A(1200, 'المخزون', 'oca', 'inv', 'بتكلفة الوصول — متوسط مرجّح'), A(1250, 'ضريبة المدخلات', 'oca', 'taxin'),
+    A(1210, 'بضاعة في الطريق', 'oca', 'transit', 'قيمة البضاعة التي خرجت من فرع ولم يستلمها الفرع الآخر بعد، بتكلفة المرسل'),
+    A(1220, 'بضاعة لدى الجيران (بدل)', 'oca', 'swapout', 'قطع أخذها جار ولم تُرجع بعد، بتكلفتها'),
     A(1500, 'الأصول الثابتة (أثاث، رفوف، عربات)', 'fa'), A(1590, 'مجمع الإهلاك', 'fa', '', 'حساب مقابل (رصيده دائن)'),
     A(2100, 'ذمم الموردين', 'ap', 'ap'), A(2200, 'أمانات العملاء (الدفعات المقدمة)', 'ocl', 'custadv'),
+    A(2110, 'مستحقات الشحن والتخليص (جهات أخرى)', 'ap', 'apx', 'مصاريف فواتير الشراء المستحقة لجهة غير المورّد: شركة شحن، مخلّص جمركي…'),
+    A(2150, 'بضاعة مستلفة من الجيران (بدل)', 'ocl', 'swapin', 'قطع أخذناها من جار ولم نُرجعها بعد، بتكلفتها'),
     A(2250, 'ضريبة القيمة المضافة المستحقة', 'ocl', 'taxout'), A(2400, 'قروض', 'ltl'),
     A(3100, 'رأس المال', 'eq', 'cap'), A(3150, 'أرصدة افتتاحية', 'eq', 'obe', 'الطرف المقابل للأرصدة الافتتاحية والمخزون الافتتاحي'),
     A(3200, 'مسحوبات المالك', 'eq', 'draw'), A(3300, 'أرباح محتجزة', 'eq', 're'),
@@ -36628,7 +36693,7 @@ function nextNo(c, k, base) { const n = (c.seq[k] || base || 0) + 1; c.seq[k] = 
 Object.assign(ACC, { st, cfg, ensureCfg, put, mutate, nextNo, branchesAll, bName, ver: () => VER });
 // المرحلة 3: نسخة من المستند اللي قيدو اتعكس (فاتورة رجعت عرض سعر، مصروف اتحذف)
 // في إعدادات الحسابات — عشان قيدو القديم وعكسو يفضلوا في الدفاتر حتى لو المستند اتمسح.
-ACC.noteUndo = (kind, rec) => !!rec && mutate(c => { const k = kind === 'exp' ? 'voidExp' : 'unposts'; c[k] = (Array.isArray(c[k]) ? c[k] : []).concat([rec]); });
+ACC.noteUndo = (kind, rec) => !!rec && mutate(c => { const k = kind === 'exp' ? 'voidExp' : kind === 'swap' ? 'voidSwaps' : 'unposts'; c[k] = (Array.isArray(c[k]) ? c[k] : []).concat([rec]); });
 
 /* ---------------- فهارس ---------------- */
 let _mv = -1, _m = null;
@@ -36653,7 +36718,7 @@ Object.assign(ACC, { M, S, acc, accName, accSort, cashAcc, bankAcc, payAcc, expA
 /* =====================================================================
    المحرك: بيحوّل مستندات النظام لقيود مزدوجة متوازنة
    ===================================================================== */
-const PRIO = { open: 0, je: 1, pu: 2, sr: 3, sale: 4, rp: 5, ret: 5, sd: 6, pay: 7, adv: 7, advr: 8, pupay: 8, exp: 9, sal: 9, loan: 9, loanr: 9, wo: 9, wor: 9, fix: 6, del: 9, adj: 99 };
+const PRIO = { open: 0, je: 1, pu: 2, sr: 3, sale: 4, rp: 5, ret: 5, sd: 6, pay: 7, adv: 7, advr: 8, pupay: 8, exp: 9, sal: 9, loan: 9, loanr: 9, wo: 9, wor: 9, fix: 6, del: 9, xf: 2, xfr: 3, xfc: 3, sw: 4, swb: 5, sws: 6, swd: 9, qadj: 8, cnt: 9, xpay: 8, adj: 99 };
 function safe(fn, d) { try { return fn(); } catch (e) { return d; } }
 // صورة قيد البيع لنسخة من الفاتورة (المرحلة 3): المبالغ يوم البيع قبل أي مرتجع
 // أو خصم سداد أو إعادة تسعير جا بعدها، والمحصّل يوم البيع، والكميات، والسداد اللاحق.
@@ -36685,7 +36750,16 @@ function build(X) {
   const pays = v => safe(() => APP.payList(v), []);
   const prodBy = {}; (s.products || []).forEach(p => { if (p && p.pn) prodBy[p.pn] = p; });
   const estCost = pn => safe(() => num(APP.landedCostOf(pn)), 0);
-  const label = { sale: 'فاتورة', void: 'إلغاء فاتورة', rp: 'إعادة تسعير', pay: 'سداد دين', ret: 'مرتجع', sd: 'خصم سداد', adv: 'دفعة مقدمة', advr: 'استرداد دفعة مقدمة', pu: 'فاتورة شراء', pupay: 'سداد مورّد', exp: 'مصروف', sal: 'راتب', loan: 'سلفة موظف', loanr: 'سداد سلفة', wo: 'صرف داخلي', je: 'قيد يومية', sr: 'مرتجع لمورّد', open: 'مخزون افتتاحي', adj: 'تسوية المخزون', fix: 'تصحيح بعد القيد', del: 'عكس مستند محذوف', wor: 'إلغاء صرف داخلي' };
+  // المرحلة 4: التكلفة لكل فرع — المخزن تابع لفرعه، والفرع نفسه مكان. كل حركة كمية
+  // بتمشي في مخزون الفرع اللي حصلت فيه، بمتوسط مرجّح خاص بالفرع داك.
+  const BRs = safe(() => (APP.branches() || []).filter(b => b && b.id), []), mainB = BRs.length ? BRs[0].id : '';
+  const whB = {}; (safe(() => APP.warehouses(), []) || []).forEach(w => { if (w && w.id) whB[w.id] = w.branchId || mainB; });
+  const own = loc => whB[loc] || loc || mainB;
+  const bNm = b => safe(() => APP.branchName(b), b) || b;
+  // مصاريف الشراء المستحقة لغير المورّد (N7): جهة تانية، أو اتدفعت كاش/تحويل وقتها
+  const puOff = p => (Array.isArray(p.extras) ? p.extras : []).filter(x => x && x.pay && x.pay !== 'sup' && num(x.amount) > 0).map(x => ({ a: r2(num(x.amount)), pay: x.pay, payee: String(x.payee || '').trim(), label: x.label || '' }));
+  const label = { sale: 'فاتورة', void: 'إلغاء فاتورة', rp: 'إعادة تسعير', pay: 'سداد دين', ret: 'مرتجع', sd: 'خصم سداد', adv: 'دفعة مقدمة', advr: 'استرداد دفعة مقدمة', pu: 'فاتورة شراء', pupay: 'سداد مورّد', exp: 'مصروف', sal: 'راتب', loan: 'سلفة موظف', loanr: 'سداد سلفة', wo: 'صرف داخلي', je: 'قيد يومية', sr: 'مرتجع لمورّد', open: 'مخزون افتتاحي', adj: 'تسوية المخزون', fix: 'تصحيح بعد القيد', del: 'عكس مستند محذوف', wor: 'إلغاء صرف داخلي',
+    xf: 'تحويل مخزون', xfr: 'استلام تحويل', xfc: 'إلغاء تحويل', sw: 'بدل مع جار', swb: 'إرجاع بدل', sws: 'تسوية بدل', swd: 'حذف بدل', cnt: 'جرد', qadj: 'تسوية كمية', xpay: 'سداد شحن وتخليص' };
   const E = (ty, d, ts, sid, no, bid, memo, party, fn) => ev.push({ ty, d: isoOk(d) ? d : isoOf(ts), ts: ts || pd(d).getTime(), sid, no: no == null ? '' : String(no), bid: bid || '', memo: memo || '', party: party || '', fn, lbl: label[ty] || ty });
 
   // ---- الفواتير اللي رجعت «عرض سعر» بعد ما اتقيّدت (المرحلة 3) ----
@@ -36791,16 +36865,28 @@ function build(X) {
   });
   // ---- المشتريات ----
   purchases.forEach(p => {
-    const bid = p.branchId || '', who = p.supplier || '', no = p.no ? 'شراء #' + p.no : '';
+    const bid = p.branchId || '', ib = own(p.destId || p.branchId), who = p.supplier || '', no = p.no ? 'شراء #' + p.no : '';
     const tot = num(p.totalSdg);
     const d = isoOk(p.date) ? p.date : isoOf(p.ts);
     if (p.status === 'received' && tot > 0) {
-      const rows = safe(() => APP.puCompute(p).rows, []) || [];
-      E('pu', d, p.ts, p.id, no, bid, 'استلام بضاعة من ' + who, who, (P, I) => {
+      const rows = (safe(() => APP.puCompute(p).rows, []) || []).filter(r => r && r.pn && num(r.qty) > 0);
+      // المرحلة 4: البضاعة بتدخل مخزون الفرع اللي استلمها، بقيمة كل سطر بالظبط (من غير
+      // تقريب تكلفة الوحدة — N9)، وكل مصروف إضافي مستحق للجهة اللي اخترتها (N7).
+      E('pu', d, p.ts, p.id, no, ib, 'استلام بضاعة من ' + who, who, (P, I) => {
+        let vals = rows.map(r => num(r.lineSdg));
+        const vs = sum(vals, x => x), uq = sum(rows, r => num(r.qty));
+        if (!(vs > 0)) vals = rows.map(r => uq > 0 ? tot * num(r.qty) / uq : 0);
+        else if (Math.abs(vs - tot) > 0.005) vals = vals.map(x => x * tot / vs);
         let used = 0;
-        rows.forEach(r => { const q = num(r.qty), v = r2(num(r.landed) * q || num(r.landedTotal)); if (r.pn && q > 0 && v > 0) { I.in(r.pn, q, v); used += v; } });
-        P(S('inv'), tot); P(S('ap'), -tot, { party: who });
-        const rest = r2(tot - used); if (rest && rows.length) { /* فرق تقريب التوزيع بيفضل في المخزون */ }
+        rows.forEach((r, i) => { const v = i === rows.length - 1 ? r2(tot - used) : r2(vals[i]); I.in(r.pn, num(r.qty), v); used = r2(used + v); });
+        P(S('inv'), tot);
+        let sup = tot;
+        puOff(p).forEach(x => {
+          sup = r2(sup - x.a);
+          if (x.pay === 'other') P(S('apx'), -x.a, { party: x.payee || 'جهة أخرى', bid, memo: (x.label || 'مصروف شراء') + ' — ' + who });
+          else P(payAcc(x.pay === 'xfer' ? 'تحويل' : 'كاش', bid), -x.a, { bid, memo: 'مصروف شراء مدفوع — ' + (x.label || '') });
+        });
+        P(S('ap'), -sup, { party: who, bid });
       });
     }
     const pl = Array.isArray(p.payments) ? p.payments : [];
@@ -36862,16 +36948,123 @@ function build(X) {
   // المرحلة 3: الصرف الملغي بيفضل بقيده يوم الصرف، وبيتعكس يوم الإلغاء (قبل كدا
   // كان بيختفي من الدفاتر كأنو ما حصل). إلغاء قديم من غير تاريخ: زي ما كان.
   (s.writeoffs || []).forEach(w => {
-    if (!w || !w.id || (w.cancelled && !w.cancelTs)) return;
-    const ac = w.kind === 'damaged' || w.kind === 'damage' ? S('invadj') : S('writeoff');
-    E('wo', w.date, w.ts, w.id, w.no ? 'صرف #' + w.no : '', w.branchId, 'صرف داخلي' + (w.note ? ' — ' + w.note : ''), '', (P, I) => {
+    if (!w || !w.id || w.kind === 'count' || w.kind === 'qadj' || (w.cancelled && !w.cancelTs)) return;
+    const ac = w.kind === 'damaged' || w.kind === 'damage' ? S('invadj') : S('writeoff'), wb = own(w.locId || w.branchId);
+    E('wo', w.date, w.ts, w.id, w.no ? 'صرف #' + w.no : '', wb, 'صرف داخلي' + (w.note ? ' — ' + w.note : ''), '', (P, I) => {
       (w.lines || []).forEach(l => { const q = num(l.qty); if (l.pn && q > 0) { const cost = I.out(l.pn, q); P(ac, cost, { pn: l.pn }); P(S('inv'), -cost, { pn: l.pn }); } });
     });
-    if (w.cancelled) E('wor', '', Math.max(num(w.cancelTs), num(w.ts) + 1), w.id + ':c', w.no ? 'صرف #' + w.no : '', w.branchId, 'إلغاء صرف داخلي — عادت القطع', '', (P, I) => {
+    if (w.cancelled) E('wor', '', Math.max(num(w.cancelTs), num(w.ts) + 1), w.id + ':c', w.no ? 'صرف #' + w.no : '', wb, 'إلغاء صرف داخلي — عادت القطع', '', (P, I) => {
       const cg = {}, sInv = S('inv');
       posts.forEach(p => { if (p.sid === w.id && p.acc === sInv && p.pn) cg[p.pn] = (cg[p.pn] || 0) - p.a; });
       Object.keys(cg).forEach(pn => { const c0 = r2(cg[pn]), q = sum((w.lines || []).filter(l => l.pn === pn), l => num(l.qty)); if (q > 0) I.in(pn, q, c0); P(sInv, c0, { pn }); P(ac, -c0, { pn }); });
     });
+  });
+  // ---- المرحلة 4: الجرد وتسوية الكميات ----
+  // أول جرد معتمد للصنف في المكان (وأي تسوية كمية للصنف قبله) بيصلّح المخزون الافتتاحي
+  // المقدّر («أرصدة افتتاحية»)؛ أي جرد أو تسوية بعده للصنف دا عجز/زيادة في «فروقات الجرد
+  // والتالف». لكل صنف براهو عشان الجرد الجزئي (رف رف) ما يرمي افتتاحي مقدّر في الأرباح.
+  const firstCnt = {};
+  (s.writeoffs || []).forEach(w => {
+    if (!w || w.kind !== 'count' || w.status !== 'posted') return; const loc = w.locId || w.branchId || '', t = num(w.postTs) || num(w.ts);
+    (w.lines || []).forEach(l => { if (!l || !l.pn) return; const k = loc + '|' + l.pn; if (!firstCnt[k] || t < firstCnt[k].t) firstCnt[k] = { t, id: w.id }; });
+  });
+  const cntAcc = (loc, pn, t, id) => { const f = firstCnt[(loc || '') + '|' + pn]; return !f || f.id === id || t < f.t ? S('obe') : S('invadj'); };
+  (s.writeoffs || []).forEach(w => {
+    if (!w || !w.id || !(w.kind === 'qadj' || (w.kind === 'count' && w.status === 'posted'))) return;
+    const isC = w.kind === 'count', loc = w.locId || w.branchId || '', t = isC ? (num(w.postTs) || num(w.ts)) : num(w.ts);
+    const ls = (w.lines || []).map(l => ({ pn: l && l.pn, d: num(isC ? l.d : l.qty) })).filter(l => l.pn && Math.abs(l.d) > 1e-9);
+    if (!ls.length) return;
+    const obe = S('obe'), acs = ls.map(l => cntAcc(loc, l.pn, t, w.id)), nf = acs.filter(a => a === obe).length;
+    E(isC ? 'cnt' : 'qadj', isC ? (w.postDate || '') : w.date, t, w.id, isC ? 'جرد #' + (w.cno || '') : '', own(loc),
+      (isC ? 'جرد ' : 'تعديل كمية يدوي — ') + (w.locName || '') + (nf === ls.length ? ' — تصحيح المخزون الافتتاحي' : nf ? ' — جزء منه تصحيح للمخزون الافتتاحي' : ''), '', (P, I) => {
+        ls.forEach((l, i) => { const v = l.d > 0 ? I.in(l.pn, l.d) : -I.out(l.pn, -l.d); P(S('inv'), v, { pn: l.pn }); P(acs[i], -v, { pn: l.pn, memo: acs[i] === obe ? 'أول جرد للصنف — تصحيح المخزون الافتتاحي' : '' }); });
+      });
+  });
+  // ---- المرحلة 4: التحويل بين الفروع (بضاعة في الطريق) ----
+  // الإذن بيطلّع القيمة من مخزون المرسل بتكلفته لـ«بضاعة في الطريق»، والاستلام بيدخلها
+  // مخزون المستلم بنفس القيمة. الناقص يرجع للمرسل، أو لو «ضاع» → فروقات الجرد.
+  // التحويل جوّه نفس الفرع (المحل ↔ مخزنه) ما بيغيّر قيمة — إلا القطع الضايعة.
+  const xfV = {};
+  (s.transfers || []).forEach(t => {
+    if (!t || !t.id) return;
+    const st0 = safe(() => APP.xfStatus(t), t.status || 'received');
+    if (st0 === 'cancelled' && !num(t.cancelTs)) return;
+    const ls = safe(() => APP.xfLinesOf(t), []) || [], fb = own(t.fromId), tb = own(t.toId), cross = fb !== tb;
+    const got = l => safe(() => APP.xfGot(l), num(l.qty)), no = 'تحويل #' + (t.no || ''), t0 = num(t.ts) || Date.now();
+    if (cross) E('xf', '', t0, t.id, no, fb, 'تحويل إلى ' + bNm(tb) + ' — بضاعة في الطريق', '', (P, I) => {
+      const m = xfV[t.id] = {}; let v = 0;
+      ls.forEach((l, i) => { const q = num(l.qty); if (!l.pn || q <= 0) return; const o = I.out(l.pn, q, null, fb); m[i] = { u: o / q, v: o }; v += o; P(S('inv'), -o, { pn: l.pn, bid: fb }); });
+      P(S('transit'), r2(v), { bid: fb });
+    });
+    if (st0 === 'received') E('xfr', '', Math.max(num(t.recvTs) || t0, t0 + 1), t.id + ':r', no, tb, 'استلام تحويل من ' + bNm(fb), '', (P, I) => {
+      const m = xfV[t.id] || {};
+      ls.forEach((l, i) => {
+        const q = num(l.qty), g = got(l); if (!l.pn || q <= 0) return;
+        if (!cross) { if (g < q && t.shortMode === 'lost') { const v = I.out(l.pn, q - g, null, fb); P(S('invadj'), v, { pn: l.pn, memo: 'قطع ضاعت في التحويل' }); P(S('inv'), -v, { pn: l.pn }); } return; }
+        const x = m[i] || { u: I.avg(l.pn, fb), v: r2(q * I.avg(l.pn, fb)) }, inQ = Math.min(g, q), vin = inQ >= q ? r2(x.v) : r2(inQ * x.u);
+        if (inQ > 0) { I.in(l.pn, inQ, vin, tb); P(S('inv'), vin, { pn: l.pn, bid: tb }); P(S('transit'), -vin, { bid: fb }); }
+        if (g > q) { const ve = I.out(l.pn, g - q, null, fb); I.in(l.pn, g - q, ve, tb); P(S('inv'), -ve, { pn: l.pn, bid: fb }); P(S('inv'), ve, { pn: l.pn, bid: tb }); }
+        else if (g < q) {
+          const vs = r2(x.v - vin);
+          if (t.shortMode === 'lost') { P(S('invadj'), vs, { pn: l.pn, bid: fb, memo: 'قطع ضاعت في التحويل' }); P(S('transit'), -vs, { bid: fb }); }
+          else { I.in(l.pn, q - g, vs, fb); P(S('inv'), vs, { pn: l.pn, bid: fb, memo: 'رجعت للمرسل' }); P(S('transit'), -vs, { bid: fb }); }
+        }
+      });
+    });
+    if (st0 === 'cancelled' && cross) E('xfc', '', Math.max(num(t.cancelTs), t0 + 1), t.id + ':c', no, fb, 'إلغاء تحويل — البضاعة رجعت للمرسل', '', (P, I) => {
+      const m = xfV[t.id] || {}; let v = 0;
+      ls.forEach((l, i) => { const x = m[i], q = num(l.qty); if (!l.pn || q <= 0 || !x) return; I.in(l.pn, q, x.v, fb); P(S('inv'), x.v, { pn: l.pn }); v += x.v; });
+      P(S('transit'), -r2(v));
+    });
+  });
+  // ---- المرحلة 4: البدل مع الجيران ----
+  // القطع اللي طلعت لجار بتتحوّل لحساب «بضاعة لدى الجيران» بتكلفتها، واللي شلناها
+  // من جار بتدخل المخزون وقصادها «بضاعة مستلفة». الرجوع بيعكس بنفس تكلفة البدل.
+  // التسوية: لو اتحاسبنا بمبلغ فهي بيعة (أو شراء)، ومن غير مقابل → فروقات الجرد.
+  const swIds = {}; (s.swaps || []).forEach(x => { if (x && x.id) swIds[x.id] = 1; });
+  (s.swaps || []).concat((c.voidSwaps || []).filter(x => x && x.id && x._del && !swIds[x.id])).forEach(sw => {
+    if (!sw || !sw.id) return;
+    const out = sw.dir === 'out', b = own(sw.locId || sw.branchId), nb = sw.neighbor || '', no = 'بدل #' + (sw.no || ''), t0 = num(sw.ts) || Date.now();
+    const U = {}, side = S(out ? 'swapout' : 'swapin');
+    E('sw', '', t0, sw.id, no, b, out ? 'بدل: ' + nb + ' أخذ قطعاً منا' : 'بدل: أخذنا قطعاً من ' + nb, nb, (P, I) => {
+      let v = 0;
+      (sw.rows || []).forEach(r => { const q = num(r.qty); if (!r.pn || q <= 0) return; const val = out ? I.out(r.pn, q) : I.in(r.pn, q); const u = U[r.pn] || (U[r.pn] = { q: 0, v: 0 }); u.q += q; u.v = r2(u.v + val); v += val; P(S('inv'), out ? -val : val, { pn: r.pn }); });
+      P(side, out ? r2(v) : -r2(v));
+    });
+    (sw.backs || []).forEach((bk, j) => {
+      if (!bk) return;
+      const bb = own(bk.locId || sw.locId || sw.branchId);
+      E('swb', '', Math.max(num(bk.ts), t0 + 1), sw.id + ':b' + (bk.id || j), no, bb, out ? nb + ' أرجع القطع' : 'أرجعنا القطع لـ' + nb, nb, (P, I) => {
+        let v = 0;
+        (bk.rows || []).forEach(r => { const q = num(r.qty), u = U[r.pn]; if (!r.pn || q <= 0) return; const val = u && u.q > 1e-9 ? (Math.abs(u.q - q) < 1e-9 ? r2(u.v) : r2(q * u.v / u.q)) : r2(q * I.avg(r.pn));
+          if (out) I.in(r.pn, q, val); else I.out(r.pn, q, val);
+          P(S('inv'), out ? val : -val, { pn: r.pn }); v += val; if (u) { u.q -= q; u.v = r2(u.v - val); } });
+        P(side, out ? -r2(v) : r2(v), { bid: b });
+      });
+    });
+    const left = () => { const m = {}; Object.keys(U).forEach(pn => { const u = U[pn]; if (u.q > 1e-9 && Math.abs(u.v) > 0.004) m[pn] = { q: u.q, v: r2(u.v) }; u.q = 0; u.v = 0; }); return m; };
+    const cl = sw.closed;
+    if (cl && num(cl.ts)) {
+      const m = r2(num(cl.amount)), meth = cl.method || 'كاش';
+      E('sws', '', Math.max(num(cl.ts), t0 + 1), sw.id + ':s', no, b, 'تسوية بدل مع ' + nb + (m ? '' : ' بلا مقابل') + (cl.note ? ' — ' + cl.note : ''), nb, P => {
+        const L0 = left(), lv = r2(sum(Object.values(L0), x => x.v));
+        if (out) {
+          Object.keys(L0).forEach(pn => P(m > 0 ? S('cogs') : S('invadj'), L0[pn].v, { pn }));
+          if (m > 0) { P(payAcc(meth, b), m); P(S('sales'), -m); }
+          P(side, -lv);
+        } else { P(side, lv); if (m > 0) P(payAcc(meth, b), -m); P(S('invadj'), r2(m - lv)); }
+      });
+    }
+    if (sw._del) E('swd', '', Math.max(num(sw._del.ts), t0 + 1), sw.id + ':d', no, b, 'حذف بدل — عكس قيده' + (sw._del.by ? ' — ' + sw._del.by : ''), nb, (P, I) => {
+      const L0 = left(); let v = 0;
+      Object.keys(L0).forEach(pn => { const x = L0[pn]; if (out) I.in(pn, x.q, x.v); else I.out(pn, x.q, x.v); P(S('inv'), out ? x.v : -x.v, { pn }); v += x.v; });
+      P(side, out ? -r2(v) : r2(v));
+    });
+  });
+  // ---- المرحلة 4: سداد مستحقات الشحن والتخليص (جهات غير المورّد) ----
+  (c.xpays || []).forEach(x => {
+    if (!x || !x.id || x.void || !(num(x.amount) > 0)) return;
+    E('xpay', x.date, x.ts, x.id, x.no ? 'سداد #' + x.no : '', x.bid, 'سداد لـ' + (x.payee || '') + (x.note ? ' — ' + x.note : ''), x.payee || '', P => { P(S('apx'), num(x.amount), { party: x.payee || '' }); P(payAcc(x.method, x.bid), -num(x.amount)); });
   });
   // ---- القيود اليدوية ----
   (c.journals || []).forEach(j => {
@@ -36879,35 +37072,52 @@ function build(X) {
     E('je', j.date, j.ts, j.id, 'قيد #' + j.no, j.bid, j.memo || 'قيد يومية', '', P => (j.lines || []).forEach(l => P(l.acc, num(l.dr) - num(l.cr), { memo: l.memo, party: l.party || '', bid: l.bid || j.bid || '' })));
   });
 
-  // ---- المخزون الافتتاحي: الكمية اللي كانت موجودة قبل أول مستند ----
-  const nowQ = {};
-  Object.values(s.stock || {}).forEach(m => Object.keys(m || {}).forEach(pn => { nowQ[pn] = (nowQ[pn] || 0) + num(m[pn]); }));
-  const flow = {};
-  const add = (pn, q) => { if (pn) flow[pn] = (flow[pn] || 0) + q; };
-  purchases.forEach(p => { if (p.status === 'received') (safe(() => APP.puCompute(p).rows, []) || []).forEach(r => add(r.pn, num(r.qty))); });
-  finals.forEach(v => { (v.rows || []).forEach(r => add(r.pn, -num(r.qty))); ret(v).forEach(r => (r.rows || []).forEach(x => { add(x.pn, -num(x.qty)); if (r.restock) add(x.pn, num(x.qty)); })); });
-  finals.forEach(v => { if (v.status === 'void') (v.rows || []).forEach(r => add(r.pn, num(r.qty))); });   // الملغية رجعت المخزن
-  (s.writeoffs || []).forEach(w => { if (w && !w.cancelled) (w.lines || []).forEach(l => add(l.pn, -num(l.qty))); });
-  (c.supRets || []).forEach(r => { if (!r.void) (r.rows || []).forEach(x => add(x.pn, -num(x.qty))); });
-  const openQ = {}; new Set([...Object.keys(nowQ), ...Object.keys(flow)]).forEach(pn => { const q = r2((nowQ[pn] || 0) - (flow[pn] || 0)); if (q > 0) openQ[pn] = q; });
+  // ---- المخزون الافتتاحي: الكمية اللي كانت موجودة قبل أول مستند — لكل فرع (المرحلة 4) ----
+  const nowQB = {}, flowB = {};
+  const addQ = (M, b, pn, q) => { if (!pn || !q) return; const m = M[b] || (M[b] = {}); m[pn] = (m[pn] || 0) + q; };
+  Object.keys(s.stock || {}).forEach(loc => { const m = s.stock[loc] || {}; Object.keys(m).forEach(pn => addQ(nowQB, own(loc), pn, num(m[pn]))); });
+  const add = (b, pn, q) => addQ(flowB, b, pn, q);
+  purchases.forEach(p => { if (p.status === 'received') { const b = own(p.destId || p.branchId); (safe(() => APP.puCompute(p).rows, []) || []).forEach(r => add(b, r.pn, num(r.qty))); } });
+  finals.forEach(v => { const b = own(v.branchId); (v.rows || []).forEach(r => add(b, r.pn, -num(r.qty))); ret(v).forEach(r => (r.rows || []).forEach(x => { add(b, x.pn, -num(x.qty)); if (r.restock) add(b, x.pn, num(x.qty)); })); });
+  finals.forEach(v => { if (v.status === 'void') { const b = own(v.branchId); (v.rows || []).forEach(r => add(b, r.pn, num(r.qty))); } });   // الملغية رجعت المخزن
+  (s.writeoffs || []).forEach(w => {
+    if (!w) return; const b = own(w.locId || w.branchId);
+    if (w.kind === 'qadj') (w.lines || []).forEach(l => add(b, l.pn, num(l.qty)));
+    else if (w.kind === 'count') { if (w.status === 'posted') (w.lines || []).forEach(l => add(b, l.pn, num(l.d))); }
+    else if (!w.cancelled) (w.lines || []).forEach(l => add(b, l.pn, -num(l.qty)));
+  });
+  (c.supRets || []).forEach(r => { if (!r.void) (r.rows || []).forEach(x => add(own(r.bid), x.pn, -num(x.qty))); });
+  (s.transfers || []).forEach(t => { const e = safe(() => APP.xfEffect(t), {}) || {}; Object.keys(e).forEach(loc => Object.keys(e[loc] || {}).forEach(pn => add(own(loc), pn, num(e[loc][pn])))); });
+  (s.swaps || []).forEach(sw => {
+    if (!sw) return; const out = sw.dir === 'out', b = own(sw.locId || sw.branchId);
+    (sw.rows || []).forEach(r => add(b, r.pn, out ? -num(r.qty) : num(r.qty)));
+    (sw.backs || []).forEach(bk => { if (!bk) return; const bb = own(bk.locId || sw.locId || sw.branchId); (bk.rows || []).forEach(r => add(bb, r.pn, out ? num(r.qty) : -num(r.qty))); });
+  });
+  const openQB = {};
+  new Set([...Object.keys(nowQB), ...Object.keys(flowB)]).forEach(b => { const n = nowQB[b] || {}, f = flowB[b] || {}; new Set([...Object.keys(n), ...Object.keys(f)]).forEach(pn => { const q = r2((n[pn] || 0) - (f[pn] || 0)); if (q > 0) (openQB[b] || (openQB[b] = {}))[pn] = q; }); });
   const firstDay = ev.reduce((m, e) => e.d < m ? e.d : m, today());
   const startD = isoOk(c.startDate) && c.startDate < firstDay ? c.startDate : firstDay;
-  if (Object.keys(openQ).length) E('open', startD, pd(startD).getTime() - 1, 'open', '', '', 'المخزون الموجود قبل أول مستند في النظام (مقدّر بتكلفة الوصول)', '', (P, I) => {
-    let v = 0; Object.keys(openQ).forEach(pn => { const q = openQ[pn], val = r2(q * estCost(pn)); I.in(pn, q, val); v += val; }); P(S('inv'), v); P(S('obe'), -v);
-  });
+  Object.keys(openQB).forEach(b => E('open', startD, pd(startD).getTime() - 1, 'open:' + b, '', b, 'المخزون الموجود قبل أول مستند في النظام (مقدّر بتكلفة الوصول)' + (BRs.length > 1 ? ' — ' + bNm(b) : ''), '', (P, I) => {
+    const oq = openQB[b]; let v = 0; Object.keys(oq).forEach(pn => { const q = oq[pn], val = r2(q * estCost(pn)); I.in(pn, q, val); P(S('inv'), val, { pn }); v += val; }); P(S('obe'), -r2(v));
+  }));
 
   // ---- التشغيل بالترتيب الزمني ----
   ev.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : ((PRIO[a.ty] ?? 50) - (PRIO[b.ty] ?? 50)) || ((a.ts || 0) - (b.ts || 0)));
-  const inv = {};
-  const stI = pn => inv[pn] || (inv[pn] = { q: 0, v: 0, last: 0 });
-  const avg = pn => { const x = stI(pn); return x.q > 1e-9 && x.v > 0 ? x.v / x.q : (x.last || estCost(pn)); };
+  // مخزون كل فرع براهو (المرحلة 4): الكمية والقيمة وآخر تكلفة وحدة. الحركة بتمشي في
+  // فرع المستند (curB) إلا لو اتحدّد فرع صريح (التحويل بين فرعين).
+  const invB = {};
+  let curB = mainB;
+  const stI = (pn, b) => { const k = b == null ? curB : b, m = invB[k] || (invB[k] = {}); return m[pn] || (m[pn] = { q: 0, v: 0, last: 0 }); };
+  const coAvg = pn => { let q = 0, v = 0, l = 0; Object.keys(invB).forEach(b => { const x = invB[b][pn]; if (!x) return; if (x.q > 1e-9 && x.v > 0) { q += x.q; v += x.v; } if (x.last) l = x.last; }); return q > 0 ? v / q : l; };
+  const avg = (pn, b) => { const x = stI(pn, b); return x.q > 1e-9 && x.v > 0 ? x.v / x.q : (x.last || coAvg(pn) || estCost(pn)); };
   const I = {
-    in(pn, q, val) { const x = stI(pn); const v = val == null ? r2(q * avg(pn)) : r2(val); x.q += q; x.v = r2(x.v + v); if (q > 0 && v > 0) x.last = v / q; return v; },
-    out(pn, q, val) { const x = stI(pn); let v = val != null ? val : (Math.abs(x.q - q) < 1e-9 && x.q > 0 ? x.v : r2(q * avg(pn))); v = r2(v); x.q -= q; x.v = r2(x.v - v); if (Math.abs(x.q) < 1e-9) x.q = 0; return v; },
+    in(pn, q, val, b) { const x = stI(pn, b); const v = val == null ? r2(q * avg(pn, b)) : r2(val); x.q += q; x.v = r2(x.v + v); if (q > 0 && v > 0) x.last = v / q; return v; },
+    out(pn, q, val, b) { const x = stI(pn, b); let v = val != null ? val : (Math.abs(x.q - q) < 1e-9 && x.q > 0 ? x.v : r2(q * avg(pn, b))); v = r2(v); x.q -= q; x.v = r2(x.v - v); if (Math.abs(x.q) < 1e-9) x.q = 0; return v; },
     avg
   };
   const posts = [], docs = [];
   ev.forEach(e => {
+    curB = own(e.bid);
     const mine = [];
     const P = (a, amt, x = {}) => { amt = r2(amt); if (!amt || !a) return; mine.push({ d: e.d, ty: e.ty, sid: e.sid, no: e.no, lbl: e.lbl, acc: a, a: amt, bid: x.bid ?? e.bid, memo: x.memo || e.memo, party: x.party ?? e.party, pn: x.pn || '', tx: x.tx || '', txb: x.txb || 0 }); };
     // مستند المحرك ما قدر يقيّدو: ما بيختفي ساكت — بيظهر في «سلامة الحسابات»
@@ -36929,17 +37139,21 @@ function build(X) {
   // كان بيدخل الأرباح بتاريخ اليوم (فأرباح الشهر الفات بتتحرّك كل يوم)؛ هسه بيمشي
   // لـ«فروقات تحت المراجعة» ويظهر صنف صنف في «سلامة الحسابات» لحدي ما الجرد يقفلو.
   const adj = [];
-  Object.keys(inv).forEach(pn => { const d = r2((nowQ[pn] || 0) - inv[pn].q); if (Math.abs(d) > 1e-6) adj.push([pn, d]); });
+  new Set([...Object.keys(invB), ...Object.keys(nowQB)]).forEach(b => { const n = nowQB[b] || {}, m = invB[b] || {}; new Set([...Object.keys(n), ...Object.keys(m)]).forEach(pn => { const d = r2((n[pn] || 0) - ((m[pn] || {}).q || 0)); if (Math.abs(d) > 1e-6) adj.push([b, pn, d]); }); });
   if (adj.length) {
     const k = docs.length, mine = [], sAcc = S('susp') || S('invadj');
-    adj.forEach(([pn, d]) => { const v = d > 0 ? I.in(pn, d) : -I.out(pn, -d); diffs.push({ k: 'stock', pn, qty: d, amt: v, doc: v ? k : null }); if (v) { mine.push({ d: today(), ty: 'adj', sid: 'adj', no: '', lbl: label.adj, acc: S('inv'), a: v, bid: '', memo: 'فرق كمية ' + pn, party: '', pn, k }); mine.push({ d: today(), ty: 'adj', sid: 'adj', no: '', lbl: label.adj, acc: sAcc, a: -v, bid: '', memo: 'فرق كمية ' + pn + ' — تحت المراجعة', party: '', pn, k }); } });
-    if (mine.length) { docs.push({ ty: 'adj', lbl: label.adj, sid: 'adj', no: '', d: today(), bid: '', memo: 'كميات في المخازن من غير مستند (تعديل يدوي، بدل، بيع أكتر من الموجود) — تحت المراجعة لحدي الجرد', party: '', amt: sum(mine.filter(p => p.a > 0), p => p.a), k }); posts.push(...mine); }
+    adj.forEach(([b, pn, d]) => { const v = d > 0 ? I.in(pn, d, null, b) : -I.out(pn, -d, null, b); diffs.push({ k: 'stock', pn, bid: b, qty: d, amt: v, doc: v ? k : null }); if (v) { mine.push({ d: today(), ty: 'adj', sid: 'adj', no: '', lbl: label.adj, acc: S('inv'), a: v, bid: b, memo: 'فرق كمية ' + pn, party: '', pn, k }); mine.push({ d: today(), ty: 'adj', sid: 'adj', no: '', lbl: label.adj, acc: sAcc, a: -v, bid: b, memo: 'فرق كمية ' + pn + ' — تحت المراجعة', party: '', pn, k }); } });
+    if (mine.length) { docs.push({ ty: 'adj', lbl: label.adj, sid: 'adj', no: '', d: today(), bid: '', memo: 'كميات في المخازن من غير مستند — تحت المراجعة لحدي الجرد', party: '', amt: sum(mine.filter(p => p.a > 0), p => p.a), k }); posts.push(...mine); }
   }
   const byAcc = {}; posts.forEach(p => (byAcc[p.acc] || (byAcc[p.acc] = [])).push(p));
-  return { posts, docs, byAcc, inv, avg: I.avg, startD, diffs };
+  // مجموع كل الفروع لكل صنف — زي ما كان قبل المرحلة 4 (الشاشات والفحوصات بتقرا منو)
+  const inv = {};
+  Object.keys(invB).forEach(b => Object.keys(invB[b]).forEach(pn => { const x = invB[b][pn], y = inv[pn] || (inv[pn] = { q: 0, v: 0, last: 0 }); y.q += x.q; y.v = r2(y.v + x.v); if (x.last) y.last = x.last; }));
+  Object.values(inv).forEach(y => { if (Math.abs(y.q) < 1e-9) y.q = 0; });
+  return { posts, docs, byAcc, inv, invB, own, avg: (pn, b) => b ? avg(pn, b) : (coAvg(pn) || estCost(pn)), startD, diffs };
 }
 let _L = null, _sig = null;
-function sig() { const s = st(); return [s.invoices, s.purchases, s.expenses, s.payroll, s.loans, s.advances, s.writeoffs, s.stock, s.products, cfg()]; }
+function sig() { const s = st(); return [s.invoices, s.purchases, s.expenses, s.payroll, s.loans, s.advances, s.writeoffs, s.stock, s.products, s.transfers, s.swaps, cfg()]; }
 function L() { const g = sig(); if (_L && _sig && g.every((x, i) => x === _sig[i])) return _L; _L = build(); _sig = g; return _L; }
 function raw(id, to, from, bid) { let t = 0; for (const p of L().byAcc[id] || []) { if (to && p.d > to) continue; if (from && p.d < from) continue; if (bid && p.bid !== bid) continue; t += Math.round(p.a * 100); } return r2(t / 100); }
 function tree(id, to, from, bid) { let t = raw(id, to, from, bid); for (const k of M().kids[id] || []) t += tree(k, to, from, bid); return r2(t); }
@@ -37094,7 +37308,7 @@ const startObs = () => obs.observe(document.body, { childList: true, subtree: tr
 if (document.body) startObs(); else document.addEventListener('DOMContentLoaded', startObs);
 A.refreshDash = () => { const d = document.getElementById('pos-acc-dash'); if (d && A.dashHTML) d.innerHTML = '<div class="acx">' + A.dashHTML() + '</div>'; };
 
-const TABS = [['home', 'نظرة عامة'], ['health', 'سلامة الحسابات'], ['banks', 'الخزنة والبنوك'], ['journal', 'القيود'], ['coa', 'دليل الحسابات'], ['reports', 'التقارير المالية'], ['tax', 'الضرائب'], ['budget', 'الموازنات'], ['recur', 'المتكررة'], ['close', 'إقفال الدفاتر'], ['settings', 'الإعدادات']];
+const TABS = [['home', 'نظرة عامة'], ['health', 'سلامة الحسابات'], ['banks', 'الخزنة والبنوك'], ['stock', 'المخزون والجرد'], ['journal', 'القيود'], ['coa', 'دليل الحسابات'], ['reports', 'التقارير المالية'], ['tax', 'الضرائب'], ['budget', 'الموازنات'], ['recur', 'المتكررة'], ['close', 'إقفال الدفاتر'], ['settings', 'الإعدادات']];
 const PAGES = A.PAGES = {};
 function go(v, arg = '') { UI.view = v; UI.arg = arg; render(); const r = ROOT; if (r && r.scrollIntoView) { try { window.scrollTo({ top: 0 }); } catch (e) {} } }
 A.go = go;
@@ -37104,7 +37318,7 @@ function render() {
   const only = ROOT.getAttribute('data-only');   // شاشة الأرباح: قائمة الدخل بس
   let body = '';
   try { body = (PAGES[UI.view] || PAGES.home)(UI.arg); } catch (e) { console.error(e); body = `<div class="warn">حصل خطأ في عرض الصفحة: ${esc(e.message)}</div>`; }
-  const tabsOn = UI.view.startsWith('report') ? 'reports' : UI.view === 'register' || UI.view === 'reconcile' ? 'banks' : UI.view;
+  const tabsOn = UI.view.startsWith('report') ? 'reports' : UI.view === 'register' || UI.view === 'reconcile' ? 'banks' : UI.view === 'count' ? 'stock' : UI.view;
   ROOT.innerHTML = `<div class="acx">${only ? '' : `<div class="hd"><div class="tt"><b>💼</b> الحسابات والمالية <span class="sp"></span><span class="sm" style="color:#a9bcd8;font-weight:500">القيود بتتولّد لوحدها من فواتيرك ومشترياتك ومصاريفك ورواتبك</span></div>
   <div class="tabs">${TABS.map(([k, n]) => `<a class="${tabsOn === k ? 'on' : ''}" onclick="ACC.go('${k}')">${n}</a>`).join('')}</div></div>`}${body}</div>`;
   if (fid) { const e = document.getElementById(fid); if (e) { e.focus(); try { if (sel != null) e.setSelectionRange(sel, sel); } catch (x) {} } }
@@ -37132,7 +37346,7 @@ PAGES.home = () => {
   const banks = c.accounts.filter(a => a.active !== false && bankLike(a)).sort(accSort);
   const m = A.plSum(mStart(td), td), y = A.plSum(A.fyStart(td), td);
   const neg = banks.filter(a => A.bal(a.id) < 0);
-  const adj = L.docs.find(d => d.ty === 'adj'), open = L.docs.find(d => d.ty === 'open');
+  const adj = L.docs.find(d => d.ty === 'adj'), opens = L.docs.filter(d => d.ty === 'open'), open = opens.length ? { d: opens[0].d, amt: sum(opens, d => d.amt) } : null;
   const card = (l, v, sub, cls = '') => `<div class="card"><div class="sm mut">${l}</div><div class="kpi ${cls}">${fmt(v)}</div>${sub ? `<div class="sm mut">${sub}</div>` : ''}</div>`;
   return `<div class="grid g4" style="margin-bottom:12px">
    ${card('الكاش في الخزن', sum(banks.filter(a => a.sys !== 'bank' && !/بنك/.test(a.name)), a => A.bal(a.id)), 'كل الفروع')}
@@ -37161,7 +37375,8 @@ PAGES.home = () => {
 /* =====================================================================
    القيود (المولّدة + اليدوية)
    ===================================================================== */
-const TYN = { sale: 'فاتورة بيع', pay: 'تحصيل دين', ret: 'مرتجع مبيعات', sd: 'خصم سداد', adv: 'دفعة مقدمة', advr: 'استرداد أمانة', pu: 'فاتورة شراء', pupay: 'سداد مورّد', exp: 'مصروف', sal: 'راتب', loan: 'سلفة موظف', loanr: 'سداد سلفة', wo: 'صرف داخلي', je: 'قيد يدوي', sr: 'مرتجع لمورّد', open: 'مخزون افتتاحي', adj: 'تسوية مخزون', void: 'إلغاء فاتورة', fix: 'تصحيح بعد القيد', del: 'عكس مستند محذوف', wor: 'إلغاء صرف داخلي' };
+const TYN = { sale: 'فاتورة بيع', pay: 'تحصيل دين', ret: 'مرتجع مبيعات', sd: 'خصم سداد', adv: 'دفعة مقدمة', advr: 'استرداد أمانة', pu: 'فاتورة شراء', pupay: 'سداد مورّد', exp: 'مصروف', sal: 'راتب', loan: 'سلفة موظف', loanr: 'سداد سلفة', wo: 'صرف داخلي', je: 'قيد يدوي', sr: 'مرتجع لمورّد', open: 'مخزون افتتاحي', adj: 'تسوية مخزون', void: 'إلغاء فاتورة', fix: 'تصحيح بعد القيد', del: 'عكس مستند محذوف', wor: 'إلغاء صرف داخلي',
+  xf: 'تحويل مخزون', xfr: 'استلام تحويل', xfc: 'إلغاء تحويل', sw: 'بدل مع جار', swb: 'إرجاع بدل', sws: 'تسوية بدل', swd: 'حذف بدل', cnt: 'جرد', qadj: 'تسوية كمية', xpay: 'سداد شحن وتخليص' };
 A.TYN = TYN;
 function docTable(list) {
   if (!list.length) return '<div class="empty">ما في قيود</div>';
@@ -37672,6 +37887,162 @@ A.closeClear = async () => { const c = A.cfg(); if (!(await A.guardClosed([c.clo
 /* =====================================================================
    مرتجع لمورّد (إشعار مدين) — بينقص المخزون ودين المورّد
    ===================================================================== */
+/* =====================================================================
+   المخزون والجرد (المرحلة 4): مستندات الجرد واعتمادها، تسويات الكميات
+   اليدوية، قيمة المخزون لكل فرع، البضاعة في الطريق، البدل، ومستحقات الشحن
+   والتخليص لجهات غير المورّد. مستند الجرد محفوظ مع الصرف الداخلي (kind: count)
+   فبيتزامن ويتنسخ احتياطياً من غير جدول جديد.
+   ===================================================================== */
+const go = (v, a) => A.go(v, a), fv = (k, d) => A.fv(k, d), searchBox = ph => A.searchBox(ph), toast = (m, k) => A.toast(m, k);
+const can = k => { try { return app().can(k); } catch (e) { return true; } };
+const isMgr = () => { try { return app().state.role === 'manager'; } catch (e) { return false; } };
+const locName = id => { const a = app(), w = safe(() => a.whById(id), null); return w ? (w.name || id) : A.bName(id); };
+const locsOf = bid => [{ id: bid, name: A.bName(bid) }].concat((safe(() => app().warehouses(), []) || []).filter(w => w.branchId === bid).map(w => ({ id: w.id, name: w.name || w.id })));
+const counts = () => (app().state.writeoffs || []).filter(w => w && w.kind === 'count');
+// الأصناف اللي اتجردت في نفس المكان بجرد معتمد قبل المستند دا (عشان نعرف وين يتقيّد الفرق)
+const prevCounted = w => { const m = {}, loc = w.locId || w.branchId, me = w.status === 'posted' ? num(w.postTs) : Infinity;
+  counts().forEach(x => { if (x.id === w.id || x.status !== 'posted' || (x.locId || x.branchId) !== loc || !(num(x.postTs) < me)) return; (x.lines || []).forEach(l => { if (l && l.pn) m[l.pn] = 1; }); }); return m; };
+let CL = [], XP = [], _cnSave = null;
+PAGES.stock = () => {
+  const L = A.L(), brs = A.branchesAll(), invB = L.invB || {};
+  const vB = b => r2(sum(Object.values(invB[b] || {}), x => x.v)), qB = b => sum(Object.values(invB[b] || {}), x => x.q > 0 ? x.q : 0);
+  const cs = counts().slice().sort((x, y) => (y.ts || 0) - (x.ts || 0));
+  const qs = (app().state.writeoffs || []).filter(w => w && w.kind === 'qadj').slice().sort((x, y) => (y.ts || 0) - (x.ts || 0)).slice(0, 60);
+  const ax = {}; (L.byAcc[S('apx')] || []).forEach(p => { const k = p.party || '—'; ax[k] = r2((ax[k] || 0) + p.a); });
+  XP = Object.entries(ax).filter(e => Math.abs(e[1]) > 0.5).sort((x, y) => x[1] - y[1]);
+  const so = A.bal(S('swapout')), si = A.bal(S('swapin'));
+  const stB = w => w.status === 'posted' ? '<span class="bdg g">معتمد</span>' : '<span class="bdg o">مسودة</span>';
+  const dd = w => l => w.status === 'posted' ? num(l.d) : r2(num(l.cnt) - num(l.sys));
+  return `<div class="grid g4" style="margin-bottom:12px">
+    ${brs.map(b => `<div class="card"><div class="sm mut">مخزون ${esc(b.name)}</div><div class="kpi">${fmt(vB(b.id))}</div><div class="sm mut">${fmt(qB(b.id))} قطعة · بمتوسط تكلفة الفرع</div></div>`).join('')}
+    <div class="card"><div class="sm mut">بضاعة في الطريق</div><div class="kpi">${fmt(A.bal(S('transit')))}</div><div class="sm mut">تحويلات بين الفروع لم تُستلم بعد</div></div>
+    <div class="card"><div class="sm mut">البدل مع الجيران</div><div class="kpi">${fmt(r2(so - si))}</div><div class="sm mut">لنا عندهم ${fmt(so)} · لهم عندنا ${fmt(si)}</div></div>
+  </div>
+  <div class="card" style="margin-bottom:12px"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">مستندات الجرد</h3><span class="sp"></span><button class="ab pri" onclick="ACC.cntNew()">＋ جرد جديد</button></div>
+   <p class="sm mut" style="margin:0 0 10px;line-height:1.8">اكتب العدد الفعلي لكل صنف، ثم يعتمد المدير الجرد فتصبح الكمية في النظام مساوية للعدد. أول جرد معتمد لكل صنف في كل مكان يصحّح المخزون الافتتاحي المقدَّر في «أرصدة افتتاحية»، وكل جرد بعده للصنف نفسه يُسجَّل عجزه أو زيادته في «فروقات الجرد والتالف».</p>
+   ${cs.length ? `<div class="tw"><table class="t"><thead><tr><th>الرقم</th><th>التاريخ</th><th>المكان</th><th class="n">أصناف معدودة</th><th class="n">العجز</th><th class="n">الزيادة</th><th>الحالة</th><th>بواسطة</th></tr></thead><tbody>
+   ${cs.map(w => { const ls = (w.lines || []).filter(l => l && l.pn && l.cnt !== '' && l.cnt != null), f = dd(w); return `<tr class="ck" onclick="ACC.go('count','${w.id}')"><td class="an">${esc(w.cno || '')}</td><td>${fdt(w.date)}</td><td>${esc(w.locName || locName(w.locId))}</td><td class="n an">${fmt(ls.length)}</td><td class="n an red">${fmt(-sum(ls, l => Math.min(0, f(l))))}</td><td class="n an grn">${fmt(sum(ls, l => Math.max(0, f(l))))}</td><td>${stB(w)}</td><td class="sm mut">${esc(w.postBy || w.user || '')}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty">لا توجد مستندات جرد بعد.</div>'}
+  </div>
+  <div class="grid g2">
+   <div class="card"><h3>تعديلات الكمية اليدوية</h3><p class="sm mut" style="margin:0 0 8px">كل تعديل يدوي للكمية (أزرار المخزون، كمية المخزن، نموذج الصنف) يُسجَّل هنا بمستند «تسوية كمية» تلقائي.</p>
+    ${qs.length ? `<div class="tw" style="max-height:380px"><table class="t"><thead><tr><th>التاريخ</th><th>المكان</th><th>الصنف</th><th class="n">من</th><th class="n">إلى</th><th>بواسطة</th></tr></thead><tbody>${qs.map(w => (w.lines || []).map(l => `<tr><td>${fdt(w.date)}</td><td>${esc(w.locName || locName(w.locId))}</td><td>${esc(l.ar || l.pn)} <span class="sm mut an">${esc(l.pn)}</span></td><td class="n an">${fmt(l.from)}</td><td class="n an ${num(l.qty) < 0 ? 'red' : 'grn'}">${fmt(l.to)}</td><td class="sm mut">${esc(w.user || '')}</td></tr>`).join('')).join('')}</tbody></table></div>` : '<div class="empty">لا توجد تعديلات يدوية.</div>'}</div>
+   <div class="card"><h3>مستحقات الشحن والتخليص</h3><p class="sm mut" style="margin:0 0 8px">مصاريف فواتير الشراء التي اخترت أنها مستحقة لجهة غير المورّد.</p>
+    ${XP.length ? XP.map(([k, v], i) => `<div class="kv"><span>${esc(k)}</span><span class="row" style="gap:8px"><b class="an ${v < 0 ? 'red' : ''}">${fmt(-v)}</b>${v < 0 ? `<button class="ab sm" onclick="ACC.xpayForm(${i})">سداد</button>` : ''}</span></div>`).join('') : '<div class="empty">لا توجد مستحقات لجهات أخرى.</div>'}</div>
+  </div>`;
+};
+PAGES.count = id => {
+  const a = app(), w = counts().find(x => x.id === id);
+  if (!w) return `<div class="warn">مستند الجرد غير موجود. <a class="lk" onclick="ACC.go('stock')">رجوع إلى المخزون والجرد</a></div>`;
+  const posted = w.status === 'posted', loc = w.locId, byPn = {}; (w.lines || []).forEach(l => { if (l && l.pn) byPn[l.pn] = l; });
+  const q = String(fv('q', '')).trim().toLowerCase(), all = fv('all', '') === '1', lim = num(fv('n', 150)) || 150;
+  const qtyNow = pn => safe(() => a.qtyIn(loc, pn), 0);
+  let list = posted ? (w.lines || []).filter(l => l && l.pn).map(l => ({ pn: l.pn, ar: l.ar || l.pn }))
+    : (a.state.products || []).filter(p => p && p.pn && (byPn[p.pn] || all || q || qtyNow(p.pn) !== 0)).map(p => ({ pn: p.pn, ar: p.ar || p.pn }));
+  if (q) list = list.filter(p => String(p.pn).toLowerCase().includes(q) || String(p.ar).toLowerCase().includes(q));
+  list.sort((x, y) => String(x.ar).localeCompare(String(y.ar), 'ar'));
+  const total = list.length; list = list.slice(0, lim); CL = list.map(p => p.pn);
+  const L = A.L(), b = L.own ? L.own(loc) : '', av = pn => safe(() => L.avg(pn, b), 0) || 0;
+  const ls = (w.lines || []).filter(l => l && l.pn && l.cnt !== '' && l.cnt != null), dd = l => posted ? num(l.d) : r2(num(l.cnt) - num(l.sys));
+  const sh = ls.filter(l => dd(l) < 0), ov = ls.filter(l => dd(l) > 0);
+  const prev = prevCounted(w), nFirst = ls.filter(l => !prev[l.pn]).length;
+  const rows = list.map((p, i) => {
+    const l = byPn[p.pn], has = !!l && l.cnt !== '' && l.cnt != null, sys = l ? num(l.sys) : qtyNow(p.pn), d = has ? dd(l) : 0;
+    const inp = posted ? `<b class="an">${has ? fmt(l.cnt) : '—'}</b>` : `<input type="number" min="0" inputmode="numeric" id="cn-${i}" value="${has ? esc(String(l.cnt)) : ''}" style="width:110px" onchange="ACC.cntSet('${w.id}',${i},this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();var n=document.getElementById('cn-${i + 1}');if(n)n.focus();else this.blur();}">`;
+    return `<tr><td>${esc(p.ar)}</td><td class="an sm">${esc(p.pn)}</td><td class="n an">${fmt(sys)}</td><td class="n">${inp}</td><td class="n"><span id="cd-${i}" class="an ${d < 0 ? 'red' : d > 0 ? 'grn' : 'mut'}">${has ? (d > 0 ? '+' : '') + fmt(d) : ''}</span></td></tr>`;
+  }).join('');
+  return `<div class="card" style="margin-bottom:12px"><div class="row"><div><div class="b" style="font-size:15px">جرد #${esc(w.cno || '')} — ${esc(w.locName || locName(loc))}</div>
+    <div class="sm mut">${fdt(w.date)} · ${esc(w.user || '')}${w.note ? ' · ' + esc(w.note) : ''}${posted ? ' · اعتمده ' + esc(w.postBy || '') + ' في ' + fdt(w.postDate || '') : ''}</div></div><span class="sp"></span>
+    ${posted ? '<span class="bdg g">معتمد</span>' : '<span class="bdg o">مسودة</span>'}
+    <button class="ab" onclick="ACC.go('stock')">رجوع</button>
+    ${posted ? '' : `<button class="ab dng" onclick="ACC.cntDel('${w.id}')">حذف المسودة</button><button class="ab pri" onclick="ACC.cntPost('${w.id}')" ${isMgr() ? '' : 'disabled title="الاعتماد للمدير فقط"'}>اعتماد الجرد</button>`}</div></div>
+  <div class="grid g4" style="margin-bottom:12px">
+    <div class="card"><div class="sm mut">أصناف معدودة</div><div class="kpi">${fmt(ls.length)}</div></div>
+    <div class="card"><div class="sm mut">عجز (قطع)</div><div class="kpi red">${fmt(-sum(sh, dd))}</div><div class="sm mut">بقيمة تقريبية ${fmt(r2(sum(sh, l => -dd(l) * av(l.pn))))}</div></div>
+    <div class="card"><div class="sm mut">زيادة (قطع)</div><div class="kpi grn">${fmt(sum(ov, dd))}</div><div class="sm mut">بقيمة تقريبية ${fmt(r2(sum(ov, l => dd(l) * av(l.pn))))}</div></div>
+    <div class="card"><div class="sm mut">أين يُقيَّد الفرق</div><div class="kv"><span>أول جرد للصنف ← تصحيح الافتتاحي</span><b class="an">${fmt(nFirst)}</b></div><div class="kv"><span>سبق جرده ← فروقات الجرد</span><b class="an">${fmt(ls.length - nFirst)}</b></div></div>
+  </div>
+  ${posted ? '' : `<div class="note" style="margin-bottom:12px">اكتب العدد الفعلي لكل صنف عددته، ثم اضغط «اعتماد الجرد». الأصناف التي تتركها فارغة لا تتغير. تُحفظ «الكمية في النظام» لحظة كتابة العدد، فالبيع أثناء الجرد لا يُفسد الفرق.</div>
+  <div class="flt">${searchBox('ابحث باسم الصنف أو رقم القطعة…')}<label class="row sm" style="gap:6px;padding-bottom:8px"><input type="checkbox" style="width:16px" ${all ? 'checked' : ''} onchange="ACC.setf('all', this.checked ? '1' : '')"> كل الأصناف (حتى التي كميتها صفر)</label></div>`}
+  <div class="tw"><table class="t"><thead><tr><th>الصنف</th><th>رقم القطعة</th><th class="n">الكمية في النظام</th><th class="n">العدد الفعلي</th><th class="n">الفرق</th></tr></thead><tbody>${rows || `<tr><td colspan="5" class="empty">${q ? 'لا توجد نتائج.' : 'لا توجد أصناف لها كمية في هذا المكان. فعّل «كل الأصناف» أو ابحث عن صنف.'}</td></tr>`}</tbody></table></div>
+  ${total > lim ? `<div style="margin-top:10px;text-align:center"><button class="ab" onclick="ACC.setf('n', ${lim + 150})">عرض المزيد (${fmt(total - lim)} صنف)</button></div>` : ''}`;
+};
+A.cntNew = () => {
+  const a = app(); if (!can('editStock')) return toast('الجرد يحتاج صلاحية «تعديل المخزون»', 'err');
+  const bid = a.state.branchId, ls = locsOf(bid);
+  const ov = A.modal({ title: '＋ جرد جديد', body: `<div class="fg"><div class="w2"><label class="f">المكان</label><select id="cn-loc">${ls.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')}</select></div>
+    <div><label class="f">التاريخ</label><input type="date" id="cn-date" value="${today()}"></div><div class="wa"><label class="f">ملاحظة (اختيارية)</label><input id="cn-note" placeholder="مثال: الرفوف من 1 إلى 20"></div></div>
+    <p class="sm mut" style="line-height:1.8">يمكنك جرد جزء من الأصناف فقط؛ الأصناف التي لا تكتب لها عدداً لا تتغير كميتها.</p>`,
+    foot: `<button class="ab pri" id="cn-go">بدء الجرد</button><button class="ab" onclick="ACC.close()">إلغاء</button>` });
+  ov.querySelector('#cn-go').onclick = () => {
+    const loc = ov.querySelector('#cn-loc').value, date = ov.querySelector('#cn-date').value || today(), note = ov.querySelector('#cn-note').value.trim();
+    const now = new Date(), mine = counts().filter(x => (x.branchId || '') === bid);
+    const rec = { id: 'ct' + now.getTime().toString(36) + Math.random().toString(36).slice(2, 5), kind: 'count', cno: 1 + mine.reduce((m, x) => Math.max(m, num(x.cno)), 0),
+      branchId: bid, locId: loc, locName: locName(loc), date, ts: now.getTime(), status: 'draft', lines: [], note, user: safe(() => a.currentUser(), ''), device: safe(() => a.deviceLabel(), ''), totalQty: 0 };
+    a.setState(s => ({ writeoffs: [rec].concat(s.writeoffs || []) }), () => { try { a.saveNow('writeoffs'); } catch (e) {} });
+    try { a.audit('جرد', 'بدء جرد #' + rec.cno + ' — ' + rec.locName); } catch (e) {}
+    A.close(true); UI.f.count = {}; setTimeout(() => go('count', rec.id), 60);
+  };
+};
+A.cntSet = (id, i, v) => {
+  const a = app(), pn = CL[i]; if (!pn) return;
+  const val = String(v == null ? '' : v).trim(), cnt = val === '' ? null : Math.max(0, num(val));
+  const p = (a.state.products || []).find(x => x.pn === pn), sysNow = safe(() => a.qtyIn((counts().find(x => x.id === id) || {}).locId, pn), 0);
+  let line = null;
+  a.setState(s => ({ writeoffs: (s.writeoffs || []).map(w => {
+    if (w.id !== id || w.status === 'posted') return w;
+    const lines = (w.lines || []).slice(), j = lines.findIndex(l => l && l.pn === pn);
+    if (cnt == null) { if (j >= 0) lines.splice(j, 1); }
+    else if (j >= 0) { lines[j] = { ...lines[j], cnt }; line = lines[j]; }
+    else { line = { pn, ar: p ? p.ar : pn, sys: sysNow, cnt, ts: Date.now() }; lines.push(line); }
+    return { ...w, lines };
+  }) }));
+  clearTimeout(_cnSave); _cnSave = setTimeout(() => { try { a.saveNow('writeoffs'); } catch (e) {} }, 1200);
+  const cell = document.getElementById('cd-' + i); if (!cell) return;
+  const d = line ? r2(num(line.cnt) - num(line.sys)) : 0;
+  cell.textContent = line ? (d > 0 ? '+' : '') + fmt(d) : ''; cell.className = 'an ' + (d < 0 ? 'red' : d > 0 ? 'grn' : 'mut');
+};
+A.cntDel = async id => {
+  const a = app(), w = counts().find(x => x.id === id); if (!w || w.status === 'posted') return;
+  if (!(await A.ask('حذف مسودة الجرد #' + esc(w.cno || '') + '؟ لن تتغير أي كمية.', { danger: true, ok: 'حذف المسودة' }))) return;
+  a.setState(s => ({ writeoffs: (s.writeoffs || []).filter(x => x.id !== id) }), () => { try { a.saveNow('writeoffs'); } catch (e) {} });
+  try { a.audit('جرد', 'حذف مسودة جرد #' + w.cno + ' — ' + (w.locName || '')); } catch (e) {}
+  go('stock');
+};
+A.cntPost = async id => {
+  const a = app(), w = counts().find(x => x.id === id); if (!w || w.status === 'posted') return;
+  if (!isMgr()) return toast('اعتماد الجرد للمدير فقط', 'err');
+  const ls = (w.lines || []).filter(l => l && l.pn && l.cnt !== '' && l.cnt != null);
+  if (!ls.length) return toast('لم تكتب عدداً لأي صنف', 'err');
+  const td = today(); if (A.guardClosed && !(await A.guardClosed([td]))) return;
+  const ds = ls.map(l => ({ ...l, cnt: num(l.cnt), sys: num(l.sys), d: r2(num(l.cnt) - num(l.sys)) })), ch = ds.filter(l => Math.abs(l.d) > 1e-9);
+  const prev = prevCounted(w), nFirst = ls.filter(l => !prev[l.pn]).length, first = nFirst === ls.length;
+  if (!(await A.ask('اعتماد الجرد #' + esc(w.cno || '') + ' — ' + esc(w.locName || '') + '؟\n' + ls.length + ' صنف معدود، منها ' + ch.length + ' فيها فرق.\n'
+    + (nFirst ? nFirst + ' صنف يُجرد لأول مرة: فرقه يصحّح المخزون الافتتاحي المقدَّر.\n' : '') + (ls.length - nFirst ? (ls.length - nFirst) + ' صنف سبق جرده: فرقه يُسجَّل عجزاً أو زيادة في «فروقات الجرد والتالف».\n' : '')
+    + 'بعد الاعتماد لا يمكن تعديل المستند.', { ok: 'اعتماد الجرد' }))) return;
+  const now = new Date(), loc = w.locId, changes = {};
+  ch.forEach(l => { changes[l.pn] = (changes[l.pn] != null ? changes[l.pn] : safe(() => a.qtyIn(loc, l.pn), 0)) + l.d; });
+  a.setState(s => ({ writeoffs: (s.writeoffs || []).map(x => x.id === id ? { ...x, status: 'posted', lines: ds, postTs: now.getTime(), postDate: a.localIso(now), postBy: safe(() => a.currentUser(), ''), first, totalQty: r2(sum(ch, l => l.d)) } : x) }),
+    () => { try { a.saveNow('writeoffs'); } catch (e) {} });
+  if (Object.keys(changes).length) a.commitStock(changes, loc, true);
+  try { a.audit('اعتماد جرد', 'جرد #' + w.cno + ' — ' + (w.locName || '') + ' — ' + ls.length + ' صنف، عجز ' + (-sum(ch, l => Math.min(0, l.d))) + ' وزيادة ' + sum(ch, l => Math.max(0, l.d)) + (first ? ' — أول جرد (تصحيح الافتتاحي)' : '')); } catch (e) {}
+  toast('تم اعتماد الجرد #' + w.cno + ' — ' + ch.length + ' صنف تعدّلت كميته'); setTimeout(A.render, 80);
+};
+A.xpayForm = i => {
+  if (!A.canEdit()) return A.toast('محتاج صلاحية «إدارة الحسابات»', 'err');
+  const x = XP[i], a = app(); if (!x) return;
+  const ov = A.modal({ title: 'سداد إلى ' + esc(x[0]), body: `<div class="fg"><div><label class="f">المبلغ</label><input type="number" id="xp-a" value="${r2(-x[1])}" autofocus></div>
+    <div><label class="f">طريقة الدفع</label><select id="xp-m"><option value="كاش">نقداً</option><option value="تحويل">تحويل بنكي</option></select></div>
+    <div><label class="f">من خزنة فرع</label><select id="xp-b">${A.branchesAll().map(b => `<option value="${b.id}" ${b.id === a.state.branchId ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>
+    <div><label class="f">التاريخ</label><input type="date" id="xp-d" value="${today()}"></div><div class="wa"><label class="f">ملاحظة</label><input id="xp-n"></div></div>`,
+    foot: `<button class="ab pri" id="xp-go">تسجيل السداد</button><button class="ab" onclick="ACC.close()">إلغاء</button>` });
+  ov.querySelector('#xp-go').onclick = async () => {
+    const v = k => ov.querySelector('#xp-' + k).value, amt = r2(num(v('a')));
+    if (!(amt > 0)) return A.toast('اكتب المبلغ', 'err');
+    if (A.guardClosed && !(await A.guardClosed([v('d')]))) return;
+    A.mutate(c => { c.xpays = Array.isArray(c.xpays) ? c.xpays : []; c.xpays.unshift({ id: 'xp' + uid(), no: A.nextNo(c, 'xp', 0), payee: x[0], amount: amt, method: v('m'), bid: v('b'), date: v('d') || today(), ts: Date.now(), note: v('n').trim(), by: safe(() => a.currentUser(), '') }); }, 'سداد شحن وتخليص', x[0] + ' — ' + money(amt));
+    A.close(true); A.toast('تم تسجيل السداد — ' + money(amt)); setTimeout(A.render, 60);
+  };
+};
 let SR = null;
 A.supRetForm = () => { if (!A.canEdit()) return A.toast('محتاج صلاحية «إدارة الحسابات»', 'err');
   const names = [...new Set((app().state.purchases || []).map(p => p.supplier).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
@@ -37697,13 +38068,13 @@ A.srSave = async () => { const ov = document.querySelector('.acx-ov:last-child')
     let purchases = s.purchases;
     if (settle === 'credit') { let left = amt; const key = x => String(x || '').trim(); const open = (s.purchases || []).filter(p => key(p.supplier) === key(sup) && safe(() => a.puDue(p), 0) > 0).sort((x, y) => (x.ts || 0) - (y.ts || 0)); const alloc = {};
       open.forEach(p => { if (left <= 0) return; const x = Math.min(left, a.puDue(p)); alloc[p.id] = x; left -= x; });
-      purchases = (s.purchases || []).map(p => { const x = alloc[p.id]; if (!x) return p; const paid = num(p.paid) + x; return { ...p, payments: [...(p.payments || []), { id: rid + '_' + String(p.id).slice(-5), ts: Date.now(), date: v('d'), amount: x, method: 'مرتجع', returnId: rid, note: 'مرتجع لمورّد' }], paid, remaining: Math.max(0, num(p.totalSdg) - paid) }; }); }
+      purchases = (s.purchases || []).map(p => { const x = alloc[p.id]; if (!x) return p; const paid = num(p.paid) + x; return { ...p, payments: [...(p.payments || []), { id: rid + '_' + String(p.id).slice(-5), ts: Date.now(), date: v('d'), amount: x, method: 'مرتجع', returnId: rid, note: 'مرتجع لمورّد' }], paid, remaining: Math.max(0, safe(() => a.puSupTotal(p), num(p.totalSdg)) - paid) }; }); }
     return { stock, purchases, products: safe(() => a.applyBranchStock(s.products, stock, s.branchId), s.products) }; }, () => { try { a.saveNow('stock', 'products', 'purchases'); } catch (e) {} });
   A.close(true); A.toast('اتسجّل المرتجع — ' + money(amt)); setTimeout(A.render, 60); };
 A.supRetDelete = async id => { const r = (A.cfg().supRets || []).find(x => x.id === id); if (!r || !(await A.ask('إلغاء المرتجع ورجوع الكميات للمخزون؟', { danger: true, ok: 'إلغاء المرتجع' }))) return;
   A.mutate(c => { c.supRets = c.supRets.filter(x => x.id !== id); }, 'إلغاء مرتجع مورّد', '#' + r.no); const a = app();
   a.setState(s => { const stock = { ...(s.stock || {}) }, m = { ...(stock[r.bid] || {}) }; (r.rows || []).forEach(x => { m[x.pn] = num(m[x.pn]) + num(x.qty); }); stock[r.bid] = m;
-    const purchases = (s.purchases || []).map(p => { if (!(p.payments || []).some(x => x.returnId === id)) return p; const pl = p.payments.filter(x => x.returnId !== id), paid = num(p.paid) - sum(p.payments.filter(x => x.returnId === id), x => num(x.amount)); return { ...p, payments: pl, paid, remaining: Math.max(0, num(p.totalSdg) - paid) }; });
+    const purchases = (s.purchases || []).map(p => { if (!(p.payments || []).some(x => x.returnId === id)) return p; const pl = p.payments.filter(x => x.returnId !== id), paid = num(p.paid) - sum(p.payments.filter(x => x.returnId === id), x => num(x.amount)); return { ...p, payments: pl, paid, remaining: Math.max(0, safe(() => a.puSupTotal(p), num(p.totalSdg)) - paid) }; });
     return { stock, purchases, products: safe(() => a.applyBranchStock(s.products, stock, s.branchId), s.products) }; }, () => { try { a.saveNow('stock', 'products', 'purchases'); } catch (e) {} });
   A.close(true); setTimeout(A.render, 60); };
 
@@ -37761,7 +38132,9 @@ const rawTo = (L, id, to) => { let t = 0; for (const p of (L.byAcc[id] || [])) i
 const isBank = id => { const a = A.acc(id); return !!a && a.type === 'bank'; };
 const partySums = (L, id) => { const m = {}; (L.byAcc[id] || []).forEach(p => { const k = p.party || '—'; m[k] = (m[k] || 0) + p.a; }); Object.keys(m).forEach(k => { m[k] = r2(m[k]); }); return m; };
 // المتبقي للموردين زي ما المستندات بتقول: الواصلة = إجماليها − المدفوع، والما واصلة = دفعة مقدّمة (بالسالب)
-function apExpected(s) { let t = 0; (s.purchases || []).forEach(p => { if (!p || !p.id) return; const tot = num(p.totalSdg), paid = num(p.paid); if (p.status === 'received' && tot > 0) t += tot - paid; else t -= paid; }); return r2(t); }
+// المرحلة 4: مصاريف الشراء المستحقة لجهة تانية أو المدفوعة وقتها ما بتدخل في حساب المورّد
+const offSup = p => sum((p.extras || []).filter(x => x && x.pay && x.pay !== 'sup'), x => num(x.amount));
+function apExpected(s) { let t = 0; (s.purchases || []).forEach(p => { if (!p || !p.id) return; const tot = num(p.totalSdg), paid = num(p.paid); if (p.status === 'received' && tot > 0) t += tot - offSup(p) - paid; else t -= paid; }); return r2(t); }
 function loansExpected(s) { return r2(sum(s.loans || [], l => num(l.amount) - sum(l.repaid || [], x => num(x.amount)))); }
 
 /* ---------------- بصمة الفترة المقفولة ---------------- */
@@ -37804,9 +38177,18 @@ function checks(L) {
       cols: ['الصنف', 'رقم القطعة', 'فرق الكمية', 'القيمة'], rows: st.map(x => [pname(x.pn), x.pn, x.qty, x.amt]), ks: st.map(x => x.doc) };
   });
   run('open', 'المخزون الافتتاحي', () => {
-    const o = L.docs.find(d => d.ty === 'open');
-    return o ? { st: 'warn', act: o.amt, msg: 'بتاريخ ' + fdt(o.d) + ': محسوب من الكميات الحالية ناقص حركة المستندات، بتكلفة تقديرية (N3، N12). تقديري لحدي الجرد الفعلي — المرحلة 4.', rows: [], ks: [] }
-      : { st: 'ok', msg: 'ما في مخزون افتتاحي تقديري.' };
+    const os = L.docs.filter(d => d.ty === 'open');
+    if (!os.length) return { st: 'ok', msg: 'لا يوجد مخزون افتتاحي تقديري.' };
+    // المرحلة 4: كم صنف من المخزون الافتتاحي اتجرد (أول جرد للصنف بيصلّح تقديرو)
+    const own = x => safe(() => L.own(x), x), cnt = {}, items = {};
+    (s.writeoffs || []).forEach(w => { if (w && w.kind === 'count' && w.status === 'posted') { const b = own(w.locId || w.branchId); (w.lines || []).forEach(l => { if (l && l.pn) (cnt[b] || (cnt[b] = {}))[l.pn] = 1; }); } });
+    L.posts.forEach(p => { if (p.ty === 'open' && p.pn) (items[p.bid] || (items[p.bid] = {}))[p.pn] = 1; });
+    const cov = os.map(o => { const all = Object.keys(items[o.bid] || {}); return { o, all: all.length, done: all.filter(pn => (cnt[o.bid] || {})[pn]).length }; });
+    const left = cov.filter(x => x.done < x.all);
+    return { st: left.length ? 'warn' : 'info', act: sum(os, o => o.amt),
+      msg: left.length ? 'بتاريخ ' + fdt(os[0].d) + ': محسوب من الكميات الحالية ناقص حركة المستندات، بتكلفة تقديرية (N3، N12). تم جرد ' + sum(cov, x => x.done) + ' من ' + sum(cov, x => x.all) + ' صنف؛ أول جرد لكل صنف يصحّح فرقه في «أرصدة افتتاحية».'
+        : 'كل أصناف المخزون الافتتاحي تم جردها، وصُحّح الفرق في «أرصدة افتتاحية».',
+      cols: ['الفرع', 'التاريخ', 'القيمة', 'أصناف تم جردها'], rows: cov.map(x => [A.bName(x.o.bid) || x.o.bid || '—', fdt(x.o.d), x.o.amt, x.done + ' من ' + x.all]), ks: cov.map(x => x.o.k) };
   });
   run('invval', 'حساب المخزون = مجموع قيمة الأصناف', () => {
     const items = r2(sum(Object.values(L.inv), x => x.v)), gl = A.bal(S('inv'));
@@ -37858,7 +38240,7 @@ function checks(L) {
     (s.purchases || []).forEach(p => { if (p && p.status === 'received' && num(p.totalSdg) > 0 && docOf['pu:' + p.id] == null) rows.push(['شراء', '#' + (p.no || ''), fdt(p.date || ''), p.supplier || '', num(p.totalSdg)]); });
     (s.expenses || []).forEach(x => { if (x && num(x.amount) > 0 && docOf['exp:' + x.id] == null) rows.push(['مصروف', '', fdt(x.date || ''), x.note || '', num(x.amount)]); });
     (s.payroll || []).forEach(r => { if (r && r.paid && num(r.net) + num(r.loanDeduct) > 0 && docOf['sal:' + r.id] == null) rows.push(['راتب', r.month || '', fdt(r.date || ''), safe(() => a.empName(r.empId), ''), num(r.net)]); });
-    (s.writeoffs || []).forEach(w => { if (w && !w.cancelled && (w.lines || []).length && docOf['wo:' + w.id] == null) rows.push(['صرف داخلي', '#' + (w.no || ''), fdt(w.date || ''), 'تكلفة الأصناف صفر', num(w.totalCost)]); });
+    (s.writeoffs || []).forEach(w => { if (w && w.kind !== 'count' && w.kind !== 'qadj' && !w.cancelled && (w.lines || []).length && docOf['wo:' + w.id] == null) rows.push(['صرف داخلي', '#' + (w.no || ''), fdt(w.date || ''), 'تكلفة الأصناف صفر', num(w.totalCost)]); });
     (s.advances || []).forEach(x => { if (x && num(x.amount) > 0 && docOf['adv:' + x.id] == null) rows.push(['دفعة مقدمة', '#' + (x.no || ''), fdt(A.isoOf(x.ts)), x.customer || x.name || '', num(x.amount)]); });
     return { st: rows.length ? 'bad' : 'ok', msg: rows.length ? rows.length + ' مستند ما دخل الدفاتر.' : 'كل المستندات المعتمدة ليها قيود.', cols: ['النوع', 'الرقم', 'التاريخ', 'الاسم', 'المبلغ'], rows, ks: rows.map(() => null) };
   });
@@ -37954,11 +38336,11 @@ const pad = n => String(n).padStart(2, '0');
 const tsOf = (d, h = 10) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd, h, 0, 0).getTime(); };
 function tctx(over, cfgOver) {
   const real = app(), fake = Object.create(real);
-  fake.state = Object.assign({}, real.state, { invoices: [], purchases: [], expenses: [], payroll: [], loans: [], advances: [], writeoffs: [], stock: {}, employees: [],
+  fake.state = Object.assign({}, real.state, { invoices: [], purchases: [], expenses: [], payroll: [], loans: [], advances: [], writeoffs: [], transfers: [], swaps: [], stock: {}, employees: [],
     products: [{ pn: 'TST-1', ar: 'صنف اختبار 1', price: 400, qty: 0 }, { pn: 'TST-2', ar: 'صنف اختبار 2', price: 400, qty: 0 }] }, over || {});
   fake._pcSig = null; fake._pcMap = null;
   const c = JSON.parse(JSON.stringify(A.cfg() || A.freshCfg()));
-  Object.assign(c, { journals: [], supRets: [], voidExp: [], unposts: [], startDate: '', closeDate: '', closeSnap: null }, cfgOver || {});
+  Object.assign(c, { journals: [], supRets: [], voidExp: [], unposts: [], voidSwaps: [], xpays: [], startDate: '', closeDate: '', closeSnap: null }, cfgOver || {});
   return { app: fake, s: fake.state, c };
 }
 function T() {
@@ -38039,9 +38421,60 @@ function T() {
   const known = (name, phase, fn) => t(name, r => { const hit = fn(); if (hit) { r.st = 'known'; r.msgs.push(hit + ' — بيتصلّح في ' + phase); } });
   known('زيادة كمية من غير مستند', 'المرحلة 4 (N3)', () => { const [, L] = go({ purchases: [base()], stock: ST({ 'TST-1': 12 }) }); const o = L.docs.find(d => d.ty === 'open'); return o ? 'الزيادة دخلت «مخزون افتتاحي» بقيمة ' + fmt(o.amt) + ' بدل ما تظهر فرق' : ''; });
   known('بيع أكتر من المخزون', 'المرحلة 2 والمرحلة 4 (B6، N3)', () => { const [, L] = go({ purchases: [base(1000, { rows: [{ pn: 'TST-1', qty: 1, unit: 1000 }] })], invoices: [INV({ id: 'tvk', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 3, price: 1500 }] })], stock: ST({ 'TST-1': 0 }) }); const o = L.docs.find(d => d.ty === 'open'); return o ? 'القطعتين الناقصات اتحسبوا «مخزون افتتاحي» مقدّر' : ''; });
-  t('تحويل بضاعة بين الفرعين بقيد وبضاعة في الطريق', 'لسه ما اتبنى — المرحلة 4', 'pending');
+  const B2 = br[1] ? br[1].id : 'tst-b2';
+  t('تحويل بضاعة بين الفرعين بقيد وبضاعة في الطريق (المرحلة 4)', r => {
+    const xf = o => Object.assign({ id: 'tx1', no: 5001, fromId: B1, toId: B2, ts: tsOf('2026-01-05'), date: '2026-01-05', status: 'pending', lines: [{ pn: 'TST-1', ar: 'صنف', qty: 4, price: 0 }] }, o);
+    const [X1, L1] = go({ purchases: [base()], transfers: [xf()], stock: { [B1]: { 'TST-1': 6 } } });
+    common(r, X1, L1, { qty: { 'TST-1': 6 } }); eq(r, 'بضاعة في الطريق', raw(L1, S('transit')), 4000); eq(r, 'مخزون المرسل', ((L1.invB[B1] || {})['TST-1'] || {}).v, 6000);
+    const [X2, L2] = go({ purchases: [base()], transfers: [xf({ status: 'received', recvTs: tsOf('2026-01-07'), shortMode: 'lost', lines: [{ pn: 'TST-1', ar: 'صنف', qty: 4, got: 3, price: 0 }] })], stock: { [B1]: { 'TST-1': 6 }, [B2]: { 'TST-1': 3 } } });
+    common(r, X2, L2, { qty: { 'TST-1': 9 } }); eq(r, 'الطريق بعد الاستلام', raw(L2, S('transit')), 0); eq(r, 'مخزون المستلم', ((L2.invB[B2] || {})['TST-1'] || {}).v, 3000); eq(r, 'القطعة الضايعة', raw(L2, S('invadj')), 1000);
+    const [X3, L3] = go({ purchases: [base()], transfers: [xf({ status: 'cancelled', cancelTs: tsOf('2026-01-06') })], stock: { [B1]: { 'TST-1': 10 } } });
+    common(r, X3, L3, { qty: { 'TST-1': 10 } }); eq(r, 'الطريق بعد الإلغاء', raw(L3, S('transit')), 0); eq(r, 'المرسل رجع ليهو', ((L3.invB[B1] || {})['TST-1'] || {}).v, 10000);
+  });
   t('تغيّر سعر الصرف بين الشراء والسداد (فرق عملة)', 'لسه ما اتبنى — المرحلة 5 (B11)', 'pending');
-  t('جرد بمستند: عجز وزيادة', 'لسه ما اتبنى — المرحلة 4 (N16)', 'pending');
+  t('جرد بمستند: الأول بيصلّح الافتتاحي والبعدو عجز وزيادة (المرحلة 4)', r => {
+    const ct = (id, cno, d, ls, st) => ({ id, kind: 'count', cno, branchId: B1, locId: B1, date: d, ts: tsOf(d), postTs: tsOf(d, 18), postDate: d, status: st || 'posted', lines: ls });
+    const [X, L] = go({ purchases: [base()], invoices: [INV({ id: 'tv51', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 2, price: 1500 }] })],
+      writeoffs: [ct('tc1', 1, '2026-01-04', [{ pn: 'TST-1', sys: 8, cnt: 7, d: -1 }]), ct('tc2', 2, '2026-01-10', [{ pn: 'TST-1', sys: 7, cnt: 9, d: 2 }]), ct('tc3', 3, '2026-01-11', [{ pn: 'TST-1', sys: 9, cnt: 1 }], 'draft')],
+      stock: ST({ 'TST-1': 9 }) });
+    common(r, X, L, { qty: { 'TST-1': 9 } });
+    eq(r, 'أول جرد → أرصدة افتتاحية', raw(L, S('obe')), 1000); eq(r, 'الجرد التاني → فروقات الجرد', raw(L, S('invadj')), -2000); eq(r, 'المخزون', raw(L, S('inv')), 9000);
+    if (L.docs.filter(d => d.ty === 'cnt').length !== 2) { r.st = 'fail'; r.msgs.push('المسودة اتقيّدت أو جرد معتمد ما اتقيّد'); }
+    // جرد جزئي: الصنف اللي أول مرة يتجرد بيصلّح الافتتاحي حتى لو المكان اتجرد قبل كدا
+    const [X2, L2] = go({ purchases: [base(), PU({ id: 'tp54', no: 54, date: '2026-01-02', rows: [{ pn: 'TST-2', qty: 5, unit: 1000 }], paid: 5000, payMethod: 'كاش' })],
+      writeoffs: [ct('tc4', 1, '2026-01-04', [{ pn: 'TST-1', sys: 10, cnt: 9, d: -1 }]), ct('tc5', 2, '2026-01-06', [{ pn: 'TST-2', sys: 5, cnt: 4, d: -1 }, { pn: 'TST-1', sys: 9, cnt: 8, d: -1 }])],
+      stock: ST({ 'TST-1': 8, 'TST-2': 4 }) });
+    common(r, X2, L2, { qty: { 'TST-1': 8, 'TST-2': 4 } });
+    eq(r, 'جرد جزئي: أول مرة للصنف → أرصدة افتتاحية', raw(L2, S('obe')), 2000); eq(r, 'جرد جزئي: الصنف المجرود قبل كدا → فروقات الجرد', raw(L2, S('invadj')), 1000);
+  });
+  t('تعديل الكمية يدوياً بمستند تسوية — قبل الجرد وبعده (المرحلة 4)', r => {
+    const qa = (id, d, q, f, to) => ({ id, kind: 'qadj', branchId: B1, locId: B1, date: d, ts: tsOf(d), lines: [{ pn: 'TST-1', qty: q, from: f, to }] });
+    const [X, L] = go({ purchases: [base()], writeoffs: [qa('tq1', '2026-01-03', 2, 10, 12), { id: 'tc9', kind: 'count', cno: 1, branchId: B1, locId: B1, date: '2026-01-05', ts: tsOf('2026-01-05'), postTs: tsOf('2026-01-05'), postDate: '2026-01-05', status: 'posted', lines: [{ pn: 'TST-1', sys: 12, cnt: 12, d: 0 }] }, qa('tq2', '2026-01-08', -1, 12, 11)], stock: ST({ 'TST-1': 11 }) });
+    common(r, X, L, { qty: { 'TST-1': 11 } }); eq(r, 'قبل أول جرد → أرصدة افتتاحية', raw(L, S('obe')), -2000); eq(r, 'بعد الجرد → فروقات الجرد', raw(L, S('invadj')), 1000);
+  });
+  t('متوسط التكلفة لكل فرع براهو (المرحلة 4)', r => {
+    const [X, L] = go({ purchases: [base(), PU({ id: 'tp52', no: 52, date: '2026-01-02', branchId: B2, rows: [{ pn: 'TST-1', qty: 10, unit: 2000 }], paid: 20000, payMethod: 'كاش' })],
+      invoices: [INV({ id: 'tv52', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 1, price: 3000 }] })], stock: { [B1]: { 'TST-1': 9 }, [B2]: { 'TST-1': 10 } } });
+    common(r, X, L, { qty: { 'TST-1': 19 } }); eq(r, 'تكلفة بيعة الفرع الأول', raw(L, S('cogs')), 1000); eq(r, 'مخزون الفرع التاني', ((L.invB[B2] || {})['TST-1'] || {}).v, 20000);
+  });
+  t('البدل مع الجيران: طلوع ورجوع وتسوية بمبلغ أو بلا مقابل (المرحلة 4)', r => {
+    const sw = { id: 'ts1', no: 1, branchId: B1, locId: B1, dir: 'out', neighbor: 'جار اختبار', ts: tsOf('2026-01-04'), rows: [{ pn: 'TST-1', ar: 'صنف', qty: 3, back: 1 }], backs: [{ id: 'sb1', ts: tsOf('2026-01-06'), locId: B1, rows: [{ pn: 'TST-1', qty: 1 }] }], closed: { ts: tsOf('2026-01-09'), amount: 2500, method: 'كاش', left: 2 } };
+    const si = { id: 'ts2', no: 2, branchId: B1, locId: B1, dir: 'in', neighbor: 'جار اختبار', ts: tsOf('2026-01-05'), rows: [{ pn: 'TST-1', ar: 'صنف', qty: 2, back: 1 }], backs: [{ id: 'sb2', ts: tsOf('2026-01-07'), locId: B1, rows: [{ pn: 'TST-1', qty: 1 }] }], closed: { ts: tsOf('2026-01-09'), amount: 0, left: 1 } };
+    const [X, L] = go({ purchases: [base()], swaps: [sw, si], stock: ST({ 'TST-1': 9 }) });
+    common(r, X, L, { qty: { 'TST-1': 9 } });
+    eq(r, 'بضاعة لدى الجيران', raw(L, S('swapout')), 0); eq(r, 'بضاعة مستلفة', raw(L, S('swapin')), 0); eq(r, 'مبيعات التسوية', -raw(L, S('sales')), 2500);
+    eq(r, 'تكلفة القطعتين', raw(L, S('cogs')), 2000); eq(r, 'خزنة الفرع', raw(L, cash()), -7500); eq(r, 'القطعة اللي ما رجعناها', raw(L, S('invadj')), -1000);
+    const [X2, L2] = go({ purchases: [base()], stock: ST({ 'TST-1': 10 }) }, { voidSwaps: [{ id: 'ts3', no: 3, branchId: B1, locId: B1, dir: 'out', neighbor: 'جار اختبار', ts: tsOf('2026-01-04'), rows: [{ pn: 'TST-1', ar: 'صنف', qty: 2, back: 0 }], backs: [], _del: { ts: tsOf('2026-01-08') } }] });
+    common(r, X2, L2, { qty: { 'TST-1': 10 } }); eq(r, 'البدل المحذوف اتعكس', raw(L2, S('swapout')), 0);
+    if (!L2.docs.some(d => d.ty === 'swd')) { r.st = 'fail'; r.msgs.push('حذف البدل ما عمل قيد عكسي'); }
+  });
+  t('مصاريف الشراء: كل بند للجهة اللي اخترتها (N7 — المرحلة 4)', r => {
+    const p = PU({ id: 'tp53', no: 53, date: '2026-01-02', rows: [{ pn: 'TST-2', qty: 4, unit: 2000 }], extras: [{ label: 'شحن', amount: 2000, pay: 'other', payee: 'شركة شحن اختبار' }, { label: 'ترحيل', amount: 500, pay: 'cash' }, { label: 'جمارك', amount: 1500 }], paid: 0 });
+    const [X, L] = go({ purchases: [p], stock: ST({ 'TST-2': 4 }) }, { xpays: [{ id: 'txp1', payee: 'شركة شحن اختبار', amount: 1500, method: 'كاش', bid: B1, date: '2026-01-06', ts: tsOf('2026-01-06') }] });
+    common(r, X, L, { qty: { 'TST-2': 4 } });
+    eq(r, 'إجمالي الشحنة', num(p.totalSdg), 12000); eq(r, 'المخزون', raw(L, S('inv')), 12000); eq(r, 'للمورّد', -raw(L, S('ap')), 9500);
+    eq(r, 'لشركة الشحن بعد السداد', -raw(L, S('apx')), 500); eq(r, 'خزنة الفرع', raw(L, cash()), -2000); eq(r, 'المتبقي في شاشة المشتريات', X.app.puDue(p), 9500);
+  });
   t('إلغاء فاتورة بمستند بدل الحذف (المرحلة 2)', r => { const [X, L] = go({ purchases: [base()], invoices: [INV({ id: 'tv30', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 2, price: 1500 }], status: 'void', voidTs: tsOf('2026-01-10'), voidDate: '2026-01-10', voidReason: 'اختبار', remaining: 0 })], stock: ST({ 'TST-1': 10 }) });
     common(r, X, L, { qty: { 'TST-1': 10 } });
     eq(r, 'الخزنة يوم البيع', rawTo(L, cash(), '2026-01-05'), -7000); eq(r, 'الخزنة بعد الإلغاء', raw(L, cash()), -10000);
