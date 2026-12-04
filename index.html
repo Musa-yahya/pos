@@ -13154,7 +13154,27 @@ class Component extends DCLogic {
       time: now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
       device: this.deviceLabel(), branch: this.currentBranch(), branchId: this.state.branchId
     };
-    this.setState(s => ({ auditLog: [e, ...(s.auditLog || [])].slice(0, 600) }));
+    // B9: الحركات الأقدم من آخر 600 ما بتتمسح — بتتحفظ في أرشيف محلي (IndexedDB) ما بيتقص
+    this.setState(s => { const all = [e, ...(s.auditLog || [])]; if (all.length > 600) this.auditArchive(all.slice(600)); return { auditLog: all.slice(0, 600) }; });
+  }
+  auditArchive(list) {
+    try {
+      const rq = indexedDB.open('pos_audit_archive', 1);
+      rq.onupgradeneeded = () => { try { rq.result.createObjectStore('log', { keyPath: 'id' }); } catch (x) {} };
+      rq.onsuccess = () => { try { const db = rq.result, tx = db.transaction('log', 'readwrite'), st = tx.objectStore('log'); list.forEach(x => { if (x && x.id) st.put(x); }); tx.oncomplete = () => db.close(); } catch (x) {} };
+    } catch (x) {}
+  }
+  // كل السجل: الأرشيف المحلي + آخر 600 (للتصدير والمراجعة)
+  auditAll() {
+    return new Promise(res => {
+      const recent = this.state.auditLog || [];
+      try {
+        const rq = indexedDB.open('pos_audit_archive', 1);
+        rq.onupgradeneeded = () => { try { rq.result.createObjectStore('log', { keyPath: 'id' }); } catch (x) {} };
+        rq.onerror = () => res(recent);
+        rq.onsuccess = () => { try { const db = rq.result, g = db.transaction('log', 'readonly').objectStore('log').getAll(); g.onsuccess = () => { const seen = new Set(recent.map(x => x.id)); const old = (g.result || []).filter(x => !seen.has(x.id)); db.close(); res(recent.concat(old).sort((a, b) => (b.ts || 0) - (a.ts || 0))); }; g.onerror = () => { db.close(); res(recent); }; } catch (x) { res(recent); } };
+      } catch (x) { res(recent); }
+    });
   }
 
   // ---- transient toast (non-blocking feedback) ----
@@ -13208,7 +13228,8 @@ class Component extends DCLogic {
     try {
       const K = Component.KEYS;
       const meta = this.readJSON(K.meta, {}) || {};
-      const today = new Date().toISOString().slice(0, 10);
+      // B13: اليوم بتوقيت السودان، مش UTC (بين 12 و2 الصبح كان بيتحسب لليوم الفات)
+      const today = this.localIso();
       if (meta.lastDay && meta.lastDay !== today) {
         this.makeBackup('نهاية اليوم — ' + meta.lastDay, true);
       } else if (meta.lastDay === today && new Date().getHours() >= 23 && meta.eodDay !== today) {
@@ -13244,6 +13265,7 @@ class Component extends DCLogic {
     } catch (e) { this.toast('تعذّرت استعادة النسخة', 'err'); }
   };
   deleteBackup = (at) => () => {
+    if (!this.can('backup')) return this.toast('حذف النسخ الاحتياطية يحتاج صلاحية «النسخ الاحتياطي والاستعادة»', 'err');
     const list = (this.readJSON(Component.KEYS.backups, []) || []).filter(x => x.at !== at);
     this.writeKey(Component.KEYS.backups, list);
     this.setState({ backups: list.map(b => ({ at: b.at, reason: b.reason, size: b.size })) });
@@ -14726,6 +14748,7 @@ class Component extends DCLogic {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'نسخة-احتياطية-نقطة-البيع-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
   importBackup = (e) => {
+    if (!this.can('backup')) { try { e.target.value = ''; } catch (x) {} return this.toast('استيراد نسخة احتياطية يحتاج صلاحية «النسخ الاحتياطي والاستعادة»', 'err'); }
     const file = e.target.files && e.target.files[0]; if (!file) return;
     const r = new FileReader();
     r.onload = () => { try { const d = JSON.parse(r.result); this.makeBackup('قبل استيراد ملف', true, true); Object.keys(d).forEach(k => { if (d[k] != null) localStorage.setItem(k, JSON.stringify(d[k])); }); localStorage.removeItem('pos_draft'); this._ready = false; location.reload(); } catch (err) { alert('ملف غير صالح'); } };
@@ -21576,7 +21599,11 @@ class Component extends DCLogic {
     const fin = this.finals(), qts = this.quotes();
     const units = prods.reduce((s, p) => s + (Number(p.qty) || 0), 0);
     const sellValue = prods.reduce((s, p) => s + (Number(p.qty) || 0) * this.salePrice(p), 0);
-    const costValue = prods.reduce((s, p) => s + (Number(p.qty) || 0) * (Number(p.price) || 0), 0);
+    // B5: قيمة المخزون بالتكلفة بالجنيه — متوسط تكلفة الصنف في الدفاتر، ولو ما عندو
+    // حركة فيها فتكلفة الوصول. قبل كدا كانت الكمية × سعر الكتالوج بالوون.
+    let invL = null; try { invL = window.ACC && window.ACC.L ? window.ACC.L().inv : null; } catch (x) { invL = null; }
+    const unitCost = (p) => { const x = invL && invL[p.pn]; if (x && x.q > 0 && x.v > 0) return x.v / x.q; return this.landedCostOf(p.pn) || 0; };
+    const costValue = Math.round(prods.reduce((s, p) => { const q = Number(p.qty) || 0; return q > 0 ? s + q * unitCost(p) : s; }, 0));
     const low = prods.filter(p => (Number(p.qty) || 0) <= (Number(p.min) || 0));
     const zero = prods.filter(p => (Number(p.qty) || 0) <= 0);
     const debts = fin.filter(v => (v.remaining || 0) > 0);
@@ -36410,6 +36437,7 @@ function defaultChart() {
     A(2250, 'ضريبة القيمة المضافة المستحقة', 'ocl', 'taxout'), A(2400, 'قروض', 'ltl'),
     A(3100, 'رأس المال', 'eq', 'cap'), A(3150, 'أرصدة افتتاحية', 'eq', 'obe', 'الطرف المقابل للأرصدة الافتتاحية والمخزون الافتتاحي'),
     A(3200, 'مسحوبات المالك', 'eq', 'draw'), A(3300, 'أرباح محتجزة', 'eq', 're'),
+    A(3900, 'فروقات تحت المراجعة', 'eq', 'susp', 'أي فرق ما اتفسّر: قيد ما متوازن أو كمية في المخزن من غير مستند. ما بيدخل الأرباح، وبيتقفل بمستند تسوية بعد المراجعة'),
     A(4100, 'المبيعات', 'inc', 'sales'), A(4110, 'مرتجعات المبيعات', 'inc', 'ret', 'حساب مقابل يقلّل المبيعات'), A(4120, 'خصم مسموح به', 'inc', 'disc', 'خصم الفاتورة وخصم السداد'),
     A(5100, 'تكلفة البضاعة المباعة', 'cogs', 'cogs'), A(5200, 'فروقات الجرد والتالف', 'cogs', 'invadj'),
     A(6100, 'الرواتب والأجور', 'exp', 'wages'), A(6200, 'الإيجار', 'exp', 'exp:rent'), A(6300, 'الكهرباء والمياه', 'exp', 'exp:power'),
@@ -36479,8 +36507,11 @@ Object.assign(ACC, { M, S, acc, accName, accSort, cashAcc, bankAcc, payAcc, expA
    ===================================================================== */
 const PRIO = { open: 0, je: 1, pu: 2, sr: 3, sale: 4, rp: 5, ret: 5, sd: 6, pay: 7, adv: 7, advr: 8, pupay: 8, exp: 9, sal: 9, loan: 9, loanr: 9, wo: 9, adj: 99 };
 function safe(fn, d) { try { return fn(); } catch (e) { return d; } }
-function build() {
-  const s = st(), c = cfg() || freshCfg(), ev = [];
+// X (اختياري): { s, c, app } — الاختبارات الآلية بتبني دفاتر من بيانات وهمية من غير ما تلمس بياناتك
+function build(X) {
+  X = X || {};
+  const APP = X.app || ACC.app();
+  const s = X.s || st(), c = X.c || cfg() || freshCfg(), ev = [], diffs = [];
   const finals = safe(() => APP.finals('all'), []).filter(v => v && !v.deleted);
   const purchases = (s.purchases || []).filter(p => p && p.id);
   const ret = v => safe(() => APP.invReturns(v), []);
@@ -36592,7 +36623,7 @@ function build() {
   });
   // ---- الصرف الداخلي (استخدام / هدية / تالف) ----
   (s.writeoffs || []).forEach(w => {
-    if (!w || !w.id) return;
+    if (!w || !w.id || w.cancelled) return;   // الصرف الملغي رجّع البضاعة — ما ليهو قيد
     E('wo', w.date, w.ts, w.id, w.no ? 'صرف #' + w.no : '', w.branchId, 'صرف داخلي' + (w.note ? ' — ' + w.note : ''), '', (P, I) => {
       const ac = w.kind === 'damaged' || w.kind === 'damage' ? S('invadj') : S('writeoff');
       (w.lines || []).forEach(l => { const q = num(l.qty); if (l.pn && q > 0) { const cost = I.out(l.pn, q); P(ac, cost, { pn: l.pn }); P(S('inv'), -cost, { pn: l.pn }); } });
@@ -36611,7 +36642,7 @@ function build() {
   const add = (pn, q) => { if (pn) flow[pn] = (flow[pn] || 0) + q; };
   purchases.forEach(p => { if (p.status === 'received') (safe(() => APP.puCompute(p).rows, []) || []).forEach(r => add(r.pn, num(r.qty))); });
   finals.forEach(v => { (v.rows || []).forEach(r => add(r.pn, -num(r.qty))); ret(v).forEach(r => (r.rows || []).forEach(x => { add(x.pn, -num(x.qty)); if (r.restock) add(x.pn, num(x.qty)); })); });
-  (s.writeoffs || []).forEach(w => (w.lines || []).forEach(l => add(l.pn, -num(l.qty))));
+  (s.writeoffs || []).forEach(w => { if (w && !w.cancelled) (w.lines || []).forEach(l => add(l.pn, -num(l.qty))); });
   (c.supRets || []).forEach(r => { if (!r.void) (r.rows || []).forEach(x => add(x.pn, -num(x.qty))); });
   const openQ = {}; new Set([...Object.keys(nowQ), ...Object.keys(flow)]).forEach(pn => { const q = r2((nowQ[pn] || 0) - (flow[pn] || 0)); if (q > 0) openQ[pn] = q; });
   const firstDay = ev.reduce((m, e) => e.d < m ? e.d : m, today());
@@ -36634,24 +36665,32 @@ function build() {
   ev.forEach(e => {
     const mine = [];
     const P = (a, amt, x = {}) => { amt = r2(amt); if (!amt || !a) return; mine.push({ d: e.d, ty: e.ty, sid: e.sid, no: e.no, lbl: e.lbl, acc: a, a: amt, bid: x.bid ?? e.bid, memo: x.memo || e.memo, party: x.party ?? e.party, pn: x.pn || '', tx: x.tx || '', txb: x.txb || 0 }); };
-    try { e.fn(P, I); } catch (err) { console.warn('ACC entry', e.ty, e.sid, err); return; }
+    // مستند المحرك ما قدر يقيّدو: ما بيختفي ساكت — بيظهر في «سلامة الحسابات»
+    try { e.fn(P, I); } catch (err) { console.warn('ACC entry', e.ty, e.sid, err); diffs.push({ k: 'err', ty: e.ty, sid: e.sid, no: e.no, d: e.d, bid: e.bid, memo: e.memo, msg: String((err && err.message) || err) }); return; }
+    // قيد ما متوازن: الفرق بيمشي لـ«فروقات تحت المراجعة» (مش الأرصدة الافتتاحية) ويتسجّل،
+    // وفرق التقريب (أقل من قرشين) بس هو اللي بيتصلّح في آخر سطر — وبيتسجّل برضو.
     const bal = r2(mine.reduce((t, p) => t + p.a, 0));
-    if (Math.abs(bal) > 0.5) mine.push({ d: e.d, ty: e.ty, sid: e.sid, no: e.no, lbl: e.lbl, acc: S('obe'), a: -bal, bid: e.bid, memo: 'فرق موازنة تلقائي — راجع المستند', party: '' });
-    else if (bal) mine[mine.length - 1].a = r2(mine[mine.length - 1].a - bal);
+    let dk = null;
+    if (Math.abs(bal) > 0.02) { mine.push({ d: e.d, ty: e.ty, sid: e.sid, no: e.no, lbl: e.lbl, acc: S('susp') || S('obe'), a: -bal, bid: e.bid, memo: 'فرق موازنة — تحت المراجعة', party: '' }); dk = 'unbal'; }
+    else if (bal) { mine[mine.length - 1].a = r2(mine[mine.length - 1].a - bal); dk = 'round'; }
     if (!mine.length) return;
     const k = docs.length; docs.push({ ty: e.ty, lbl: e.lbl, sid: e.sid, no: e.no, d: e.d, bid: e.bid, memo: e.memo, party: e.party, amt: sum(mine.filter(p => p.a > 0), p => p.a), k });
     mine.forEach(p => { p.k = k; posts.push(p); });
+    if (dk) diffs.push({ k: dk, ty: e.ty, sid: e.sid, no: e.no, d: e.d, bid: e.bid, memo: e.memo, amt: bal, doc: k });
   });
   // ---- تسوية أخيرة: رصيد المخزون في الدفاتر = الكميات الفعلية في المخازن ----
+  // الفرق ده كمية في المخزن من غير مستند (تعديل يدوي، بدل، بيع أكتر من الموجود).
+  // كان بيدخل الأرباح بتاريخ اليوم (فأرباح الشهر الفات بتتحرّك كل يوم)؛ هسه بيمشي
+  // لـ«فروقات تحت المراجعة» ويظهر صنف صنف في «سلامة الحسابات» لحدي ما الجرد يقفلو.
   const adj = [];
   Object.keys(inv).forEach(pn => { const d = r2((nowQ[pn] || 0) - inv[pn].q); if (Math.abs(d) > 1e-6) adj.push([pn, d]); });
   if (adj.length) {
-    const k = docs.length, mine = [];
-    adj.forEach(([pn, d]) => { const v = d > 0 ? I.in(pn, d) : -I.out(pn, -d); if (v) { mine.push({ d: today(), ty: 'adj', sid: 'adj', no: '', lbl: label.adj, acc: S('inv'), a: v, bid: '', memo: 'مطابقة كمية ' + pn, party: '', pn, k }); mine.push({ d: today(), ty: 'adj', sid: 'adj', no: '', lbl: label.adj, acc: S('invadj'), a: -v, bid: '', memo: 'مطابقة كمية ' + pn, party: '', pn, k }); } });
-    if (mine.length) { docs.push({ ty: 'adj', lbl: label.adj, sid: 'adj', no: '', d: today(), bid: '', memo: 'فرق بين حركة المستندات والكميات الفعلية (تعديلات يدوية، بدل، تحويلات)', party: '', amt: sum(mine.filter(p => p.a > 0), p => p.a), k }); posts.push(...mine); }
+    const k = docs.length, mine = [], sAcc = S('susp') || S('invadj');
+    adj.forEach(([pn, d]) => { const v = d > 0 ? I.in(pn, d) : -I.out(pn, -d); diffs.push({ k: 'stock', pn, qty: d, amt: v, doc: v ? k : null }); if (v) { mine.push({ d: today(), ty: 'adj', sid: 'adj', no: '', lbl: label.adj, acc: S('inv'), a: v, bid: '', memo: 'فرق كمية ' + pn, party: '', pn, k }); mine.push({ d: today(), ty: 'adj', sid: 'adj', no: '', lbl: label.adj, acc: sAcc, a: -v, bid: '', memo: 'فرق كمية ' + pn + ' — تحت المراجعة', party: '', pn, k }); } });
+    if (mine.length) { docs.push({ ty: 'adj', lbl: label.adj, sid: 'adj', no: '', d: today(), bid: '', memo: 'كميات في المخازن من غير مستند (تعديل يدوي، بدل، بيع أكتر من الموجود) — تحت المراجعة لحدي الجرد', party: '', amt: sum(mine.filter(p => p.a > 0), p => p.a), k }); posts.push(...mine); }
   }
   const byAcc = {}; posts.forEach(p => (byAcc[p.acc] || (byAcc[p.acc] = [])).push(p));
-  return { posts, docs, byAcc, inv, avg: I.avg, startD };
+  return { posts, docs, byAcc, inv, avg: I.avg, startD, diffs };
 }
 let _L = null, _sig = null;
 function sig() { const s = st(); return [s.invoices, s.purchases, s.expenses, s.payroll, s.loans, s.advances, s.writeoffs, s.stock, s.products, cfg()]; }
@@ -36681,7 +36720,7 @@ function range(p, ref = today()) {
   }
 }
 const PRESETS = [['all', 'كل الفترات'], ['today', 'اليوم'], ['tm', 'الشهر ده'], ['lm', 'الشهر الفات'], ['tq', 'الربع ده'], ['lq', 'الربع الفات'], ['ytd', 'من أول السنة لليوم'], ['ty', 'السنة دي كلها'], ['ly', 'السنة الفاتت'], ['l12', 'آخر 12 شهر'], ['custom', 'فترة مخصّصة']];
-Object.assign(ACC, { L, raw, tree, bal, plSum, fyStart, range, PRESETS, invalidate: () => { _L = null; VER++; } });
+Object.assign(ACC, { L, raw, tree, bal, plSum, fyStart, range, PRESETS, build, freshCfg, invalidate: () => { _L = null; VER++; } });
 })();
 
 /* ===================== 💼 الحسابات — الواجهة ===================== */
@@ -36809,7 +36848,7 @@ const startObs = () => obs.observe(document.body, { childList: true, subtree: tr
 if (document.body) startObs(); else document.addEventListener('DOMContentLoaded', startObs);
 A.refreshDash = () => { const d = document.getElementById('pos-acc-dash'); if (d && A.dashHTML) d.innerHTML = '<div class="acx">' + A.dashHTML() + '</div>'; };
 
-const TABS = [['home', 'نظرة عامة'], ['banks', 'الخزنة والبنوك'], ['journal', 'القيود'], ['coa', 'دليل الحسابات'], ['reports', 'التقارير المالية'], ['tax', 'الضرائب'], ['budget', 'الموازنات'], ['recur', 'المتكررة'], ['close', 'إقفال الدفاتر'], ['settings', 'الإعدادات']];
+const TABS = [['home', 'نظرة عامة'], ['health', 'سلامة الحسابات'], ['banks', 'الخزنة والبنوك'], ['journal', 'القيود'], ['coa', 'دليل الحسابات'], ['reports', 'التقارير المالية'], ['tax', 'الضرائب'], ['budget', 'الموازنات'], ['recur', 'المتكررة'], ['close', 'إقفال الدفاتر'], ['settings', 'الإعدادات']];
 const PAGES = A.PAGES = {};
 function go(v, arg = '') { UI.view = v; UI.arg = arg; render(); const r = ROOT; if (r && r.scrollIntoView) { try { window.scrollTo({ top: 0 }); } catch (e) {} } }
 A.go = go;
@@ -36868,7 +36907,8 @@ PAGES.home = () => {
     <button class="ab" onclick="ACC.go('banks')">🏦 التسوية البنكية</button><button class="ab" onclick="ACC.supRetForm()">↩ مرتجع لمورّد</button></div></div>
   </div>
   ${neg.length ? `<div class="warn" style="margin-bottom:12px">⚠ رصيد بالسالب في: ${neg.map(a => `<b>${esc(a.name)}</b> (${fmt(A.bal(a.id))})`).join('، ')} — يعني طلع منها أكتر من اللي دخل في النظام. غالباً محتاج رصيد افتتاحي (الكاش اللي كان في الدرج أول ما بديت) — سجّله بـ«قيد يومية» أو «إيداع رأس مال».</div>` : ''}
-  ${open ? `<div class="note" style="margin-bottom:12px">📦 المخزون اللي كان موجود قبل أول مستند (${fdt(open.d)}) اتقيّد كـ«مخزون افتتاحي» بقيمة <b class="an">${fmt(open.amt)}</b> بتكلفة الوصول المقدّرة، ومقابله «أرصدة افتتاحية». ${adj ? `وفي «تسوية مخزون» بقيمة <b class="an">${fmt(adj.amt)}</b> لأن كميات بعض الأصناف اتعدّلت يدوياً أو بالبدل.` : ''}</div>` : ''}
+  ${A.healthBadge ? A.healthBadge() : ''}
+  ${open ? `<div class="note" style="margin-bottom:12px">📦 المخزون اللي كان موجود قبل أول مستند (${fdt(open.d)}) اتقيّد كـ«مخزون افتتاحي» بقيمة <b class="an">${fmt(open.amt)}</b> بتكلفة الوصول <b>المقدّرة</b>، ومقابله «أرصدة افتتاحية». الرقم ده تقديري لحدي ما يتعمل جرد فعلي. ${adj ? `وفي كميات في المخازن من غير مستند بقيمة <b class="an">${fmt(adj.amt)}</b> — مسجّلة في «فروقات تحت المراجعة» مش في الأرباح.` : ''}</div>` : ''}
   <div class="card"><h3>آخر القيود</h3>${docTable(L.docs.slice().sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.k - a.k).slice(0, 12))}<p class="sm"><a class="lk" onclick="ACC.go('journal')">كل القيود ←</a></p></div>`;
 };
 
@@ -37374,11 +37414,14 @@ PAGES.close = () => { const c = A.cfg();
   <div class="grid g2"><div><label class="f">الإقفال لحدي تاريخ</label><input type="date" id="cl-d" value="${esc(c.closeDate || '')}"></div><div><label class="f">كلمة سر الإقفال</label><input type="password" id="cl-p" placeholder="${c.closeHash ? '•••••• (محفوظة — فاضية = نفسها)' : 'من غير كلمة سر = تحذير بس'}"></div></div>
   <div class="row" style="margin-top:12px"><button class="ab pri" onclick="ACC.closeSave()">حفظ الإقفال</button>${c.closeDate ? `<button class="ab dng" onclick="ACC.closeClear()">فك الإقفال</button>` : ''}</div>
   ${c.closeDate ? `<p class="note" style="margin-top:12px">الدفاتر مقفولة لحدي ${fdt(c.closeDate)}${c.closeHash ? ' بكلمة سر' : ''}.</p>` : ''}
-  <p class="warn" style="margin-top:12px">الإقفال هسه بيحمي قيود الحسابات. تعديل فاتورة أو مصروف قديم من شاشته الأصلية لسه مسموح لمن عنده الصلاحية، وبيغيّر أرقام الفترة المقفولة — استعمل صلاحيات المستخدمين عشان تحدّ منو.</p></div>`; };
+  <p class="warn" style="margin-top:12px">الإقفال هسه بيحمي قيود الحسابات. تعديل فاتورة أو مصروف قديم من شاشته الأصلية لسه مسموح لمن عنده الصلاحية، وبيغيّر أرقام الفترة المقفولة — استعمل صلاحيات المستخدمين عشان تحدّ منو.</p>
+  <p class="note" style="margin-top:12px">لما تحفظ الإقفال بتتسجّل بصمة لأرقام الفترة المقفولة. لو مستند قديم اتعدّل أو اتحذف بعد كده، «سلامة الحسابات» بتوريك الفرق ونوع المستند.${c.closeDate && !c.closeSnap ? ' <b>الإقفال الحالي ما عندو بصمة — احفظو تاني عشان تتسجّل.</b>' : ''}</p></div>`; };
 A.closeSave = async () => { if (!A.canEdit()) return A.toast('محتاج صلاحية «إدارة الحسابات»', 'err'); const d = $('#cl-d').value, p = $('#cl-p').value; if (!d) return A.toast('اختر التاريخ', 'err');
   const c = A.cfg(); if (c.closeHash && !(await A.guardClosed([c.closeDate]))) return; const salt = uid(), h = p ? await A.hash(p, salt) : null;
-  A.mutate(cf => { cf.closeDate = d; if (h) { cf.closeSalt = salt; cf.closeHash = h; } }, 'إقفال الدفاتر', 'لحدي ' + d); A.toast('اتقفلت الدفاتر لحدي ' + fdt(d)); setTimeout(A.render, 30); };
-A.closeClear = async () => { const c = A.cfg(); if (!(await A.guardClosed([c.closeDate]))) return; A.mutate(cf => { cf.closeDate = ''; cf.closeHash = ''; }, 'فك إقفال الدفاتر', ''); setTimeout(A.render, 30); };
+  // بصمة الفترة المقفولة: «سلامة الحسابات» بتقارنها كل مرة — أي تعديل في مستند قديم بيظهر
+  const snap = A.snap ? A.snap(d) : null;
+  A.mutate(cf => { cf.closeDate = d; cf.closeSnap = snap; if (h) { cf.closeSalt = salt; cf.closeHash = h; } }, 'إقفال الدفاتر', 'لحدي ' + d); A.toast('اتقفلت الدفاتر لحدي ' + fdt(d)); setTimeout(A.render, 30); };
+A.closeClear = async () => { const c = A.cfg(); if (!(await A.guardClosed([c.closeDate]))) return; A.mutate(cf => { cf.closeDate = ''; cf.closeHash = ''; cf.closeSnap = null; }, 'فك إقفال الدفاتر', ''); setTimeout(A.render, 30); };
 
 /* =====================================================================
    مرتجع لمورّد (إشعار مدين) — بينقص المخزون ودين المورّد
@@ -37450,6 +37493,310 @@ A.dashHTML = () => {
   <div class="grid g2"><div class="card"><h3>الإيرادات <span style="color:#1d3a63">■</span> والمصروفات <span style="color:#c8a24a">■</span> — آخر 12 شهر</h3><div style="display:flex;gap:4px;align-items:flex-end;direction:rtl">${bars}</div></div>
    <div class="card"><h3>فواتير موردين لسه ما اتسدّدت</h3>${due.length ? due.map(p => `<div class="kv"><span>${esc(p.supplier || '')} <span class="sm mut">#${esc(p.no || '')} · ${fdt(isoOk(p.date) ? p.date : isoOf(p.ts))}</span></span><b class="an red">${fmt(app().puDue(p))}</b></div>`).join('') : '<div class="sm mut">كل فواتير الموردين مسدّدة 👍</div>'}
     <p class="sm"><a class="lk" onclick="ACC.app().setState({screen:'purchases'})">المشتريات ←</a> · <a class="lk" onclick="ACC.app().setState({screen:'acct'});setTimeout(()=>ACC.openReport('apaging'),300)">أعمار ديون الموردين</a></p></div></div>`;
+};
+})();
+
+/* =====================================================================
+   سلامة الحسابات + الاختبارات الآلية (المرحلة 0 — 2026-12-04)
+   اللوحة بتقرا بس: ما بتصلّح ولا بتكتب حاجة. كل فحص بيوري المتوقع والفعلي
+   والفرق والمستندات المسبّبة. الاختبارات بتبني دفاتر من بيانات وهمية في
+   الذاكرة — بياناتك ومخزنك وسيرفرك ما بيتلمسوا.
+   ===================================================================== */
+(function () {
+'use strict';
+const A = window.ACC; if (!A || A.HEALTH) return;
+A.HEALTH = 1;
+const { esc, r2, num, sum, fmt, N, today, fdt, addDays, mStart, mEnd } = A;
+const S = k => A.S(k);
+const app = () => A.app();
+const safe = (fn, d) => { try { return fn(); } catch (e) { return d; } };
+const raw = (L, id) => { let t = 0; for (const p of (L.byAcc[id] || [])) t += p.a; return r2(t); };
+const rawTo = (L, id, to) => { let t = 0; for (const p of (L.byAcc[id] || [])) if (!to || p.d <= to) t += p.a; return r2(t); };
+const isBank = id => { const a = A.acc(id); return !!a && a.type === 'bank'; };
+const partySums = (L, id) => { const m = {}; (L.byAcc[id] || []).forEach(p => { const k = p.party || '—'; m[k] = (m[k] || 0) + p.a; }); Object.keys(m).forEach(k => { m[k] = r2(m[k]); }); return m; };
+// المتبقي للموردين زي ما المستندات بتقول: الواصلة = إجماليها − المدفوع، والما واصلة = دفعة مقدّمة (بالسالب)
+function apExpected(s) { let t = 0; (s.purchases || []).forEach(p => { if (!p || !p.id) return; const tot = num(p.totalSdg), paid = num(p.paid); if (p.status === 'received' && tot > 0) t += tot - paid; else t -= paid; }); return r2(t); }
+function loansExpected(s) { return r2(sum(s.loans || [], l => num(l.amount) - sum(l.repaid || [], x => num(x.amount)))); }
+
+/* ---------------- بصمة الفترة المقفولة ---------------- */
+A.snap = (to, L) => {
+  L = L || A.L(); const acc = {}, ty = {}; let n = 0;
+  L.posts.forEach(p => { if (p.d > to || p.ty === 'adj') return; acc[p.acc] = r2((acc[p.acc] || 0) + p.a); });
+  L.docs.forEach(d => { if (d.d > to || d.ty === 'adj') return; n++; const t = ty[d.ty] || (ty[d.ty] = [0, 0]); t[0]++; t[1] = r2(t[1] + d.amt); });
+  return { at: Date.now(), to, n, acc, ty };
+};
+A.snapDiff = (a, b) => {
+  const rows = [], accs = [];
+  new Set([...Object.keys(a.ty || {}), ...Object.keys(b.ty || {})]).forEach(t => { const x = (a.ty || {})[t] || [0, 0], y = (b.ty || {})[t] || [0, 0]; if (x[0] !== y[0] || Math.abs(x[1] - y[1]) > 0.5) rows.push({ t, n0: x[0], n1: y[0], a0: x[1], a1: y[1] }); });
+  new Set([...Object.keys(a.acc || {}), ...Object.keys(b.acc || {})]).forEach(id => { const x = (a.acc || {})[id] || 0, y = (b.acc || {})[id] || 0; if (Math.abs(x - y) > 0.5) accs.push({ id, x, y }); });
+  return { rows, accs };
+};
+
+/* ---------------- الفحوصات ---------------- */
+function checks(L) {
+  const a = app(), s = a.state, td = today(), out = [];
+  const finals = (safe(() => a.finals('all'), []) || []).filter(v => v && !v.deleted);
+  const prodBy = {}; (s.products || []).forEach(p => { if (p && p.pn) prodBy[p.pn] = p; });
+  const pname = pn => (prodBy[pn] && prodBy[pn].ar) || pn;
+  const docOf = {}; L.docs.forEach(d => { docOf[d.ty + ':' + d.sid] = d.k; });
+  const lbl = v => safe(() => a.invLabel(v), '#' + v.no);
+  const run = (id, t, fn) => { try { const o = fn(); o.id = id; o.t = t; out.push(o); } catch (e) { console.warn('ACC health', id, e); out.push({ id, t, st: 'bad', msg: 'الفحص ما اشتغل: ' + (e && e.message || e) }); } };
+
+  run('bal', 'كل قيد مدينو = دائنو', () => {
+    const unb = L.diffs.filter(x => x.k === 'unbal'), err = L.diffs.filter(x => x.k === 'err'), rnd = L.diffs.filter(x => x.k === 'round');
+    let tot = 0; L.posts.forEach(p => { tot += p.a; }); tot = r2(tot);
+    const rows = unb.map(x => [fdt(x.d), A.TYN[x.ty] || x.ty, x.no || '', x.memo || '', x.amt]).concat(err.map(x => [fdt(x.d), A.TYN[x.ty] || x.ty, x.no || '', 'ما اتقيّد: ' + x.msg, '']));
+    const ks = unb.map(x => x.doc).concat(err.map(() => null));
+    return { st: unb.length || err.length || Math.abs(tot) > 0.01 ? 'bad' : 'ok', exp: 0, act: r2(sum(unb, x => Math.abs(x.amt))),
+      msg: (unb.length ? unb.length + ' قيد ما متوازن — فرقو مشى لـ«فروقات تحت المراجعة» ' : 'كل القيود متوازنة. ') + (err.length ? err.length + ' مستند المحرك ما قدر يقيّدو. ' : '') + (rnd.length ? rnd.length + ' قيد فيهو فرق تقريب أقل من قرشين اتصلّح.' : ''),
+      cols: ['التاريخ', 'النوع', 'المستند', 'البيان', 'الفرق'], rows, ks };
+  });
+  run('susp', 'فروقات تحت المراجعة', () => {
+    const v = raw(L, S('susp')), st = L.diffs.filter(x => x.k === 'stock' && x.amt);
+    return { st: Math.abs(v) > 0.5 ? 'warn' : 'ok', exp: 0, act: v,
+      msg: Math.abs(v) > 0.5 ? 'فروقات ما اتفسّرت لسه — ما داخلة في الأرباح. بتتقفل بقيد تسوية أو بمستند جرد (المرحلة 4).' : 'ما في فروقات مفتوحة.',
+      cols: ['الصنف', 'رقم القطعة', 'فرق الكمية', 'القيمة'], rows: st.map(x => [pname(x.pn), x.pn, x.qty, x.amt]), ks: st.map(x => x.doc) };
+  });
+  run('open', 'المخزون الافتتاحي', () => {
+    const o = L.docs.find(d => d.ty === 'open');
+    return o ? { st: 'warn', act: o.amt, msg: 'بتاريخ ' + fdt(o.d) + ': محسوب من الكميات الحالية ناقص حركة المستندات، بتكلفة تقديرية (N3، N12). تقديري لحدي الجرد الفعلي — المرحلة 4.', rows: [], ks: [] }
+      : { st: 'ok', msg: 'ما في مخزون افتتاحي تقديري.' };
+  });
+  run('invval', 'حساب المخزون = مجموع قيمة الأصناف', () => {
+    const items = r2(sum(Object.values(L.inv), x => x.v)), gl = A.bal(S('inv'));
+    return { st: Math.abs(gl - items) > 1 ? 'warn' : 'ok', exp: items, act: gl, msg: Math.abs(gl - items) > 1 ? 'الفرق من تقريب تكلفة الوحدة في فواتير الشراء لأقرب جنيه (N9) — بيتصلّح بالأعداد الصحيحة في المرحلة 3.' : 'متطابقين.' };
+  });
+  run('negstock', 'كميات بالسالب', () => {
+    const rows = [];
+    Object.keys(s.stock || {}).forEach(loc => Object.keys(s.stock[loc] || {}).forEach(pn => { const q = num(s.stock[loc][pn]); if (q < 0) rows.push([A.bName(loc), pname(pn), pn, q]); }));
+    Object.keys(L.inv).forEach(pn => { const x = L.inv[pn]; if (x.q < -1e-6) rows.push(['الدفاتر', pname(pn), pn, r2(x.q)]); else if (x.v < -1) rows.push(['الدفاتر (قيمة)', pname(pn), pn, r2(x.v)]); });
+    return { st: rows.length ? 'bad' : 'ok', msg: rows.length ? rows.length + ' صنف كميتو أو قيمتو بالسالب.' : 'ما في كمية بالسالب.', cols: ['المكان', 'الصنف', 'رقم القطعة', 'الكمية/القيمة'], rows, ks: rows.map(() => null) };
+  });
+  run('cashday', 'الكاش والتحويلات اليومية = حساب اليوم (آخر 30 يوم)', () => {
+    const from = addDays(td, -29), TY = { sale: 1, pay: 1, adv: 1, advr: 1, ret: 1 }, led = {};
+    L.posts.forEach(p => { if (!TY[p.ty] || p.d < from || p.d > td || !isBank(p.acc)) return; const k = (p.bid || '') + '|' + p.d; led[k] = (led[k] || 0) + p.a; });
+    const rows = []; let E = 0, C = 0;
+    A.branchesAll().forEach(b => { for (let i = 0; i < 30; i++) { const d = addDays(td, -i); const scr = safe(() => num(a.daySummary(d, b.id).cashIn), null); if (scr == null) continue; const l = r2(led[b.id + '|' + d] || 0); E += scr; C += l; if (Math.abs(l - scr) > 1) rows.push([fdt(d), b.name, scr, l, r2(l - scr)]); } });
+    return { st: rows.length ? 'bad' : 'ok', exp: r2(E), act: r2(C), msg: rows.length ? rows.length + ' يوم فيهو فرق بين «المحصّل» في حساب اليوم والخزنة والبنك في الدفاتر.' : 'كل يوم متطابق.', cols: ['اليوم', 'الفرع', 'حساب اليوم', 'الدفاتر', 'الفرق'], rows, ks: rows.map(() => null) };
+  });
+  run('negcash', 'خزن وبنوك بالسالب', () => {
+    const rows = (A.cfg().accounts || []).filter(x => x.type === 'bank').map(x => [x.name, A.bal(x.id)]).filter(x => x[1] < -0.5);
+    return { st: rows.length ? 'bad' : 'ok', msg: rows.length ? 'طلع منها أكتر من اللي دخل في النظام — غالباً ناقص رصيد افتتاحي (الكاش اللي كان في الدرج أول ما بديت).' : 'كل الخزن والبنوك موجبة.', cols: ['الحساب', 'الرصيد'], rows, ks: rows.map(() => null) };
+  });
+  run('ar', 'ذمم العملاء = المتبقي في الفواتير', () => {
+    const exp = r2(sum(finals, v => num(v.remaining))), act = A.bal(S('ar'));
+    return { st: Math.abs(exp - act) > 1 ? 'bad' : 'ok', exp, act, msg: Math.abs(exp - act) > 1 ? 'في فاتورة المتبقي فيها ما بيطابق المدفوع — شوف «فواتير غير مكتملة».' : 'متطابقين.' };
+  });
+  run('custadv', 'أمانات العملاء = الرصيد المحجوز', () => {
+    const exp = r2(sum(s.advances || [], x => a.advHeld(x))), act = A.bal(S('custadv'));
+    return { st: Math.abs(exp - act) > 1 ? 'bad' : 'ok', exp, act, msg: Math.abs(exp - act) > 1 ? 'فرق بين شاشة الدفعات المقدمة والدفاتر (ممكن مرتجع رجّع قيمة أكبر من الدين والاسترداد).' : 'متطابقين.' };
+  });
+  run('ap', 'ذمم الموردين = المتبقي للموردين', () => {
+    const exp = apExpected(s), act = A.bal(S('ap'));
+    return { st: Math.abs(exp - act) > 1 ? 'bad' : 'ok', exp, act, msg: Math.abs(exp - act) > 1 ? 'فرق بين المشتريات والدفاتر.' : 'متطابقين. (مصاريف الشحنة محسوبة على المورّد — N7، المرحلة 4)' };
+  });
+  run('loans', 'سلف الموظفين = المتبقي من السلف', () => {
+    const exp = loansExpected(s), act = A.bal(S('adv'));
+    return { st: Math.abs(exp - act) > 1 ? 'bad' : 'ok', exp, act, msg: Math.abs(exp - act) > 1 ? 'قسط اتخصم من راتب وما اتسجّل في السلفة، أو العكس.' : 'متطابقين.' };
+  });
+  run('unposted', 'مستندات معتمدة ما ليها قيد', () => {
+    const rows = [];
+    finals.forEach(v => { if (((v.rows || []).length || num(v.total) > 0) && docOf['sale:' + v.id] == null) rows.push(['فاتورة', lbl(v), fdt(A.isoOf(v.ts)), v.customer || '', num(v.total)]); });
+    (s.purchases || []).forEach(p => { if (p && p.status === 'received' && num(p.totalSdg) > 0 && docOf['pu:' + p.id] == null) rows.push(['شراء', '#' + (p.no || ''), fdt(p.date || ''), p.supplier || '', num(p.totalSdg)]); });
+    (s.expenses || []).forEach(x => { if (x && num(x.amount) > 0 && docOf['exp:' + x.id] == null) rows.push(['مصروف', '', fdt(x.date || ''), x.note || '', num(x.amount)]); });
+    (s.payroll || []).forEach(r => { if (r && r.paid && num(r.net) + num(r.loanDeduct) > 0 && docOf['sal:' + r.id] == null) rows.push(['راتب', r.month || '', fdt(r.date || ''), safe(() => a.empName(r.empId), ''), num(r.net)]); });
+    (s.writeoffs || []).forEach(w => { if (w && !w.cancelled && (w.lines || []).length && docOf['wo:' + w.id] == null) rows.push(['صرف داخلي', '#' + (w.no || ''), fdt(w.date || ''), 'تكلفة الأصناف صفر', num(w.totalCost)]); });
+    (s.advances || []).forEach(x => { if (x && num(x.amount) > 0 && docOf['adv:' + x.id] == null) rows.push(['دفعة مقدمة', '#' + (x.no || ''), fdt(A.isoOf(x.ts)), x.customer || x.name || '', num(x.amount)]); });
+    return { st: rows.length ? 'bad' : 'ok', msg: rows.length ? rows.length + ' مستند ما دخل الدفاتر.' : 'كل المستندات المعتمدة ليها قيود.', cols: ['النوع', 'الرقم', 'التاريخ', 'الاسم', 'المبلغ'], rows, ks: rows.map(() => null) };
+  });
+  run('dup', 'أرقام ومستندات مكررة', () => {
+    const rows = [], cnt = (list, key, kind, show) => { const m = {}; list.forEach(x => { const k = key(x); if (k == null) return; (m[k] || (m[k] = [])).push(x); }); Object.keys(m).forEach(k => { if (m[k].length > 1) rows.push([kind, show(m[k][0]), m[k].length, m[k].map(x => fdt(A.isoOf(x.ts || x.savedTs))).join('، ')]); }); };
+    cnt(s.invoices || [], v => v && v.id, 'فاتورة بنفس المعرّف', v => lbl(v));
+    cnt(finals, v => v.no == null || v.no === '' ? null : (v.branchId || '') + '|' + String(v.no), 'نفس رقم الفاتورة في نفس الفرع', v => lbl(v) + ' — ' + A.bName(v.branchId));
+    cnt(s.purchases || [], p => p && p.id, 'شراء بنفس المعرّف', p => '#' + (p.no || ''));
+    cnt((s.purchases || []).filter(p => p && p.no), p => (p.branchId || '') + '|' + String(p.no), 'نفس رقم الشراء في نفس الفرع', p => '#' + p.no);
+    finals.forEach(v => { const m = {}; safe(() => a.payList(v), []).forEach(p => { if (p.id) m[p.id] = (m[p.id] || 0) + 1; }); Object.keys(m).forEach(k => { if (m[k] > 1) rows.push(['سداد متسجّل مرتين', lbl(v), m[k], '']); }); });
+    const dd = {}; L.docs.forEach(d => { if (d.ty === 'adj' || d.ty === 'open') return; const k = d.ty + ':' + d.sid; dd[k] = (dd[k] || 0) + 1; }); Object.keys(dd).forEach(k => { if (dd[k] > 1) rows.push(['قيد مكرر', k, dd[k], '']); });
+    return { st: rows.length ? 'bad' : 'ok', msg: rows.length ? 'تكرار الأرقام سببو B1 (الرقم بيرجع بعد الحذف) وB12 (جهازين في نفس الفرع) — المرحلة 2.' : 'ما في تكرار.', cols: ['النوع', 'المستند', 'العدد', 'التواريخ'], rows, ks: rows.map(() => null) };
+  });
+  run('odd', 'أرصدة غير منطقية للعملاء والموردين', () => {
+    const rows = [];
+    const ar = partySums(L, S('ar')); Object.keys(ar).forEach(k => { if (ar[k] < -1) rows.push(['عميل رصيدو دائن (دفع أكتر)', k, ar[k]]); });
+    const ap = partySums(L, S('ap')); Object.keys(ap).forEach(k => { if (ap[k] > 1) rows.push(['مورّد دفعنا ليهو مقدّم (N14)', k, ap[k]]); });
+    return { st: rows.length ? 'warn' : 'ok', msg: rows.length ? rows.length + ' رصيد محتاج مراجعة.' : 'ما في أرصدة غريبة.', cols: ['الحالة', 'الاسم', 'الرصيد'], rows, ks: rows.map(() => null) };
+  });
+  run('incomplete', 'فواتير غير مكتملة', () => {
+    const rows = []; let hard = 0;
+    finals.forEach(v => {
+      const tot = num(v.total), paid = num(v.paid), rem = num(v.remaining), lines = sum(v.rows || [], r => safe(() => a.rowLine(r), 0));
+      const add = (why, bad) => { rows.push([lbl(v), fdt(A.isoOf(v.ts)), v.customer || '', why, tot]); if (bad) hard++; };
+      if (!(v.rows || []).length && tot > 0) add('بدون أصناف', true);
+      if (Math.abs(tot - (lines - num(v.discount) + num(v.tax))) > 1) add('المجموع ما بيساوي السطور − الخصم + الضريبة', true);
+      if (paid > tot + 1) add('المدفوع أكبر من المجموع', true);
+      if (Math.abs(rem - Math.max(0, tot - paid)) > 1) add('المتبقي ما بيساوي المجموع − المدفوع', true);
+      if (v.payment === 'آجل' && rem > 0 && !v.dueDate) add('آجل بدون موعد سداد', false);
+      if (safe(() => a.invXferAmt(v), 0) > 0 && !(safe(() => a.txnLines(v), []) || []).length) add('تحويل بدون رقم عملية', false);
+    });
+    return { st: hard ? 'bad' : rows.length ? 'warn' : 'ok', msg: rows.length ? rows.length + ' ملاحظة' + (hard ? '، منها ' + hard + ' في أرقام الفاتورة نفسها.' : ' (فواتير قديمة قبل القواعد الحالية).') : 'كل الفواتير مكتملة.', cols: ['الفاتورة', 'التاريخ', 'العميل', 'المشكلة', 'المجموع'], rows, ks: rows.map(() => null) };
+  });
+  run('profit', 'الربح في الشاشات = الدفاتر (الشهر ده)', () => {
+    const pb = a.profitBook('month', null, 'all'), led = A.plSum(mStart(td), mEnd(td));
+    const opexL = r2(led.exp + led.oe - led.oi);
+    const rows = [['المبيعات', num(pb.rev), led.inc, r2(led.inc - num(pb.rev))], ['تكلفة البضاعة', num(pb.cogs), led.cogs, r2(led.cogs - num(pb.cogs))], ['المصاريف والرواتب', num(pb.opex), opexL, r2(opexL - num(pb.opex))], ['صافي الربح', num(pb.net), led.net, r2(led.net - num(pb.net))]];
+    const far = Math.abs(led.net - num(pb.net)) > Math.max(1, Math.abs(led.inc) * 0.005);
+    return { st: far ? 'warn' : 'ok', exp: r2(num(pb.net)), act: led.net, msg: far ? 'شاشة التقارير والمساعد وشاشة Intelligence وربح الفواتير لسه بالطريقة القديمة (B3، B4، N10) — بتتوحّد مع الدفاتر في المرحلة 1. الدفاتر هي المرجع.' : 'متطابقين.', cols: ['البند', 'الشاشات القديمة', 'الدفاتر', 'الفرق'], rows, ks: rows.map(() => null) };
+  });
+  run('close', 'الفترة المقفولة ما اتغيّرت', () => {
+    const c = A.cfg();
+    if (!c.closeDate) return { st: 'info', msg: 'الدفاتر ما مقفولة. لما تقفل فترة بتتسجّل بصمتها هنا.' };
+    if (!c.closeSnap) return { st: 'warn', msg: 'الإقفال لحدي ' + fdt(c.closeDate) + ' ما عندو بصمة — افتح «إقفال الدفاتر» واحفظ تاني.' };
+    const df = A.snapDiff(c.closeSnap, A.snap(c.closeDate, L));
+    const rows = df.rows.map(x => [A.TYN[x.t] || x.t, x.n0, x.n1, x.a0, x.a1]);
+    return { st: rows.length ? 'bad' : 'ok', msg: rows.length ? 'مستندات قبل ' + fdt(c.closeDate) + ' اتعدّلت أو اتحذفت بعد الإقفال (N11). ' + (df.rows.some(x => x.t === 'open') ? 'تغيّر «المخزون الافتتاحي» سببو تعديل كميات يدوي (N3).' : '') : 'زي ما اتقفلت يوم ' + fdt(A.isoOf(c.closeSnap.at)) + '.', cols: ['النوع', 'العدد وقت الإقفال', 'العدد هسه', 'المبلغ وقت الإقفال', 'المبلغ هسه'], rows, ks: rows.map(() => null) };
+  });
+  return out;
+}
+let _hk = null, _hv = null;
+A.health = () => { const L = A.L(); if (_hk === L && _hv) return _hv; _hv = checks(L); _hk = L; return _hv; };
+const STC = { bad: ['مشكلة', 'r'], warn: ['تنبيه', 'o'], ok: ['سليم', 'g'], info: ['معلومة', 'b'] };
+const chip = st => `<span class="bdg ${STC[st][1]}">${STC[st][0]}</span>`;
+A.healthBadge = () => {
+  const H = safe(() => A.health(), null); if (!H) return '';
+  const bad = H.filter(h => h.st === 'bad').length, warn = H.filter(h => h.st === 'warn').length;
+  if (!bad && !warn) return `<div class="note" style="margin-bottom:12px">سلامة الحسابات: كل الفحوصات سليمة. <a class="lk" onclick="ACC.go('health')">افتح اللوحة</a></div>`;
+  return `<div class="warn" style="margin-bottom:12px${bad ? ';background:#fbecea;border-color:#e6b4ad;color:#8e2a1f' : ''}">سلامة الحسابات: <b>${bad}</b> مشكلة و<b>${warn}</b> تنبيه. <a class="lk" onclick="ACC.go('health')">افتح اللوحة ←</a></div>`;
+};
+let LAST = null;
+A.PAGES.health = () => {
+  const H = A.health(), c = { bad: 0, warn: 0, ok: 0, info: 0 }; H.forEach(h => { c[h.st]++; });
+  const card = (k, n) => `<div class="card"><div class="sm mut">${STC[k][0]}</div><div class="kpi ${k === 'bad' ? 'red' : k === 'ok' ? 'grn' : k === 'warn' ? 'gold' : ''}">${n}</div></div>`;
+  const num1 = x => x == null ? '' : N(x);
+  return `<div class="grid g4" style="margin-bottom:12px">${card('bad', c.bad)}${card('warn', c.warn)}${card('ok', c.ok)}${card('info', c.info)}</div>
+  <div class="row" style="margin-bottom:12px"><span class="sm mut">اللوحة بتقرا بس — ما بتصلّح ولا بتغيّر حاجة. كل فحص بيقارن الدفاتر بشاشة النظام الأصلية.</span><span class="sp"></span>${LAST ? `<span class="sm">آخر تشغيل للاختبارات: <b class="grn">${LAST.pass}</b> ناجح · <b class="red">${LAST.fail}</b> فشل · <b class="gold">${LAST.known}</b> خطأ معروف · ${LAST.pending} لسه</span>` : ''}<button class="ab pri" onclick="ACC.testsUI()">تشغيل الاختبارات الآلية</button></div>
+  <div class="tw"><table class="t"><thead><tr><th>الحالة</th><th>الفحص</th><th class="n">المتوقع</th><th class="n">في الدفاتر</th><th class="n">الفرق</th><th></th></tr></thead><tbody>
+  ${H.map((h, i) => { const d = h.exp != null && h.act != null ? r2(h.act - h.exp) : null; return `<tr><td>${chip(h.st)}</td><td><b>${esc(h.t)}</b><div class="sm mut" style="white-space:normal;max-width:560px">${esc(h.msg || '')}</div></td><td class="n">${num1(h.exp)}</td><td class="n">${num1(h.act)}</td><td class="n">${d == null ? '' : N(d, Math.abs(d) > 1 ? 'red' : '')}</td><td>${h.rows && h.rows.length ? `<button class="ab sm" onclick="ACC.healthRows(${i})">التفاصيل (${h.rows.length})</button>` : ''}</td></tr>`; }).join('')}
+  </tbody></table></div>`;
+};
+A.healthRows = i => {
+  const h = A.health()[i]; if (!h || !h.rows) return;
+  const lim = 500, rows = h.rows.slice(0, lim);
+  A.modal({ title: h.t, w: true, body: `<p class="sm mut" style="margin:0 0 10px">${esc(h.msg || '')}</p><div style="max-height:60vh;overflow:auto"><table class="ln"><thead><tr>${(h.cols || []).map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>
+    ${rows.map((r, j) => { const k = (h.ks || [])[j]; return `<tr${k != null ? ` style="cursor:pointer" onclick="ACC.close(true);ACC.showDoc(${k})"` : ''}>${r.map(x => typeof x === 'number' ? `<td class="an" style="text-align:right">${fmt(x)}</td>` : `<td>${esc(x)}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>${h.rows.length > lim ? `<p class="sm mut">بيعرض أول ${lim} من ${h.rows.length}</p>` : ''}`,
+    foot: `<button class="ab" onclick="ACC.close()">إغلاق</button>` });
+};
+
+/* =====================================================================
+   الاختبارات الآلية — كل سيناريو بيبني دفاتر من مستندات وهمية ويتأكد:
+   كل قيد مدينو = دائنو، الأستاذ = الحسابات الفرعية (العملاء، الموردين،
+   الأمانات، المخزون)، الكميات صح، والأرقام المتوقعة بالظبط.
+   «خطأ معروف» = الاختبار بيكشف خطأ موثّق لسه ما اتصلّح (مرحلتو مكتوبة).
+   «لسه ما اتبنى» = الخاصية نفسها ما موجودة لسه.
+   ===================================================================== */
+const pad = n => String(n).padStart(2, '0');
+const tsOf = (d, h = 10) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd, h, 0, 0).getTime(); };
+function tctx(over, cfgOver) {
+  const real = app(), fake = Object.create(real);
+  fake.state = Object.assign({}, real.state, { invoices: [], purchases: [], expenses: [], payroll: [], loans: [], advances: [], writeoffs: [], stock: {}, employees: [],
+    products: [{ pn: 'TST-1', ar: 'صنف اختبار 1', price: 400, qty: 0 }, { pn: 'TST-2', ar: 'صنف اختبار 2', price: 400, qty: 0 }] }, over || {});
+  fake._pcSig = null; fake._pcMap = null;
+  const c = JSON.parse(JSON.stringify(A.cfg() || A.freshCfg()));
+  Object.assign(c, { journals: [], supRets: [], startDate: '', closeDate: '', closeSnap: null }, cfgOver || {});
+  return { app: fake, s: fake.state, c };
+}
+function T() {
+  const br = A.branchesAll(), B1 = br[0] ? br[0].id : '';
+  const PU = p => { const o = Object.assign({ status: 'received', kind: 'local', currency: 'ج.س', fx: 1, extras: [], payments: [], paid: 0, branchId: B1, supplier: 'مورّد اختبار', ts: tsOf(p.date) }, p); o.totalSdg = app().puCompute(o).totalSdg; return o; };
+  const base = (paid = 10000, extra = {}) => PU(Object.assign({ id: 'tp-base', no: 1, date: '2026-01-02', rows: [{ pn: 'TST-1', qty: 10, unit: 1000 }], paid, payMethod: 'كاش' }, extra));
+  const INV = o => { const rows = (o.rows || []).map(r => ({ ar: r.pn, pn: r.pn, qty: r.qty, price: r.price, line: r.qty * r.price })); const sub = sum(rows, r => r.line), disc = o.discount || 0, tax = o.tax || 0; const total = o.total != null ? o.total : sub - disc + tax, paid = o.paid != null ? o.paid : total;
+    return Object.assign({ no: 1, status: 'final', branchId: B1, customer: 'زبون اختبار', payment: 'نقدي', payments: [], returns: [], ts: tsOf(o.d) }, o, { rows, subtotal: o.subtotal != null ? o.subtotal : sub, discount: disc, tax, total, paid, remaining: o.remaining != null ? o.remaining : Math.max(0, total - paid) }); };
+  const ST = q => ({ [B1]: q });
+  const R = [];
+  const t = (name, fn, st) => { const r = { name, st: 'pass', msgs: [] }; if (st === 'pending') { r.st = 'pending'; r.msgs.push(fn); R.push(r); return; } try { fn(r); } catch (e) { r.st = 'fail'; r.msgs.push('خطأ: ' + (e && e.message || e)); } R.push(r); };
+  const eq = (r, label, act, exp, tol = 0.5) => { if (!(Math.abs(num(act) - num(exp)) <= tol)) { r.st = 'fail'; r.msgs.push(label + ': المتوقع ' + fmt(exp) + '، الفعلي ' + fmt(act)); } };
+  const cash = () => A.cashAcc(B1), bank = () => A.bankAcc();
+  function common(r, X, L, o = {}) {
+    const by = {}; L.posts.forEach(p => { by[p.k] = (by[p.k] || 0) + p.a; });
+    const ub = Object.keys(by).filter(k => Math.abs(by[k]) > 0.005); if (ub.length) { r.st = 'fail'; r.msgs.push(ub.length + ' قيد مدينو ≠ دائنو'); }
+    const er = L.diffs.filter(d => d.k === 'err'); if (er.length) { r.st = 'fail'; r.msgs.push('مستند ما اتقيّد: ' + er[0].msg); }
+    if (!o.allowUnbal && L.diffs.some(d => d.k === 'unbal')) { r.st = 'fail'; r.msgs.push('في فرق موازنة'); }
+    if (!o.allowStock && L.diffs.some(d => d.k === 'stock')) { r.st = 'fail'; r.msgs.push('في كمية من غير مستند'); }
+    const a = X.app, s = X.s;
+    eq(r, 'ذمم العملاء = المتبقي', raw(L, S('ar')), sum(a.finals('all'), v => num(v.remaining)));
+    eq(r, 'ذمم الموردين = المتبقي للموردين', -raw(L, S('ap')), apExpected(s));
+    eq(r, 'الأمانات = المحجوز', -raw(L, S('custadv')), sum(s.advances, x => a.advHeld(x)));
+    eq(r, 'سلف الموظفين', raw(L, S('adv')), loansExpected(s));
+    eq(r, 'حساب المخزون = قيمة الأصناف', raw(L, S('inv')), sum(Object.values(L.inv), x => x.v), 1);
+    Object.keys(o.qty || {}).forEach(pn => eq(r, 'كمية ' + pn, (L.inv[pn] || {}).q || 0, o.qty[pn], 1e-6));
+    if (!o.allowOpen && L.docs.some(d => d.ty === 'open')) { r.st = 'fail'; r.msgs.push('اتولّد مخزون افتتاحي تقديري'); }
+  }
+  const go = (over, cfgOver) => { const X = tctx(over, cfgOver); return [X, A.build(X)]; };
+
+  t('بيع نقدي', r => { const [X, L] = go({ purchases: [base()], invoices: [INV({ id: 'tv1', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 2, price: 1500 }] })], stock: ST({ 'TST-1': 8 }) });
+    common(r, X, L, { qty: { 'TST-1': 8 } }); eq(r, 'المخزون', raw(L, S('inv')), 8000); eq(r, 'تكلفة المبيعات', raw(L, S('cogs')), 2000); eq(r, 'المبيعات', -raw(L, S('sales')), 3000); eq(r, 'خزنة الفرع', raw(L, cash()), -7000); });
+  t('بيع آجل ودفعات جزئية كاش وتحويل', r => { const [X, L] = go({ purchases: [base(0)], invoices: [INV({ id: 'tv2', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 3, price: 1500 }], payment: 'آجل', dueDate: '2026-02-01', paid: 4500,
+      payments: [{ id: 'py1', ts: tsOf('2026-01-10'), amount: 1500, method: 'كاش' }, { id: 'py2', ts: tsOf('2026-01-20'), amount: 2000, method: 'تحويل', txnRef: '777' }] })], stock: ST({ 'TST-1': 7 }) });
+    common(r, X, L, { qty: { 'TST-1': 7 } }); eq(r, 'الدين يوم 15/1', rawTo(L, S('ar'), '2026-01-15'), 2000); eq(r, 'خزنة الفرع', raw(L, cash()), 2500); eq(r, 'البنك', raw(L, bank()), 2000); eq(r, 'المستحق للمورّد', -raw(L, S('ap')), 10000); });
+  t('شراء بالوون + مصاريف شحن + سداد جزئي', r => { const p = PU({ id: 'tp3', no: 3, date: '2026-01-02', kind: 'import', currency: '₩', fx: 2.5, rows: [{ pn: 'TST-2', qty: 4, unit: 1000 }], extras: [{ name: 'شحن', amount: 2000 }], paid: 8000, payMethod: 'كاش', payments: [{ id: 'pp1', ts: tsOf('2026-01-15'), date: '2026-01-15', amount: 5000, method: 'تحويل' }] });
+    const [X, L] = go({ purchases: [p], stock: ST({ 'TST-2': 4 }) });
+    common(r, X, L, { qty: { 'TST-2': 4 } }); eq(r, 'إجمالي الشحنة بالجنيه', num(p.totalSdg), 12000); eq(r, 'المخزون', raw(L, S('inv')), 12000); eq(r, 'تكلفة الوحدة', L.inv['TST-2'].v / L.inv['TST-2'].q, 3000); eq(r, 'المستحق للمورّد', -raw(L, S('ap')), 4000); eq(r, 'الخزنة', raw(L, cash()), -3000); eq(r, 'البنك', raw(L, bank()), -5000); });
+  t('خصم الفاتورة', r => { const [X, L] = go({ purchases: [base()], invoices: [INV({ id: 'tv4', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 2, price: 1500 }], discount: 300 })], stock: ST({ 'TST-1': 8 }) });
+    common(r, X, L, { qty: { 'TST-1': 8 } }); eq(r, 'المبيعات قبل الخصم', -raw(L, S('sales')), 3000); eq(r, 'الخصم المسموح', raw(L, S('disc')), 300); eq(r, 'الخزنة', raw(L, cash()), -7300); eq(r, 'صافي المبيعات', -(raw(L, S('sales')) + raw(L, S('disc')) + raw(L, S('ret'))), 2700); });
+  t('خصم عند السداد', r => { const [X, L] = go({ purchases: [base()], invoices: [INV({ id: 'tv5', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 2, price: 1000 }], payment: 'آجل', dueDate: '2026-02-01', discount: 200, total: 1800, paid: 1800,
+      settleDiscounts: [{ ts: tsOf('2026-01-12'), amount: 200 }], payments: [{ id: 'py5', ts: tsOf('2026-01-12'), amount: 1800, method: 'كاش' }] })], stock: ST({ 'TST-1': 8 }) });
+    common(r, X, L, { qty: { 'TST-1': 8 } }); eq(r, 'المبيعات', -raw(L, S('sales')), 2000); eq(r, 'الخصم', raw(L, S('disc')), 200); eq(r, 'الخزنة', raw(L, cash()), -8200); });
+  t('مرتجع جزئي راجع للمخزون مع استرداد كاش', r => { const [X, L] = go({ purchases: [base()], invoices: [INV({ id: 'tv6', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 2, price: 1500 }], total: 3000, paid: 3000,
+      returns: [{ id: 'rt1', no: 1, ts: tsOf('2026-01-08'), rows: [{ pn: 'TST-1', qty: 1, price: 1500 }], value: 1500, debtCut: 0, refund: 1500, method: 'كاش', restock: true }] })], stock: ST({ 'TST-1': 8 }) });
+    common(r, X, L, { qty: { 'TST-1': 8 } }); eq(r, 'المبيعات يوم البيع', -raw(L, S('sales')), 4500); eq(r, 'المرتجع', raw(L, S('ret')), 1500); eq(r, 'تكلفة المبيعات', raw(L, S('cogs')), 2000); eq(r, 'الخزنة يوم 5/1', rawTo(L, cash(), '2026-01-05'), -5500); eq(r, 'الخزنة بعد المرتجع', raw(L, cash()), -7000); });
+  t('مرتجع كامل على دين ما راجع للمخزون', r => { const [X, L] = go({ purchases: [base()], invoices: [INV({ id: 'tv7', d: '2026-01-03', rows: [], payment: 'آجل', dueDate: '2026-02-01', total: 0, paid: 0,
+      returns: [{ id: 'rt2', no: 2, ts: tsOf('2026-01-06'), rows: [{ pn: 'TST-1', qty: 1, price: 1500 }], value: 1500, debtCut: 1500, refund: 0, restock: false }] })], stock: ST({ 'TST-1': 9 }) });
+    common(r, X, L, { qty: { 'TST-1': 9 } }); eq(r, 'المرتجع', raw(L, S('ret')), 1500); eq(r, 'الدين يوم 4/1', rawTo(L, S('ar'), '2026-01-04'), 1500); eq(r, 'تكلفة القطعة التالفة', raw(L, S('cogs')), 1000); });
+  t('دفعة مقدمة: استلام ثم استعمال ثم استرداد', r => { const adv = { id: 'ta1', no: 1, ts: tsOf('2026-01-02'), amount: 5000, method: 'كاش', customer: 'زبون اختبار', branchId: B1, used: 3000, status: 'refunded', refundAmount: 1000, refundLast: 1000, refunds: [{ amount: 1000, ts: tsOf('2026-01-20'), method: 'كاش' }] };
+    const [X, L] = go({ purchases: [base()], advances: [adv], invoices: [INV({ id: 'tv8', d: '2026-01-05', rows: [{ pn: 'TST-1', qty: 1, price: 3000 }], payments: [{ id: 'py8', ts: tsOf('2026-01-05'), amount: 3000, method: 'دفعة مقدمة', advanceId: 'ta1' }] })], stock: ST({ 'TST-1': 9 }) });
+    common(r, X, L, { qty: { 'TST-1': 9 } }); eq(r, 'الأمانة المتبقية', -raw(L, S('custadv')), 1000); eq(r, 'الخزنة', raw(L, cash()), -6000); });
+  t('مصروف + سلفة + راتب بخصم القسط', r => { const [X, L] = go({ expenses: [{ id: 'te1', kind: 'rent', amount: 700, date: '2026-01-05', ts: tsOf('2026-01-05'), branchId: B1 }],
+      loans: [{ id: 'tl1', empId: 'te', date: '2026-01-03', ts: tsOf('2026-01-03'), amount: 1000, monthly: 500, method: 'نقدي', branchId: B1, repaid: [{ month: '2026-01', amount: 500, kind: 'salary' }] }],
+      payroll: [{ id: 'ts1', empId: 'te', month: '2026-01', basic: '5000', net: 4500, loanDeduct: 500, paid: true, method: 'نقدي', date: '2026-01-31', ts: tsOf('2026-01-31'), branchId: B1 }], employees: [{ id: 'te', name: 'موظف اختبار', branchId: B1 }] });
+    common(r, X, L); eq(r, 'الرواتب', raw(L, S('wages')), 5000); eq(r, 'الإيجار', raw(L, A.expAcc('rent')), 700); eq(r, 'السلفة المتبقية', raw(L, S('adv')), 500); eq(r, 'الخزنة', raw(L, cash()), -6200); });
+  t('صرف داخلي ملغي ما بيتقيّد (N4)', r => { const [X, L] = go({ purchases: [base()], writeoffs: [{ id: 'tw1', no: 7001, kind: 'use', branchId: B1, date: '2026-01-05', ts: tsOf('2026-01-05'), lines: [{ pn: 'TST-1', qty: 2, cost: 1000 }], cancelled: true },
+      { id: 'tw2', no: 7002, kind: 'damage', branchId: B1, date: '2026-01-06', ts: tsOf('2026-01-06'), lines: [{ pn: 'TST-1', qty: 1, cost: 1000 }] }], stock: ST({ 'TST-1': 9 }) });
+    common(r, X, L, { qty: { 'TST-1': 9 } }); eq(r, 'مصروف الصرف الداخلي', raw(L, S('writeoff')), 0); eq(r, 'التالف', raw(L, S('invadj')), 1000); eq(r, 'المخزون', raw(L, S('inv')), 9000); });
+  t('مرتجع لمورّد على الحساب', r => { const p = base(2000, { payments: [{ id: 'pr1', ts: tsOf('2026-01-10'), amount: 2000, method: 'مرتجع', returnId: 'tsr1' }] });
+    const [X, L] = go({ purchases: [p], stock: ST({ 'TST-1': 8 }) }, { supRets: [{ id: 'tsr1', no: 1, date: '2026-01-10', ts: tsOf('2026-01-10'), bid: B1, supplier: 'مورّد اختبار', settle: 'credit', rows: [{ pn: 'TST-1', qty: 2 }], amount: 0 }] });
+    common(r, X, L, { qty: { 'TST-1': 8 } }); eq(r, 'المستحق للمورّد', -raw(L, S('ap')), 8000); eq(r, 'المخزون', raw(L, S('inv')), 8000); eq(r, 'فروقات الجرد', raw(L, S('invadj')), 0); });
+  t('تحويل فلوس من الخزنة للبنك', r => { const [X, L] = go({}, { journals: [{ id: 'tj1', no: 1, date: '2026-01-05', ts: tsOf('2026-01-05'), memo: 'إيداع', lines: [{ acc: bank(), dr: 3000 }, { acc: cash(), cr: 3000 }] }] });
+    common(r, X, L); eq(r, 'البنك', raw(L, bank()), 3000); eq(r, 'الخزنة', raw(L, cash()), -3000); eq(r, 'أثرها على الأرباح', sum(L.posts.filter(p => A.isPL(A.acc(p.acc))), p => p.a), 0); });
+  t('قيد ما متوازن بيظهر وما بيتقفل ساكت', r => { const [X, L] = go({}, { journals: [{ id: 'tj2', no: 2, date: '2026-01-05', ts: tsOf('2026-01-05'), memo: 'قيد ناقص', lines: [{ acc: A.expAcc('other'), dr: 1000 }, { acc: cash(), cr: 900 }] }] });
+    common(r, X, L, { allowUnbal: true }); const u = L.diffs.filter(d => d.k === 'unbal'); eq(r, 'عدد الفروقات المكشوفة', u.length, 1, 0); eq(r, 'فروقات تحت المراجعة', raw(L, S('susp')), -100); eq(r, 'الأرصدة الافتتاحية ما اتلمست', raw(L, S('obe')), 0); });
+  t('عجز في الكمية من غير مستند بيمشي للمراجعة مش للأرباح', r => { const [X, L] = go({ purchases: [base()], stock: ST({ 'TST-1': 7 }) });
+    common(r, X, L, { allowStock: true, qty: { 'TST-1': 7 } }); eq(r, 'فروقات تحت المراجعة', raw(L, S('susp')), 3000); eq(r, 'تكلفة المبيعات والتالف', raw(L, S('cogs')) + raw(L, S('invadj')), 0); eq(r, 'المخزون', raw(L, S('inv')), 7000); });
+  t('اختلاف تكلفة الشحن بين شحنتين (متوسط مرجّح)', r => { const p1 = PU({ id: 'tp15a', no: 15, date: '2026-01-02', rows: [{ pn: 'TST-1', qty: 10, unit: 1000 }], extras: [{ name: 'ترحيل', amount: 1000 }], paid: 11000, payMethod: 'كاش' });
+    const p2 = PU({ id: 'tp15b', no: 16, date: '2026-01-04', rows: [{ pn: 'TST-1', qty: 10, unit: 1000 }], extras: [{ name: 'ترحيل', amount: 3000 }], paid: 13000, payMethod: 'كاش' });
+    const [X, L] = go({ purchases: [p1, p2], invoices: [INV({ id: 'tv15', d: '2026-01-06', rows: [{ pn: 'TST-1', qty: 5, price: 2000 }] })], stock: ST({ 'TST-1': 15 }) });
+    common(r, X, L, { qty: { 'TST-1': 15 } }); eq(r, 'تكلفة المبيعات (5 × 1,200)', raw(L, S('cogs')), 6000); eq(r, 'المخزون', raw(L, S('inv')), 18000); });
+  t('بصمة الإقفال بتكشف تعديل فاتورة قديمة', r => { const v = INV({ id: 'tv16', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 2, price: 1500 }] });
+    const [, L1] = go({ purchases: [base()], invoices: [v], stock: ST({ 'TST-1': 8 }) }); const sn = A.snap('2026-01-31', L1);
+    const [, L2] = go({ purchases: [base()], invoices: [v], stock: ST({ 'TST-1': 8 }) }); if (A.snapDiff(sn, A.snap('2026-01-31', L2)).rows.length) { r.st = 'fail'; r.msgs.push('البصمة اتغيّرت من غير تعديل'); }
+    const [, L3] = go({ purchases: [base()], invoices: [INV({ id: 'tv16', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 2, price: 2000 }] })], stock: ST({ 'TST-1': 8 }) }); if (!A.snapDiff(sn, A.snap('2026-01-31', L3)).rows.length) { r.st = 'fail'; r.msgs.push('التعديل ما اتكشف'); } });
+  // أخطاء معروفة: الاختبار بيوري إنها لسه موجودة
+  const known = (name, phase, fn) => t(name, r => { const hit = fn(); if (hit) { r.st = 'known'; r.msgs.push(hit + ' — بيتصلّح في ' + phase); } });
+  known('زيادة كمية من غير مستند', 'المرحلة 4 (N3)', () => { const [, L] = go({ purchases: [base()], stock: ST({ 'TST-1': 12 }) }); const o = L.docs.find(d => d.ty === 'open'); return o ? 'الزيادة دخلت «مخزون افتتاحي» بقيمة ' + fmt(o.amt) + ' بدل ما تظهر فرق' : ''; });
+  known('بيع أكتر من المخزون', 'المرحلة 2 والمرحلة 4 (B6، N3)', () => { const [, L] = go({ purchases: [base(1000, { rows: [{ pn: 'TST-1', qty: 1, unit: 1000 }] })], invoices: [INV({ id: 'tvk', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 3, price: 1500 }] })], stock: ST({ 'TST-1': 0 }) }); const o = L.docs.find(d => d.ty === 'open'); return o ? 'القطعتين الناقصات اتحسبوا «مخزون افتتاحي» مقدّر' : ''; });
+  t('تحويل بضاعة بين الفرعين بقيد وبضاعة في الطريق', 'لسه ما اتبنى — المرحلة 4', 'pending');
+  t('تغيّر سعر الصرف بين الشراء والسداد (فرق عملة)', 'لسه ما اتبنى — المرحلة 5 (B11)', 'pending');
+  t('جرد بمستند: عجز وزيادة', 'لسه ما اتبنى — المرحلة 4 (N16)', 'pending');
+  t('إلغاء فاتورة بمستند بدل الحذف', 'لسه ما اتبنى — المرحلة 2 (B2)', 'pending');
+  t('منع تعديل فترة مقفولة من كل الشاشات', 'لسه ما اتبنى — المرحلة 2 (N11)؛ الكشف شغّال من هسه', 'pending');
+  t('بيع أكتر من المخزون بصلاحية وسبب', 'لسه ما اتبنى — المرحلة 2 (B6)', 'pending');
+  return R;
+}
+A.runTests = () => { A.ensureCfg(); const R = T(); LAST = { pass: 0, fail: 0, known: 0, pending: 0 }; R.forEach(x => { LAST[x.st]++; }); return R; };
+const TC = { pass: ['ناجح', 'g'], fail: ['فشل', 'r'], known: ['خطأ معروف', 'o'], pending: ['لسه ما اتبنى', 'b'] };
+A.testsUI = () => {
+  let R; try { R = A.runTests(); } catch (e) { return A.toast('الاختبارات ما اشتغلت: ' + (e && e.message || e), 'err'); }
+  A.modal({ title: 'الاختبارات الآلية للمحاسبة', w: true, body: `<div class="row" style="margin-bottom:10px">${Object.keys(TC).map(k => `<span class="bdg ${TC[k][1]}">${TC[k][0]}: ${LAST[k]}</span>`).join('')}</div>
+    <p class="sm mut" style="margin:0 0 10px">كل اختبار بيبني دفاتر من مستندات وهمية في الذاكرة ويتأكد إن كل قيد مدينو = دائنو، والعملاء والموردين والأمانات والمخزون مطابقين للدفاتر. بياناتك ما اتلمست.</p>
+    <table class="ln"><thead><tr><th>الاختبار</th><th>النتيجة</th><th>التفاصيل</th></tr></thead><tbody>${R.map(x => `<tr><td>${esc(x.name)}</td><td><span class="bdg ${TC[x.st][1]}">${TC[x.st][0]}</span></td><td class="sm">${esc(x.msgs.join(' • '))}</td></tr>`).join('')}</tbody></table>`,
+    foot: `<button class="ab" onclick="ACC.close();ACC.render()">إغلاق</button>` });
 };
 })();
 
