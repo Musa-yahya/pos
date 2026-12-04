@@ -13,7 +13,7 @@
   [data-m="aside"] { position: fixed !important; top: 0 !important; right: 0; bottom: 0; height: 100vh !important; height: 100dvh !important;
     z-index: 400; width: min(84vw, 300px) !important; box-shadow: -14px 0 40px rgba(0,0,0,.35); }
   [data-m="aside"][style*="width: 0"] { width: 0 !important; box-shadow: none; }
-  [data-m="aside"] nav button { padding: 13px 14px !important; font-size: 15px !important; }
+  [data-m="aside"] nav button { height: 44px !important; padding: 0 14px !important; font-size: 15px !important; }
   [data-m="backdrop"] { display: block; position: fixed; inset: 0; z-index: 399; background: rgba(10,20,40,.45); }
   /* الشريط العلوي: صغير، والحاجات بتلف */
   [data-m="header"] { padding: 8px 10px !important; gap: 8px !important; flex-wrap: wrap; }
@@ -21,7 +21,7 @@
   [data-m="header"] > div:nth-of-type(1) > div:first-child { font-size: 16px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   [data-m="header"] > div:nth-of-type(1) > div:last-child { display: none; }
   [data-m="header"] > div:nth-of-type(2) { gap: 6px !important; flex-wrap: wrap; justify-content: flex-end; }
-  [data-m="header"] > div:nth-of-type(2) > span:first-child { display: none; }
+  [data-m="header"] > div:nth-of-type(2) > span:first-child { display: none !important; }
   /* المحتوى: عمود واحد، ومسافة تحت للشريط السفلي */
   [data-m="content"] { padding: 10px 10px 92px !important; }
   [data-m="content"] [style*="grid-template-columns"]:not([data-keep]) { grid-template-columns: minmax(0, 1fr) !important; }
@@ -29,6 +29,8 @@
   [data-m="content"] [style*="minmax(150px"], [data-m="content"] [style*="minmax(160px"], [data-m="content"] [style*="minmax(165px"],
   [data-m="content"] [style*="minmax(170px"], [data-m="content"] [style*="minmax(180px"], [data-m="content"] [style*="repeat(4"],
   [data-m="content"] [style*="repeat(3"], [data-m="content"] [style*="1fr 1fr 1fr"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  /* كروت لوحة التحكم: اتنين في الصف بدل عمود طويل */
+  [data-m="content"] [style*="justify-items: stretch"][style*="repeat(4"]:not([data-keep]) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   [data-m="content"] table { display: block; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
   [data-m="content"] [style*="min-height: 70vh"] { min-height: 0 !important; }
   /* شاشة البيع: الأصناف فوق، السلة تحت (من غير ما تلزق في الشاشة) */
@@ -37,7 +39,7 @@
   [data-m="cart"] { position: static !important; max-height: none !important; scroll-margin-top: 70px; }
   [data-m="cartfab"] { display: flex; position: fixed; left: 12px; right: 12px; bottom: calc(66px + env(safe-area-inset-bottom)); z-index: 290;
     align-items: center; justify-content: center; gap: 8px; padding: 12px 14px; border: none; border-radius: 12px; background: #c8a24a; color: #152a4a;
-    font-family: inherit; font-weight: 700; font-size: 15px; box-shadow: 0 8px 24px rgba(21,42,74,.28); cursor: pointer; }
+    font-family: inherit; font-weight: 600; font-size: 15px; box-shadow: 0 8px 24px rgba(21,42,74,.28); cursor: pointer; }
   /* الكتابة: ١٦ عشان الآيفون ما يكبّر الشاشة */
   input, select, textarea { font-size: 16px !important; }
   /* النوافذ: قدر الشاشة */
@@ -47,12 +49,12 @@
   [data-m="bottom"] { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 300; background: #fff; border-top: 1px solid #e1e7f0;
     box-shadow: 0 -4px 18px rgba(21,42,74,.08); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
   [data-m="bottom"] button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: none;
-    font-family: inherit; font-size: 11px; color: #5a6577; padding: 6px 2px; cursor: pointer; position: relative; }
-  [data-m="bottom"] button b { font-size: 19px; line-height: 1.1; font-weight: 400; }
-  [data-m="bottom"] button[data-on="1"] { color: #152a4a; font-weight: 700; }
+    font-family: inherit; font-size: 12px; color: #4a5769; padding: 6px 2px; cursor: pointer; position: relative; }
+  [data-m="bottom"] button b { display: flex; align-items: center; justify-content: center; height: 22px; font-weight: 400; }
+  [data-m="bottom"] button[data-on="1"] { color: #152a4a; font-weight: 600; }
   [data-m="bottom"] button[data-on="1"] b { color: #c8a24a; }
   [data-m="bottom"] i { position: absolute; top: 2px; left: 50%; margin-left: 6px; font-style: normal; background: #c8a24a; color: #152a4a;
-    font-size: 9.5px; font-weight: 700; padding: 0 5px; border-radius: 8px; }
+    font-size: 11px; font-weight: 600; line-height: 16px; padding: 0 6px; border-radius: 8px; font-variant-numeric: tabular-nums; }
   /* الشريط العلوي سطر واحد: التاريخ واسم المستخدم وزر تبديل المستخدم ما ليهم مكان في التلفون */
   [data-m="header"] { flex-wrap: nowrap !important; }
   [data-m="header"] > div:nth-of-type(2) { flex-wrap: nowrap !important; flex-shrink: 0; }
@@ -75,7 +77,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- الخطوط ما بتوقف أول رسمة للصفحة (كانت بتخليها بيضا لحدي ما قوقل يرد لو النت تقيل) -->
-<link id="spl-fonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" onerror="this.setAttribute('data-failed','1')">
+<link id="spl-fonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" onerror="this.setAttribute('data-failed','1')">
 <style>
 /* IBM Plex fonts load from Google Fonts above when online; falls back to
    system sans-serif automatically (see font-family stacks below) when offline. */
@@ -87,6 +89,67 @@
   ::-webkit-scrollbar-track{background:transparent}
   @keyframes posfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   @keyframes posspin{to{transform:rotate(360deg)}}
+  /*ic-start: أيقونات خطية — مجموعة واحدة بمقاس واحد ولون الكلام (unslop 2026-12-04) */
+  .ic{display:inline-block;width:16px;height:16px;flex:none;vertical-align:-3px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+  .ic-18{width:18px;height:18px}
+  /* رقم القطعة: زي الاستيكر المطبوع على الكرتونة */
+  .pn{display:inline-block;font-family:'IBM Plex Mono',ui-monospace,Consolas,monospace;font-size:12px;line-height:18px;padding:0 6px;border:1px solid #dfe5ee;border-radius:4px;background:#fff;color:#4a5769;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+  .ic-alert{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E")}
+  .ic-bank{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 21h18M4 10h16M12 3l9 5H3z'/%3E%3Cpath d='M6 10v8M10 10v8M14 10v8M18 10v8'/%3E%3C/svg%3E")}
+  .ic-barcode{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 8v8M12 8v8M16 8v8'/%3E%3C/svg%3E")}
+  .ic-bars{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 21h18M7 17v-5M12 17V7M17 17v-8'/%3E%3C/svg%3E")}
+  .ic-bell{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'/%3E%3Cpath d='M10.3 21a1.9 1.9 0 0 0 3.4 0'/%3E%3C/svg%3E")}
+  .ic-belloff{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.7 3A6 6 0 0 1 18 8c0 2.8.5 4.8 1.2 6.2M17 17H3s3-2 3-9c0-.8.1-1.5.4-2.2'/%3E%3Cpath d='M10.3 21a1.9 1.9 0 0 0 3.4 0M3 3l18 18'/%3E%3C/svg%3E")}
+  .ic-briefcase{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='13' rx='2'/%3E%3Cpath d='M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18'/%3E%3C/svg%3E")}
+  .ic-calendar{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16.5' rx='2'/%3E%3Cpath d='M16 2.5v4M8 2.5v4M3 10h18'/%3E%3C/svg%3E")}
+  .ic-cart{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='20' r='1.4'/%3E%3Ccircle cx='18' cy='20' r='1.4'/%3E%3Cpath d='M2 3h3l2.7 12.2a2 2 0 0 0 2 1.6h8a2 2 0 0 0 2-1.5L21.5 8H6.2'/%3E%3C/svg%3E")}
+  .ic-cash{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='6' width='20' height='12' rx='2'/%3E%3Ccircle cx='12' cy='12' r='2.5'/%3E%3Cpath d='M6 12h.01M18 12h.01'/%3E%3C/svg%3E")}
+  .ic-chat{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a8 8 0 0 1-11.7 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z'/%3E%3C/svg%3E")}
+  .ic-check{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6L9 17l-5-5'/%3E%3C/svg%3E")}
+  .ic-clipboard{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='2.5' width='8' height='4' rx='1'/%3E%3Cpath d='M8 4.5H6a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6.5a2 2 0 0 0-2-2h-2'/%3E%3Cpath d='M9 12h6M9 16h6'/%3E%3C/svg%3E")}
+  .ic-clock{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E")}
+  .ic-dot{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4' fill='black' stroke='none'/%3E%3C/svg%3E")}
+  .ic-down{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
+  .ic-expand{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3'/%3E%3C/svg%3E")}
+  .ic-eye{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E")}
+  .ic-file{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 3v5h5M9 13h6M9 17h4'/%3E%3C/svg%3E")}
+  .ic-go{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 18l-6-6 6-6'/%3E%3C/svg%3E")}
+  .ic-grid{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1.5'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1.5'/%3E%3C/svg%3E")}
+  .ic-history{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 2.6-6.4L3 8'/%3E%3Cpath d='M3 3v5h5M12 7v5l3 2'/%3E%3C/svg%3E")}
+  .ic-hourglass{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 22h14M5 2h14'/%3E%3Cpath d='M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2'/%3E%3C/svg%3E")}
+  .ic-idcard{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Ccircle cx='9' cy='11' r='2'/%3E%3Cpath d='M6 16a3 3 0 0 1 6 0M15 10h3M15 14h3'/%3E%3C/svg%3E")}
+  .ic-menu{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3C/svg%3E")}
+  .ic-minus{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E")}
+  .ic-note{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6M10 3v6.5L7 14h10l-3-4.5V3M12 14v7'/%3E%3C/svg%3E")}
+  .ic-package{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 8l-9-5-9 5v8l9 5 9-5z'/%3E%3Cpath d='M3 8l9 5 9-5M12 13v8'/%3E%3C/svg%3E")}
+  .ic-pencil{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/%3E%3Cpath d='M14.5 5.5l3 3'/%3E%3C/svg%3E")}
+  .ic-percent{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 5L5 19'/%3E%3Ccircle cx='6.5' cy='6.5' r='2.5'/%3E%3Ccircle cx='17.5' cy='17.5' r='2.5'/%3E%3C/svg%3E")}
+  .ic-pin{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z'/%3E%3Ccircle cx='12' cy='9.5' r='2.5'/%3E%3C/svg%3E")}
+  .ic-plus{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}
+  .ic-printer{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9V3h12v6'/%3E%3Cpath d='M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2'/%3E%3Cpath d='M6 14h12v7H6z'/%3E%3C/svg%3E")}
+  .ic-receipt{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3v18l2.5-1.5L10 21l2-1.5 2 1.5 2.5-1.5L19 21V3l-2.5 1.5L14 3l-2 1.5L10 3 7.5 4.5z'/%3E%3Cpath d='M9 9h6M9 13h6'/%3E%3C/svg%3E")}
+  .ic-repeat{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 2l4 4-4 4'/%3E%3Cpath d='M3 11v-1a4 4 0 0 1 4-4h14'/%3E%3Cpath d='M7 22l-4-4 4-4'/%3E%3Cpath d='M21 13v1a4 4 0 0 1-4 4H3'/%3E%3C/svg%3E")}
+  .ic-reprice{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 0 0-14.3-4.9L4 8'/%3E%3Cpath d='M4 3v5h5'/%3E%3Cpath d='M4 13a8 8 0 0 0 14.3 4.9L20 16'/%3E%3Cpath d='M20 21v-5h-5'/%3E%3C/svg%3E")}
+  .ic-restore{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 2.6-6.4L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3C/svg%3E")}
+  .ic-return{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 14l5-5-5-5'/%3E%3Cpath d='M20 9H9.5a5.5 5.5 0 0 0 0 11H13'/%3E%3C/svg%3E")}
+  .ic-safe{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='15' rx='2'/%3E%3Ccircle cx='12' cy='11.5' r='3'/%3E%3Cpath d='M12 8.5v1M7 19v2M17 19v2'/%3E%3C/svg%3E")}
+  .ic-scale{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v18M7 21h10M4 7h16M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z'/%3E%3C/svg%3E")}
+  .ic-search{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E")}
+  .ic-shelves{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 3v18M20 3v18M4 9h16M4 15h16'/%3E%3C/svg%3E")}
+  .ic-sliders{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12'/%3E%3Ccircle cx='16' cy='6' r='2'/%3E%3Ccircle cx='10' cy='12' r='2'/%3E%3Ccircle cx='18' cy='18' r='2'/%3E%3C/svg%3E")}
+  .ic-star{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z'/%3E%3C/svg%3E")}
+  .ic-store{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9l1.5-5h15L21 9'/%3E%3Cpath d='M3 9h18v1a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z'/%3E%3Cpath d='M5 13v8h14v-8M10 21v-5h4v5'/%3E%3C/svg%3E")}
+  .ic-swap{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 3l4 4-4 4'/%3E%3Cpath d='M20 7H4'/%3E%3Cpath d='M8 21l-4-4 4-4'/%3E%3Cpath d='M4 17h16'/%3E%3C/svg%3E")}
+  .ic-sync{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-2.6-6.4L21 8'/%3E%3Cpath d='M21 3v5h-5'/%3E%3C/svg%3E")}
+  .ic-tag{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.6 3H5a2 2 0 0 0-2 2v7.6l9.7 9.7a1.5 1.5 0 0 0 2.1 0l6.5-6.5a1.5 1.5 0 0 0 0-2.1z'/%3E%3Ccircle cx='7.5' cy='7.5' r='1.5'/%3E%3C/svg%3E")}
+  .ic-trash{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6'/%3E%3C/svg%3E")}
+  .ic-trend{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17l6-6 4 4 8-8'/%3E%3Cpath d='M15 7h6v6'/%3E%3C/svg%3E")}
+  .ic-truck{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5h12v11H2z'/%3E%3Cpath d='M14 9h4l3 4v3h-7'/%3E%3Ccircle cx='6' cy='18' r='2'/%3E%3Ccircle cx='17' cy='18' r='2'/%3E%3C/svg%3E")}
+  .ic-users{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20a6.5 6.5 0 0 1 13 0'/%3E%3Cpath d='M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20a6.5 6.5 0 0 0-4-6'/%3E%3C/svg%3E")}
+  .ic-wallet{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 7V5.5A1.5 1.5 0 0 0 17.5 4H5a2 2 0 0 0 0 4h14a1 1 0 0 1 1 1v3'/%3E%3Cpath d='M3 6v12a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-3'/%3E%3Cpath d='M21 12v4h-4a2 2 0 0 1 0-4z'/%3E%3C/svg%3E")}
+  .ic-warehouse{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 21V8l9-5 9 5v13'/%3E%3Cpath d='M7 21v-8h10v8M7 17h10'/%3E%3C/svg%3E")}
+  .ic-x{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6L6 18M6 6l12 12'/%3E%3C/svg%3E")}
+  /*ic-end*/
   /* علامة الكتابة (المؤشر «I» والخط اللي بينبض) في خانات الكتابة والبحث بس (2026-09-28،
      «ما داير لمن ادوس في اي شي يعمل لي علامة كأني داير اكتب»). الضغط على نص عادي أو
      كرت أو جدول ما بيطلّع مؤشر كتابة — حتى لو «التصفح بالمؤشر» (F7) شغّال في كروم.
@@ -641,27 +704,27 @@
   }
 </style>
 </helmet>
-<div dir="rtl" style="display:flex;min-height:100vh;background:#eef2f7;font-family:'IBM Plex Sans Arabic','IBM Plex Sans',sans-serif;color:#16294a">
+<div dir="rtl" style="display:flex;min-height:100vh;background:#eef2f7;font-family:'IBM Plex Sans Arabic','IBM Plex Sans',sans-serif;color:#152a4a">
 
   <aside data-m="aside" style="{{ asideStyle }}">
-    <div style="padding:20px 18px 16px;display:flex;align-items:center;gap:11px;border-bottom:1px solid rgba(255,255,255,.08)">
+    <div style="padding:20px 16px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(255,255,255,.08)">
       <sc-if value="{{ hasLogo }}" hint-placeholder-val="{{ false }}"><img src="{{ logoSrc }}" alt="" style="width:44px;height:44px;border-radius:50%;flex-shrink:0;object-fit:contain"></sc-if>
       <div style="line-height:1.25">
-        <div style="font-size:16px;font-weight:700;color:#fff">{{ co.companyName }}</div>
+        <div style="font-size:16px;font-weight:600;color:#fff">{{ co.companyName }}</div>
         <div style="font-size:10px;letter-spacing:2px;color:#c8a24a;font-family:'IBM Plex Sans',sans-serif">{{ coTag }}</div>
       </div>
     </div>
-    <nav style="flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:3px;overflow:auto">
+    <nav style="flex:1;padding:12px 8px;display:flex;flex-direction:column;gap:2px;overflow:auto">
       <sc-for list="{{ nav }}" as="n" hint-placeholder-count="8">
         <button sc-camel-on-click="{{ n.go }}" style="{{ n.style }}">
-          <span style="font-size:16px;width:22px;text-align:center;opacity:.9">{{ n.glyph }}</span>
+          <span class="ic {{ n.ic }}" style="{{ n.icStyle }}"></span>
           <span style="flex:1;text-align:right">{{ n.label }}</span>
-          <sc-if value="{{ n.badge }}" hint-placeholder-val="{{ false }}"><span style="background:#c8a24a;color:#152a4a;font-size:10px;font-weight:700;padding:1px 7px;border-radius:9px;font-family:'IBM Plex Sans',sans-serif">{{ n.badge }}</span></sc-if>
+          <sc-if value="{{ n.badge }}" hint-placeholder-val="{{ false }}"><span style="background:#c8a24a;color:#152a4a;font-size:12px;font-weight:600;line-height:18px;padding:0 8px;border-radius:9px;font-family:'IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums">{{ n.badge }}</span></sc-if>
         </button>
       </sc-for>
     </nav>
-    <div style="padding:14px 16px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#8ea0bd;font-family:'IBM Plex Sans',sans-serif">
-      <div style="color:#c8a24a;font-weight:600;margin-bottom:2px">● متصل — يعمل بدون إنترنت</div>
+    <div style="padding:16px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;color:#8ea0bd;font-family:'IBM Plex Sans',sans-serif;line-height:1.7">
+      <div style="color:#c8a24a;font-weight:500;display:flex;align-items:center;gap:8px"><span style="width:6px;height:6px;border-radius:50%;background:#c8a24a;flex:none"></span>متصل — يعمل بدون إنترنت</div>
       نسخة تجريبية • {{ total }} صنف
     </div>
   </aside>
@@ -669,28 +732,28 @@
   <sc-if value="{{ mBackdrop }}" hint-placeholder-val="{{ false }}"><div data-m="backdrop" sc-camel-on-click="{{ toggleNav }}"></div></sc-if>
   <main style="flex:1;min-width:0;display:flex;flex-direction:column">
     <header data-m="header" style="background:#fff;border-bottom:1px solid #e1e7f0;padding:14px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:20">
-      <button sc-camel-on-click="{{ toggleNav }}" title="إظهار/إخفاء القائمة" style="border:1px solid #dbe2ec;background:#fff;border-radius:9px;width:40px;height:40px;font-size:18px;cursor:pointer;color:#152a4a;flex-shrink:0;line-height:1">☰</button>
+      <button sc-camel-on-click="{{ toggleNav }}" title="إظهار/إخفاء القائمة" style="border:1px solid #d8e0eb;background:#fff;border-radius:8px;width:40px;height:40px;cursor:pointer;color:#152a4a;flex-shrink:0;display:flex;align-items:center;justify-content:center"><span class="ic ic-menu ic-18"></span></button>
       <div style="flex:1">
-        <div style="font-size:19px;font-weight:700;color:#152a4a">{{ screenTitle }}</div>
-        <div style="font-size:12px;color:#7d8aa0">{{ screenSub }}</div>
+        <div style="font-size:20px;font-weight:600;color:#152a4a;line-height:1.35">{{ screenTitle }}</div>
+        <div style="font-size:13px;color:#7d8aa0">{{ screenSub }}</div>
       </div>
-      <div style="display:flex;align-items:center;gap:10px">
-        <span title="يتم حفظ كل تعديل تلقائياً" style="{{ saveStyle }}">{{ saveLabel }}</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span title="يتم حفظ كل تعديل تلقائياً" style="{{ saveStyle }}"><span class="ic {{ saveIc }}" style="width:14px;height:14px"></span>{{ saveLabel }}</span>
         <sc-if value="{{ sy.chipOn }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sy.chipGo }}" title="{{ sy.chipTitle }}" style="{{ sy.chipStyle }}">{{ sy.chip }}</button></sc-if>
         <!-- تنبيهات واقفة؟ لازم تبان في الشريط عشان ما تتنسى واقفة -->
         <sc-if value="{{ hasMuted }}" hint-placeholder-val="{{ false }}">
-          <button sc-camel-on-click="{{ goAlertSettings }}" title="{{ mutedTitle }}" style="font-size:11px;font-weight:600;padding:5px 10px;border-radius:20px;border:1px solid #f0dcb4;background:#fff7e9;color:#b9822a;white-space:nowrap;cursor:pointer;font-family:inherit">🔕 {{ mutedLabel }}</button>
+          <button sc-camel-on-click="{{ goAlertSettings }}" title="{{ mutedTitle }}" style="font-size:12px;font-weight:500;padding:4px 10px;border-radius:20px;border:1px solid #f0dcb4;background:#fff7e9;color:#b9822a;white-space:nowrap;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px"><span class="ic ic-belloff" style="width:14px;height:14px"></span>{{ mutedLabel }}</button>
         </sc-if>
-        <button sc-camel-on-click="{{ openBranchPicker }}" title="الفرع الذي تعمل عليه — اضغط للتبديل" style="display:flex;align-items:center;gap:7px;border:1px solid #dbe2ec;background:#fff;border-radius:9px;padding:7px 12px;font-family:inherit;font-size:12px;cursor:pointer;color:#1d3a63" style-hover="border-color:#c8a24a;background:#fffdf7">
-          <span style="color:#c8a24a">⌂</span><span style="font-weight:600">{{ branchLabel }}</span>
-          <sc-if value="{{ hasBranches }}" hint-placeholder-val="{{ true }}"><span style="color:#9aa6ba;font-size:10px">▼</span></sc-if>
+        <button sc-camel-on-click="{{ openBranchPicker }}" title="الفرع الذي تعمل عليه — اضغط للتبديل" style="display:flex;align-items:center;gap:8px;border:1px solid #d8e0eb;background:#fff;border-radius:8px;padding:8px 12px;font-family:inherit;font-size:13px;cursor:pointer;color:#1d3a63" style-hover="border-color:#c8a24a;background:#fffdf7">
+          <span class="ic ic-store" style="color:#a9852f"></span><span style="font-weight:500">{{ branchLabel }}</span>
+          <sc-if value="{{ hasBranches }}" hint-placeholder-val="{{ true }}"><span class="ic ic-down" style="color:#7d8aa0;width:14px;height:14px"></span></sc-if>
         </button>
-        <div style="text-align:left;font-family:'IBM Plex Sans',sans-serif;font-size:12px;color:#7d8aa0">{{ todayLabel }}</div>
-        <button sc-camel-on-click="{{ switchUser }}" title="تبديل المستخدم" style="border:1px solid #dbe2ec;background:#fff;border-radius:9px;padding:7px 12px;font-family:inherit;font-size:12px;cursor:pointer;color:#1d3a63">⇄ {{ roleLabel }}</button>
-        <div style="width:38px;height:38px;border-radius:50%;background:#152a4a;color:#c8a24a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">{{ userInitial }}</div>
+        <div style="text-align:left;font-family:'IBM Plex Sans',sans-serif;font-size:13px;color:#7d8aa0;padding:0 4px">{{ todayLabel }}</div>
+        <button sc-camel-on-click="{{ switchUser }}" title="تبديل المستخدم" style="border:1px solid #d8e0eb;background:#fff;border-radius:8px;padding:8px 12px;font-family:inherit;font-size:13px;cursor:pointer;color:#1d3a63;display:inline-flex;align-items:center;gap:6px"><span class="ic ic-repeat" style="width:14px;height:14px"></span>{{ roleLabel }}</button>
+        <div style="width:36px;height:36px;border-radius:50%;background:#152a4a;color:#c8a24a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">{{ userInitial }}</div>
         <div style="line-height:1.2">
-          <div style="font-size:13px;font-weight:600">{{ employeeName }}</div>
-          <div style="font-size:11px;color:#7d8aa0">{{ employeeRole }}</div>
+          <div style="font-size:14px;font-weight:600">{{ employeeName }}</div>
+          <div style="font-size:12px;color:#7d8aa0">{{ employeeRole }}</div>
         </div>
       </div>
     </header>
@@ -698,17 +761,17 @@
     <div data-m="content" style="flex:1;padding:24px;animation:posfade .25s ease">
       <!-- 📱 الشريط السفلي (التلفون بس) -->
       <nav data-m="bottom">
-        <sc-for list="{{ mNav }}" as="b" hint-placeholder-count="4"><button sc-camel-on-click="{{ b.go }}" data-on="{{ b.on }}"><b>{{ b.glyph }}</b><span>{{ b.label }}</span><sc-if value="{{ b.badge }}" hint-placeholder-val="{{ false }}"><i>{{ b.badge }}</i></sc-if></button></sc-for>
-        <button sc-camel-on-click="{{ toggleNav }}" data-on="0"><b>☰</b><span>المزيد</span></button>
+        <sc-for list="{{ mNav }}" as="b" hint-placeholder-count="4"><button sc-camel-on-click="{{ b.go }}" data-on="{{ b.on }}"><b><span class="ic {{ b.ic }}" style="width:20px;height:20px"></span></b><span>{{ b.label }}</span><sc-if value="{{ b.badge }}" hint-placeholder-val="{{ false }}"><i>{{ b.badge }}</i></sc-if></button></sc-for>
+        <button sc-camel-on-click="{{ toggleNav }}" data-on="0"><b><span class="ic ic-menu" style="width:20px;height:20px"></span></b><span>المزيد</span></button>
       </nav>
-      <sc-if value="{{ mCartOn }}" hint-placeholder-val="{{ false }}"><button data-m="cartfab" sc-camel-on-click="{{ mCartGo }}">{{ mCartLabel }}</button></sc-if>
+      <sc-if value="{{ mCartOn }}" hint-placeholder-val="{{ false }}"><button data-m="cartfab" sc-camel-on-click="{{ mCartGo }}"><span class="ic ic-cart ic-18"></span>{{ mCartLabel }}<span class="ic ic-down ic-18"></span></button></sc-if>
 
       <!-- CRASH / POWER-CUT RECOVERY BANNER -->
       <sc-if value="{{ hasRecovered }}" hint-placeholder-val="{{ false }}">
         <div style="display:flex;align-items:center;gap:12px;background:#eef7ff;border:1px solid #bcdcf7;border-radius:12px;padding:12px 16px;margin-bottom:16px">
-          <span style="font-size:18px;color:#1d6fa5">↺</span>
-          <div style="flex:1;font-size:13px;color:#17405e;line-height:1.7">{{ recoveredText }}</div>
-          <button sc-camel-on-click="{{ dismissRecovered }}" style="border:none;background:rgba(29,111,165,.12);color:#1d6fa5;border-radius:8px;padding:6px 12px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">حسناً</button>
+          <span class="ic ic-restore ic-18" style="color:#1d6fa5"></span>
+          <div style="flex:1;font-size:14px;color:#17405e;line-height:1.7">{{ recoveredText }}</div>
+          <button sc-camel-on-click="{{ dismissRecovered }}" style="border:none;background:rgba(29,111,165,.12);color:#1d6fa5;border-radius:8px;padding:6px 12px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer">حسناً</button>
         </div>
       </sc-if>
 
@@ -716,21 +779,21 @@
       <sc-if value="{{ debtBarOn }}" hint-placeholder-val="{{ false }}">
         <div style="background:#fff4e5;border:1px solid #f0c98a;border-radius:12px;padding:12px 16px;margin-bottom:16px">
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-            <span style="font-size:19px">🔔</span>
-            <div style="flex:1;min-width:180px;font-size:13px;color:#8a5a12;line-height:1.7"><b>تنبيه المساعد الذكي:</b> {{ debtBarText }}</div>
-            <button sc-camel-on-click="{{ debtBarGo }}" style="border:none;background:#c8a24a;color:#fff;border-radius:8px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap">شاشة الديون</button>
-            <button sc-camel-on-click="{{ debtBarAsk }}" style="border:1px solid #e0c48a;background:#fff;color:#8a5a12;border-radius:8px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap">اسأل المساعد</button>
-            <button sc-camel-on-click="{{ debtBarSnooze }}" title="زحّ التنبيه ده لوقت تاني" style="border:1px solid #e0c48a;background:#fff;color:#8a5a12;border-radius:8px;padding:7px 12px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap">⏰ أجّله</button>
-            <button sc-camel-on-click="{{ debtBarHide }}" title="إخفاء التنبيه لحد ما تقفل البرنامج" style="border:none;background:transparent;color:#b08a3a;font-size:16px;cursor:pointer;line-height:1">✕</button>
+            <span class="ic ic-bell ic-18" style="color:#b9822a"></span>
+            <div style="flex:1;min-width:180px;font-size:14px;color:#8a5a12;line-height:1.7"><b style="font-weight:600">تنبيه المساعد الذكي:</b> {{ debtBarText }}</div>
+            <button sc-camel-on-click="{{ debtBarGo }}" style="border:none;background:#c8a24a;color:#fff;border-radius:8px;padding:8px 12px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">شاشة الديون</button>
+            <button sc-camel-on-click="{{ debtBarAsk }}" style="border:1px solid #e0c48a;background:#fff;color:#8a5a12;border-radius:8px;padding:8px 12px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">اسأل المساعد</button>
+            <button sc-camel-on-click="{{ debtBarSnooze }}" title="تأجيل التنبيه لوقت لاحق" style="border:1px solid #e0c48a;background:#fff;color:#8a5a12;border-radius:8px;padding:8px 12px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"><span class="ic ic-clock"></span>تأجيل</button>
+            <button sc-camel-on-click="{{ debtBarHide }}" title="إخفاء التنبيه حتى إغلاق البرنامج" style="border:none;background:transparent;color:#b08a3a;cursor:pointer;display:flex;align-items:center;padding:4px"><span class="ic ic-x"></span></button>
           </div>
           <sc-if value="{{ debtSnoozeOpen }}" hint-placeholder-val="{{ false }}">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed #e0c48a">
-              <span style="font-size:11.5px;color:#8a5a12;font-weight:700">زحّه لمدة:</span>
+              <span style="font-size:13px;color:#8a5a12;font-weight:600">تأجيل لمدة</span>
               <sc-for list="{{ debtSnoozeBtns }}" as="b" hint-placeholder-count="5">
                 <button sc-camel-on-click="{{ b.set }}" style="{{ b.style }}">{{ b.label }}</button>
               </sc-for>
               <span style="flex:1"></span>
-              <button sc-camel-on-click="{{ closeSnooze }}" style="border:none;background:transparent;color:#b08a3a;font-size:11.5px;cursor:pointer;font-family:inherit">إلغاء</button>
+              <button sc-camel-on-click="{{ closeSnooze }}" style="border:none;background:transparent;color:#b08a3a;font-size:13px;cursor:pointer;font-family:inherit">إلغاء</button>
             </div>
           </sc-if>
         </div>
@@ -739,54 +802,52 @@
       <!-- وضع «تاريخ قديم» شغّال: لازم يكون واضح في كل شاشة، عشان ما تتسجّل
            فاتورة النهاردة بتاريخ فات من غير ما حد ياخد باله -->
       <sc-if value="{{ saleDateOn }}" hint-placeholder-val="{{ false }}">
-        <div style="display:flex;align-items:center;gap:12px;background:#fff4e5;border:1.5px solid #e0a83a;border-radius:12px;padding:12px 16px;margin-bottom:16px">
-          <span style="font-size:19px">⏳</span>
-          <div style="flex:1;font-size:13px;color:#8a5a12;line-height:1.7"><b>وضع إدخال الفواتير القديمة:</b> أي فاتورة تعملها الآن ستُسجَّل بتاريخ <b>{{ saleDateText }}</b> وتدخل في مبيعات ذلك اليوم.</div>
-          <button sc-camel-on-click="{{ clearSaleDate }}" style="border:none;background:#c8a24a;color:#152a4a;border-radius:8px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">✕ رجّع لتاريخ اليوم</button>
+        <div style="display:flex;align-items:center;gap:12px;background:#fff4e5;border:1px solid #e0a83a;border-radius:12px;padding:12px 16px;margin-bottom:16px">
+          <span class="ic ic-hourglass ic-18" style="color:#b9822a"></span>
+          <div style="flex:1;font-size:14px;color:#8a5a12;line-height:1.7"><b style="font-weight:600">وضع إدخال الفواتير القديمة:</b> أي فاتورة تُنشئها الآن ستُسجَّل بتاريخ <b style="font-weight:600">{{ saleDateText }}</b> وتدخل في مبيعات ذلك اليوم.</div>
+          <button sc-camel-on-click="{{ clearSaleDate }}" style="border:none;background:#c8a24a;color:#152a4a;border-radius:8px;padding:8px 12px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px"><span class="ic ic-x"></span>العودة لتاريخ اليوم</button>
         </div>
       </sc-if>
 
       <!-- DASHBOARD -->
       <sc-if value="{{ isDashboard }}" hint-placeholder-val="{{ true }}">
-        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px">
+        <!-- كروت الأرقام: صف المبيعات (مبيعات اليوم هي اللحظة البارزة) + صف أصغر للمخزون والديون -->
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-items:stretch;gap:16px;margin-bottom:16px">
           <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="6">
-            <button sc-camel-on-click="{{ k.go }}" title="اضغط تشوف تفاصيل الرقم دا" style="{{ k.cardStyle }}" style-hover="border-color:#c8a24a;box-shadow:0 4px 14px rgba(20,36,74,.10)">
-              <div style="display:flex;align-items:center;justify-content:space-between">
-                <div style="font-size:12px;color:#7d8aa0">{{ k.label }}</div>
-                <span style="font-size:15px;color:{{ k.accent }}">{{ k.glyph }}</span>
-              </div>
-              <div style="font-size:26px;font-weight:700;color:#152a4a;margin-top:6px;font-family:'IBM Plex Sans',sans-serif">{{ k.value }}</div>
-              <div style="font-size:11px;color:{{ k.accent }};margin-top:2px">{{ k.sub }}</div>
+            <button sc-camel-on-click="{{ k.go }}" title="اضغط لعرض التفاصيل" style="{{ k.cardStyle }}" style-hover="border-color:#c8a24a">
+              <div style="{{ k.labelStyle }}">{{ k.label }}</div>
+              <div style="{{ k.valueStyle }}">{{ k.value }}</div>
+              <div style="{{ k.subStyle }}">{{ k.sub }}</div>
             </button>
           </sc-for>
         </div>
 
         <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:start">
           <div style="display:flex;flex-direction:column;gap:16px">
-            <div style="background:#fff;border:1px solid #e6ebf3;border-radius:14px;padding:18px">
-              <div style="font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">مبيعات الأسبوع <span style="font-size:11.5px;font-weight:500;color:#8592a6">{{ weekBarsLabel }}</span></div>
-              <div style="display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:8px">
+            <div style="background:#fff;border:1px solid #e3e9f1;border-radius:14px;padding:20px">
+              <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:16px"><span style="font-size:16px;font-weight:600">مبيعات الأسبوع</span><span style="font-size:13px;color:#7d8aa0">{{ weekBarsLabel }}</span></div>
+              <div style="display:flex;align-items:flex-end;gap:12px;height:168px">
                 <sc-for list="{{ weekBars }}" as="b" hint-placeholder-count="7">
-                  <div sc-camel-on-click="{{ b.go }}" title="افتح فواتير هذا اليوم" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;cursor:pointer">
-                    <div style="font-size:10px;color:#7d8aa0;font-family:'IBM Plex Sans',sans-serif">{{ b.val }}</div>
-                    <div style="width:100%;border-radius:6px 6px 0 0;background:{{ b.color }};height:{{ b.h }}"></div>
-                    <div style="font-size:11px;color:#7d8aa0">{{ b.label }}</div>
+                  <div sc-camel-on-click="{{ b.go }}" title="فتح فواتير هذا اليوم" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;cursor:pointer">
+                    <div style="{{ b.valStyle }}">{{ b.val }}</div>
+                    <div style="width:100%;border-radius:4px 4px 0 0;background:{{ b.color }};height:{{ b.h }}"></div>
+                    <div style="{{ b.labelStyle }}">{{ b.label }}</div>
                   </div>
                 </sc-for>
               </div>
             </div>
-            <div style="background:#fff;border:1px solid #e6ebf3;border-radius:14px;padding:18px">
-              <div style="font-weight:700;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between"><span>آخر الفواتير</span><button sc-camel-on-click="{{ goInvoices }}" style="border:1px solid #dbe2ec;background:#fff;border-radius:8px;padding:5px 11px;font-size:11.5px;font-family:inherit;font-weight:600;cursor:pointer;color:#1d3a63">كل الفواتير ↗</button></div>
-              <sc-raw-table style="width:100%;border-collapse:collapse;font-size:13px">
+            <div style="background:#fff;border:1px solid #e3e9f1;border-radius:14px;padding:20px">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><span style="font-size:16px;font-weight:600">آخر الفواتير</span><button sc-camel-on-click="{{ goInvoices }}" style="border:1px solid #d8e0eb;background:#fff;border-radius:8px;padding:4px 8px 4px 12px;font-size:13px;font-family:inherit;cursor:pointer;color:#1d3a63;display:inline-flex;align-items:center;gap:4px">كل الفواتير<span class="ic ic-go" style="width:14px;height:14px"></span></button></div>
+              <sc-raw-table style="width:100%;border-collapse:collapse;font-size:14px">
                 <sc-raw-tbody>
                   <sc-for list="{{ latestInvoices }}" as="v" hint-placeholder-count="5">
-                    <sc-raw-tr style="border-bottom:1px solid #f0f3f8">
-                      <sc-raw-td style="padding:9px 4px;font-family:'IBM Plex Sans',sans-serif;color:#7d8aa0">#{{ v.no }}</sc-raw-td>
-                      <sc-raw-td style="padding:9px 4px;font-weight:500">{{ v.customer }}</sc-raw-td>
-                      <sc-raw-td style="padding:9px 4px;color:#7d8aa0">{{ v.time }}</sc-raw-td>
-                      <sc-raw-td style="padding:9px 4px">{{ v.payTag }}</sc-raw-td>
-                      <sc-raw-td style="padding:9px 4px;text-align:left;font-weight:700;color:#152a4a;font-family:'IBM Plex Sans',sans-serif">{{ v.total }}</sc-raw-td>
-                      <sc-raw-td style="padding:9px 4px;text-align:left;white-space:nowrap"><button sc-camel-on-click="{{ v.open }}" style="border:1px solid #dbe2ec;background:#fff;border-radius:7px;padding:4px 9px;font-size:11px;font-family:inherit;cursor:pointer;color:#1d3a63;margin-left:5px">👁 عرض</button><sc-if value="{{ canEditInvoices }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ v.edit }}" style="border:1px solid #dbe2ec;background:#fff;border-radius:7px;padding:4px 9px;font-size:11px;font-family:inherit;cursor:pointer;color:#1d3a63">✎ تعديل</button></sc-if></sc-raw-td>
+                    <sc-raw-tr style="border-bottom:1px solid #e3e9f1">
+                      <sc-raw-td style="padding:8px 4px;font-family:'IBM Plex Sans',sans-serif;color:#7d8aa0;font-variant-numeric:tabular-nums">#{{ v.no }}</sc-raw-td>
+                      <sc-raw-td style="padding:8px 4px;font-weight:500"><bdi>{{ v.customer }}</bdi></sc-raw-td>
+                      <sc-raw-td style="padding:8px 4px;color:#7d8aa0;font-variant-numeric:tabular-nums">{{ v.time }}</sc-raw-td>
+                      <sc-raw-td style="padding:8px 4px;color:#4a5769">{{ v.payTag }}</sc-raw-td>
+                      <sc-raw-td style="padding:8px 4px;text-align:left;font-weight:600;color:#152a4a;font-family:'IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums">{{ v.total }}</sc-raw-td>
+                      <sc-raw-td style="padding:8px 4px;text-align:left;white-space:nowrap"><button sc-camel-on-click="{{ v.open }}" style="border:1px solid #d8e0eb;background:#fff;border-radius:8px;padding:4px 8px;font-size:12px;font-family:inherit;cursor:pointer;color:#1d3a63;margin-left:4px;display:inline-flex;align-items:center;gap:4px"><span class="ic ic-eye" style="width:14px;height:14px"></span>عرض</button><sc-if value="{{ canEditInvoices }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ v.edit }}" style="border:1px solid #d8e0eb;background:#fff;border-radius:8px;padding:4px 8px;font-size:12px;font-family:inherit;cursor:pointer;color:#1d3a63;display:inline-flex;align-items:center;gap:4px"><span class="ic ic-pencil" style="width:14px;height:14px"></span>تعديل</button></sc-if></sc-raw-td>
                     </sc-raw-tr>
                   </sc-for>
                 </sc-raw-tbody>
@@ -795,52 +856,52 @@
           </div>
 
           <div style="display:flex;flex-direction:column;gap:16px">
-            <div style="background:linear-gradient(160deg,#152a4a,#1d3a63);border-radius:14px;padding:18px;color:#eaf0fa">
-              <div style="display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:12px">
-                <span style="color:#c8a24a">◆</span><span style="flex:1">تنبيهات المساعد الذكي</span>
+            <div style="background:#fff;border:1px solid #e3e9f1;border-radius:14px;padding:20px">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+                <span class="ic ic-bell" style="color:#a9852f"></span><span style="flex:1;font-size:16px;font-weight:600">تنبيهات المساعد الذكي</span>
                 <sc-if value="{{ canSnoozeTips }}" hint-placeholder-val="{{ true }}">
-                  <button sc-camel-on-click="{{ tipsSnooze }}" title="زحّ النصائح العامة" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:7px;padding:3px 9px;font-size:11px;font-family:inherit;cursor:pointer">⏰</button>
+                  <button sc-camel-on-click="{{ tipsSnooze }}" title="تأجيل النصائح العامة" style="border:1px solid #d8e0eb;background:#fff;color:#4a5769;border-radius:8px;padding:4px 8px;font-family:inherit;cursor:pointer;display:flex;align-items:center"><span class="ic ic-clock"></span></button>
                 </sc-if>
               </div>
               <sc-if value="{{ tipsSnoozeOpen }}" hint-placeholder-val="{{ false }}">
-                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:11px;padding-bottom:11px;border-bottom:1px dashed rgba(255,255,255,.18)">
-                  <span style="font-size:11px;color:#a9bcd8;font-weight:700">زحّها لمدة:</span>
+                <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:12px;border-bottom:1px dashed #e3e9f1">
+                  <span style="font-size:12px;color:#4a5769;font-weight:600">تأجيل لمدة</span>
                   <sc-for list="{{ tipsSnoozeBtns }}" as="b" hint-placeholder-count="5">
                     <button sc-camel-on-click="{{ b.set }}" style="{{ b.style }}">{{ b.label }}</button>
                   </sc-for>
                 </div>
               </sc-if>
               <sc-if value="{{ aiAlertsEmpty }}" hint-placeholder-val="{{ false }}">
-                <div style="font-size:12.5px;color:#a9bcd8;line-height:1.9;padding:8px 0">{{ aiAlertsMutedNote }}</div>
+                <div style="font-size:13px;color:#7d8aa0;line-height:1.8;padding:8px 0">{{ aiAlertsMutedNote }}</div>
               </sc-if>
-              <div style="display:flex;flex-direction:column;gap:10px">
+              <div style="display:flex;flex-direction:column;gap:8px">
                 <sc-for list="{{ aiAlerts }}" as="a" hint-placeholder-count="4">
-                  <div style="display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.5">
-                    <span style="color:{{ a.dot }};margin-top:2px">●</span><span>{{ a.text }}</span>
+                  <div style="display:flex;gap:8px;align-items:baseline;font-size:13px;line-height:1.7;color:#152a4a">
+                    <span style="width:6px;height:6px;border-radius:50%;background:{{ a.dot }};flex:none;transform:translateY(-2px)"></span><span>{{ a.text }}</span>
                   </div>
                 </sc-for>
               </div>
-              <button sc-camel-on-click="{{ goAi }}" style="margin-top:14px;width:100%;padding:9px;border:1px solid rgba(200,162,74,.5);background:rgba(200,162,74,.14);color:#e7c987;border-radius:9px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer">افتح المساعد الذكي ↗</button>
+              <button sc-camel-on-click="{{ goAi }}" style="margin-top:16px;width:100%;padding:8px;border:1px solid #d8e0eb;background:#fff;color:#1d3a63;border-radius:8px;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px" style-hover="border-color:#c8a24a">فتح المساعد الذكي<span class="ic ic-go" style="width:14px;height:14px"></span></button>
             </div>
-            <div style="background:#fff;border:1px solid #e6ebf3;border-radius:14px;padding:18px">
-              <div style="font-weight:700;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>منتجات قليلة الكمية</span><button sc-camel-on-click="{{ goLowStock }}" title="افتح المخزون مفلتر على الناقص" style="border:1px solid #f2d6d1;background:#fff;color:#c0392b;border-radius:7px;padding:3px 9px;font-size:11px;font-family:inherit;font-weight:700;cursor:pointer">{{ lowCount }} ↗</button></div>
-              <div style="display:flex;flex-direction:column;gap:8px;max-height:180px;overflow:auto">
+            <div style="background:#fff;border:1px solid #e3e9f1;border-radius:14px;padding:20px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px"><span style="font-size:16px;font-weight:600">منتجات قليلة الكمية</span><button sc-camel-on-click="{{ goLowStock }}" title="فتح المخزون مصفّى على الأصناف الناقصة" style="border:1px solid #d8e0eb;background:#fff;color:#4a5769;border-radius:8px;padding:4px 8px 4px 12px;font-size:12px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums">{{ lowCount }}<span class="ic ic-go" style="width:14px;height:14px"></span></button></div>
+              <div style="display:flex;flex-direction:column;gap:12px;max-height:200px;overflow:auto">
                 <sc-for list="{{ lowStock }}" as="p" hint-placeholder-count="5">
-                  <button sc-camel-on-click="{{ p.go }}" title="افتح الصنف دا في المخزون" style="display:flex;align-items:center;gap:8px;font-size:12.5px;width:100%;text-align:right;background:transparent;border:none;padding:2px 0;cursor:pointer;font-family:inherit;color:#1a2233">
-                    <span style="flex:1;min-width:0"><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.ar }}</span><span style="display:block;font-size:10px;color:#9aa6ba;font-family:'IBM Plex Sans',sans-serif">{{ p.pn }}</span></span>
-                    <span style="background:{{ p.bg }};color:{{ p.fg }};font-weight:700;font-size:11px;padding:2px 9px;border-radius:8px;font-family:'IBM Plex Sans',sans-serif">{{ p.qty }}</span>
+                  <button sc-camel-on-click="{{ p.go }}" title="فتح الصنف في المخزون" style="display:flex;align-items:center;gap:8px;font-size:13px;width:100%;text-align:right;background:transparent;border:none;padding:0;cursor:pointer;font-family:inherit;color:#152a4a">
+                    <span style="flex:1;min-width:0"><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.ar }}</span><span class="pn" style="margin-top:4px">{{ p.pn }}</span></span>
+                    <span style="display:inline-flex;align-items:center;gap:6px;color:{{ p.fg }};font-weight:500;font-size:13px;font-family:'IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums"><span style="width:6px;height:6px;border-radius:50%;background:currentColor"></span>{{ p.qty }}</span>
                   </button>
                 </sc-for>
               </div>
             </div>
-            <div style="background:#fff;border:1px solid #e6ebf3;border-radius:14px;padding:18px">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px"><span style="font-weight:700">الأكثر مبيعاً</span><sc-if value="{{ canSeeItems }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ goItems }}" title="كشف كل الأصناف المباعة" style="border:1px solid #dbe2ec;background:#fff;border-radius:7px;padding:4px 9px;font-size:11px;font-family:inherit;cursor:pointer;color:#1d3a63">كل الأصناف ↗</button></sc-if></div>
-              <div style="display:flex;flex-direction:column;gap:9px">
+            <div style="background:#fff;border:1px solid #e3e9f1;border-radius:14px;padding:20px">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px"><span style="font-size:16px;font-weight:600">الأكثر مبيعاً</span><sc-if value="{{ canSeeItems }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ goItems }}" title="كشف كل الأصناف المباعة" style="border:1px solid #d8e0eb;background:#fff;border-radius:8px;padding:4px 8px 4px 12px;font-size:12px;font-family:inherit;cursor:pointer;color:#1d3a63;display:inline-flex;align-items:center;gap:4px">كل الأصناف<span class="ic ic-go" style="width:14px;height:14px"></span></button></sc-if></div>
+              <div style="display:flex;flex-direction:column;gap:8px">
                 <sc-for list="{{ topProducts }}" as="t" hint-placeholder-count="5">
-                  <button sc-camel-on-click="{{ t.go }}" title="شوف مبيعات الصنف دا" style="display:flex;align-items:center;gap:10px;font-size:12.5px;width:100%;text-align:right;background:transparent;border:none;padding:2px 0;cursor:pointer;font-family:inherit;color:#1a2233">
-                    <span style="width:20px;height:20px;border-radius:6px;background:#f0ead9;color:#a9852f;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:11px;font-family:'IBM Plex Sans',sans-serif;flex:none">{{ t.rank }}</span>
+                  <button sc-camel-on-click="{{ t.go }}" title="عرض مبيعات هذا الصنف" style="display:flex;align-items:center;gap:8px;font-size:13px;width:100%;text-align:right;background:transparent;border:none;padding:2px 0;cursor:pointer;font-family:inherit;color:#152a4a">
+                    <span style="width:20px;text-align:center;font-family:'IBM Plex Mono',ui-monospace,Consolas,monospace;font-size:12px;color:#7d8aa0;flex:none">{{ t.rank }}</span>
                     <span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.ar }}</span>
-                    <span style="color:#7d8aa0;font-family:'IBM Plex Sans',sans-serif;white-space:nowrap">{{ t.qty }} قطعة</span>
+                    <span style="color:#7d8aa0;font-family:'IBM Plex Sans',sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums">{{ t.qty }} قطعة</span>
                   </button>
                 </sc-for>
               </div>
@@ -854,37 +915,41 @@
       <sc-if value="{{ isPos }}" hint-placeholder-val="{{ false }}">
         <div style="display:grid;grid-template-columns:1fr 390px;gap:18px;align-items:start">
           <div data-m="poslist" style="background:#fff;border:1px solid #e6ebf3;border-radius:14px;padding:16px;min-height:70vh">
-            <div style="display:flex;gap:8px;margin-bottom:8px">
-              <input id="pos-pos-search" value="{{ posQuery }}" sc-camel-on-input="{{ onPosSearch }}" sc-camel-on-key-down="{{ onPosKey }}" placeholder="امسح الباركود أو ابحث بالاسم / رقم القطعة / السيارة… (Enter يضيف الأقرب)" style="flex:1;padding:13px 14px;border:1.5px solid #cfd8e6;border-radius:10px;font-size:14px;font-family:inherit;outline:none;background:#f8fafc">
+            <div style="display:flex;gap:8px;margin-bottom:8px;position:relative">
+              <span class="ic ic-search ic-18" style="position:absolute;right:14px;top:50%;margin-top:-9px;color:#7d8aa0;pointer-events:none"></span>
+              <input id="pos-pos-search" value="{{ posQuery }}" sc-camel-on-input="{{ onPosSearch }}" sc-camel-on-key-down="{{ onPosKey }}" placeholder="امسح الباركود أو ابحث بالاسم أو رقم القطعة أو السيارة" title="Enter يضيف أقرب نتيجة إلى السلة" style="flex:1;padding:12px 44px 12px 16px;border:1px solid #d8e0eb;border-radius:10px;font-size:14px;font-family:inherit;outline:none;background:#f8fafc">
             </div>
             <sc-if value="{{ hasPosCount }}" hint-placeholder-val="{{ false }}">
-              <div style="font-size:11.5px;color:#7d8aa0;margin-bottom:10px;padding-right:3px">{{ posCount }} — مرتّبة بالأقرب لبحثك</div>
+              <div style="font-size:13px;color:#7d8aa0;margin-bottom:12px;padding-right:4px">{{ posCount }} — مرتّبة حسب الأقرب للبحث</div>
             </sc-if>
             <sc-if value="{{ posNoHits }}" hint-placeholder-val="{{ false }}">
-              <div style="background:#fffaf0;border:1px solid #ecdcb4;border-radius:11px;padding:14px 16px;margin-bottom:12px">
-                <div style="font-size:13px;color:#8a6a1e;font-weight:600;margin-bottom:8px">ما لقيت حاجة بالبحث دا</div>
+              <div style="background:#fffaf0;border:1px solid #ecdcb4;border-radius:12px;padding:16px;margin-bottom:12px">
+                <div style="font-size:14px;color:#8a6a1e;font-weight:600;margin-bottom:8px">لا توجد نتائج لهذا البحث</div>
                 <sc-if value="{{ hasPosSugs }}" hint-placeholder-val="{{ false }}">
-                  <div style="font-size:11.5px;color:#a08a55;margin-bottom:7px">تقصد؟</div>
-                  <div style="display:flex;gap:7px;flex-wrap:wrap">
+                  <div style="font-size:13px;color:#a08a55;margin-bottom:8px">هل تقصد</div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
                     <sc-for list="{{ posSugs }}" as="s" hint-placeholder-count="2">
-                      <button sc-camel-on-click="{{ s.pick }}" style="text-align:right;padding:7px 12px;border:1px solid #e6dcc0;border-radius:20px;background:#fff;color:#8a6a1e;font-family:inherit;font-size:12px;cursor:pointer" style-hover="border-color:#c8a24a">{{ s.ar }}</button>
+                      <button sc-camel-on-click="{{ s.pick }}" style="text-align:right;padding:8px 12px;border:1px solid #e6dcc0;border-radius:20px;background:#fff;color:#8a6a1e;font-family:inherit;font-size:13px;cursor:pointer" style-hover="border-color:#c8a24a">{{ s.ar }}</button>
                     </sc-for>
                   </div>
                 </sc-if>
-                <div style="font-size:11px;color:#a08a55;margin-top:9px;line-height:1.8">تقدر تبحث باسم القطعة أو رقمها أو اسم العربية أو الماركة، وتكتب أكتر من كلمة مع بعض زي «فلتر زيت فيرنا».</div>
-                <button sc-camel-on-click="{{ posPartsouq }}" style="margin-top:9px;padding:8px 13px;border:1px solid #e6dcc0;border-radius:8px;background:#fff;color:#8a6a1e;font-family:inherit;font-weight:600;font-size:12px;cursor:pointer" style-hover="border-color:#c8a24a">🔎 دوّر عليها في بارت سوق</button>
+                <div style="font-size:12px;color:#a08a55;margin-top:8px;line-height:1.8">يمكن البحث باسم القطعة أو رقمها أو اسم السيارة أو الماركة، وبأكثر من كلمة معاً مثل «فلتر زيت فيرنا»</div>
+                <button sc-camel-on-click="{{ posPartsouq }}" style="margin-top:8px;padding:8px 12px;border:1px solid #e6dcc0;border-radius:8px;background:#fff;color:#8a6a1e;font-family:inherit;font-weight:500;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px" style-hover="border-color:#c8a24a"><span class="ic ic-search" style="width:14px;height:14px"></span>ابحث عنها في بارت سوق</button>
               </div>
             </sc-if>
-            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px;max-height:64vh;overflow:auto;padding:2px">
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px;max-height:64vh;overflow:auto;padding:2px">
               <sc-for list="{{ posResults }}" as="p" hint-placeholder-count="9">
-                <button sc-camel-on-click="{{ p.add }}" style="text-align:right;background:#f8fafc;border:1px solid #e6ebf3;border-radius:11px;padding:11px 12px;cursor:pointer;font-family:inherit;transition:.15s" style-hover="border-color:#c8a24a;background:#fffdf7">
-                  <div style="font-size:13px;font-weight:600;color:#152a4a;line-height:1.35;min-height:35px">{{ p.ar }}</div>
-                  <sc-if value="{{ p.hasBrand }}" hint-placeholder-val="{{ false }}"><div style="font-size:10px;color:#1d3a63;background:#eef2f7;border-radius:5px;padding:1px 6px;display:inline-block;margin-bottom:3px;font-family:'IBM Plex Sans',sans-serif">{{ p.brand }}</div></sc-if>
-                  <div style="font-size:11px;color:#8592a6;font-family:'IBM Plex Sans',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.pn }} • {{ p.vehicles }}</div>
-                  <sc-if value="{{ p.hasShelf }}" hint-placeholder-val="{{ false }}"><div title="مكان الصنف في المحل — ظاهر ليك بس، ما بيطلع في الفاتورة" style="font-size:11px;font-weight:700;color:#4c3a86;background:#f1edfb;border-radius:6px;padding:2px 7px;display:inline-block;margin-top:5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">📍 {{ p.shelf }}</div></sc-if>
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
-                    <span style="font-weight:700;color:#1d3a63;font-family:'IBM Plex Sans',sans-serif">{{ p.price }}</span>
-                    <span style="font-size:11px;color:{{ p.stockFg }};background:{{ p.stockBg }};padding:1px 8px;border-radius:7px;font-family:'IBM Plex Sans',sans-serif">{{ p.qty }}</span>
+                <button sc-camel-on-click="{{ p.add }}" style="text-align:right;background:#fff;border:1px solid #e3e9f1;border-radius:12px;padding:12px;cursor:pointer;font-family:inherit;transition:border-color .15s,background-color .15s;display:flex;flex-direction:column;gap:6px" style-hover="border-color:#c8a24a;background:#fffdf7">
+                  <div style="font-size:14px;font-weight:500;color:#152a4a;line-height:1.5;min-height:42px">{{ p.ar }}</div>
+                  <div style="display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;color:#7d8aa0">
+                    <span class="pn" style="flex:none">{{ p.pn }}</span>
+                    <sc-if value="{{ p.hasBrand }}" hint-placeholder-val="{{ false }}"><span style="flex:none;color:#4a5769;font-family:'IBM Plex Sans',sans-serif">{{ p.brand }}</span></sc-if>
+                    <span dir="ltr" style="flex:1;min-width:0;text-align:right;font-family:'IBM Plex Sans',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.vehicles }}</span>
+                  </div>
+                  <sc-if value="{{ p.hasShelf }}" hint-placeholder-val="{{ false }}"><div title="مكان الصنف في المحل — يظهر لك فقط ولا يُطبع في الفاتورة" style="font-size:12px;color:#4a5769;display:flex;align-items:center;gap:4px;min-width:0"><span class="ic ic-pin" style="width:14px;height:14px;color:#7d8aa0"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.shelf }}</span></div></sc-if>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px;padding-top:8px;border-top:1px solid #eef2f7">
+                    <span style="font-weight:600;color:#152a4a;font-family:'IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums">{{ p.price }}</span>
+                    <span title="الكمية في المخزون" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:{{ p.stockFg }};font-family:'IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums"><span style="width:6px;height:6px;border-radius:50%;background:currentColor"></span>{{ p.qty }}</span>
                   </div>
                 </button>
               </sc-for>
@@ -892,24 +957,24 @@
           </div>
 
           <div data-m="cart" style="background:#fff;border:1px solid #e6ebf3;border-radius:14px;display:flex;flex-direction:column;position:sticky;top:88px;max-height:calc(100vh - 112px);overflow:auto">
-            <div style="padding:14px 16px;border-bottom:1px solid #eef2f7;position:relative">
+            <div style="padding:14px 16px;border-bottom:1px solid #e3e9f1;position:relative">
               <div style="display:flex;gap:8px">
-                <input value="{{ customerName }}" sc-camel-on-input="{{ onCustName }}" sc-camel-on-focus="{{ onCustNameFocus }}" sc-camel-on-blur="{{ onCustBlur }}" sc-camel-on-key-down="{{ onCustKey }}" autocomplete="off" placeholder="اسم العميل" style="flex:1;min-width:0;padding:9px 11px;border:1px solid #dbe2ec;border-radius:8px;font-size:12.5px;font-family:inherit;outline:none">
-                <input id="pos-pos-phone" value="{{ customerPhone }}" sc-camel-on-input="{{ onCustPhone }}" sc-camel-on-focus="{{ onCustPhoneFocus }}" sc-camel-on-blur="{{ onCustBlur }}" sc-camel-on-key-down="{{ onCustKey }}" autocomplete="off" inputmode="numeric" dir="ltr" placeholder="الهاتف (١٠ أرقام)" title="{{ posPhoneHint }}" style="width:118px;padding:9px 11px;border:1px solid {{ posPhoneBorder }};border-radius:8px;font-size:12.5px;font-family:'IBM Plex Sans',sans-serif;outline:none">
+                <input value="{{ customerName }}" sc-camel-on-input="{{ onCustName }}" sc-camel-on-focus="{{ onCustNameFocus }}" sc-camel-on-blur="{{ onCustBlur }}" sc-camel-on-key-down="{{ onCustKey }}" autocomplete="off" placeholder="اسم العميل" style="flex:1;min-width:0;padding:8px 12px;border:1px solid #d8e0eb;border-radius:8px;font-size:13px;font-family:inherit;outline:none">
+                <input id="pos-pos-phone" value="{{ customerPhone }}" sc-camel-on-input="{{ onCustPhone }}" sc-camel-on-focus="{{ onCustPhoneFocus }}" sc-camel-on-blur="{{ onCustBlur }}" sc-camel-on-key-down="{{ onCustKey }}" autocomplete="off" inputmode="numeric" dir="ltr" placeholder="الهاتف (10 أرقام)" title="{{ posPhoneHint }}" style="width:118px;padding:8px 12px;border:1px solid {{ posPhoneBorder }};border-radius:8px;font-size:13px;font-family:'IBM Plex Sans',sans-serif;outline:none">
               </div>
               <sc-if value="{{ custSugOpen }}" hint-placeholder-val="{{ false }}">
-                <div style="position:absolute;top:100%;right:16px;left:16px;margin-top:-7px;background:#fff;border:1px solid #dbe2ec;border-radius:10px;box-shadow:0 10px 26px rgba(21,42,74,.15);z-index:60;max-height:262px;overflow:auto">
-                  <div style="padding:6px 11px;font-size:10.5px;color:#93a0b4;background:#f8fafc;border-bottom:1px solid #eef2f7;position:sticky;top:0">{{ custSugTitle }}</div>
+                <div style="position:absolute;top:100%;right:16px;left:16px;margin-top:-8px;background:#fff;border:1px solid #d8e0eb;border-radius:10px;box-shadow:0 10px 26px rgba(21,42,74,.15);z-index:60;max-height:262px;overflow:auto">
+                  <div style="padding:6px 12px;font-size:12px;color:#7d8aa0;background:#f8fafc;border-bottom:1px solid #e3e9f1;position:sticky;top:0">{{ custSugTitle }}</div>
                   <sc-for list="{{ custSug }}" as="s" hint-placeholder-count="0">
                     <button sc-camel-on-mouse-down="{{ s.pick }}" style="{{ s.style }}" style-hover="background:#fffdf7">
                       <div style="display:flex;align-items:center;gap:8px">
-                        <span style="flex:1;min-width:0;font-size:12.5px;font-weight:600;color:#152a4a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ s.name }}</span><sc-if value="{{ s.hasBr }}" hint-placeholder-val="{{ false }}"><span style="font-size:10px;font-weight:600;color:#1d5fa8;background:#e7f0fb;border-radius:20px;padding:1px 7px;flex-shrink:0;white-space:nowrap">{{ s.brTag }}</span></sc-if>
-                        <sc-if value="{{ s.hasStars }}" hint-placeholder-val="{{ false }}"><span style="font-size:11.5px;color:#e0a800;white-space:nowrap">{{ s.stars }}</span></sc-if>
-                        <span style="font-size:10px;color:{{ s.tagFg }};background:{{ s.tagBg }};padding:1px 7px;border-radius:6px;white-space:nowrap">{{ s.tag }}</span>
+                        <span style="flex:1;min-width:0;font-size:13px;font-weight:600;color:#152a4a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ s.name }}</span><sc-if value="{{ s.hasBr }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;font-weight:600;color:#1d5fa8;background:#e7f0fb;border-radius:20px;padding:1px 8px;flex-shrink:0;white-space:nowrap">{{ s.brTag }}</span></sc-if>
+                        <sc-if value="{{ s.hasStars }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;color:#e0a800;white-space:nowrap">{{ s.stars }}</span></sc-if>
+                        <span style="font-size:12px;color:{{ s.tagFg }};background:{{ s.tagBg }};padding:1px 8px;border-radius:6px;white-space:nowrap">{{ s.tag }}</span>
                       </div>
                       <div style="display:flex;align-items:center;gap:8px;margin-top:2px">
-                        <span style="font-size:11.5px;color:{{ s.phoneFg }};font-family:'IBM Plex Sans',sans-serif;direction:ltr">{{ s.phone }}</span>
-                        <span style="flex:1;min-width:0;font-size:10.5px;color:#a7b2c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ s.meta }}</span>
+                        <span style="font-size:13px;color:{{ s.phoneFg }};font-family:'IBM Plex Sans',sans-serif;direction:ltr">{{ s.phone }}</span>
+                        <span style="flex:1;min-width:0;font-size:12px;color:#7d8aa0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ s.meta }}</span>
                       </div>
                       <sc-if value="{{ s.hasWarn }}" hint-placeholder-val="{{ false }}"><div style="{{ s.warnStyle }}">{{ s.warn }}</div></sc-if>
                     </button>
@@ -919,40 +984,40 @@
               <!-- ملف العميل المختصر + تحذير الدين قبل ما تبيع ليهو آجل -->
               <sc-if value="{{ posCustOn }}" hint-placeholder-val="{{ false }}">
                 <div id="pos-cust-risk" style="{{ posCustCardStyle }}">
-                  <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
-                    <span style="font-size:12.5px;font-weight:700;color:#152a4a">{{ posCustName }}</span>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                    <span style="font-size:13px;font-weight:600;color:#152a4a">{{ posCustName }}</span>
                     <sc-if value="{{ posCustHasStars }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;color:#e0a800;letter-spacing:1px">{{ posCustStars }}</span></sc-if>
-                    <sc-if value="{{ posCustNoStars }}" hint-placeholder-val="{{ true }}"><span style="font-size:10.5px;color:#a7b2c4">لسه ما اتقيّم</span></sc-if>
+                    <sc-if value="{{ posCustNoStars }}" hint-placeholder-val="{{ true }}"><span style="font-size:12px;color:#7d8aa0">لم يُقيَّم بعد</span></sc-if>
                     <span style="flex:1"></span>
-                    <button sc-camel-on-click="{{ posCustRate }}" title="قيّم العميل دا" style="border:1px solid #dbe2ec;background:#fff;color:#1d3a63;border-radius:7px;padding:3px 9px;font-size:10.5px;font-family:inherit;cursor:pointer">★ قيّمه</button>
-                    <button sc-camel-on-click="{{ posCustOpen }}" title="افتح ملفه" style="border:1px solid #dbe2ec;background:#fff;color:#7d8aa0;border-radius:7px;padding:3px 9px;font-size:10.5px;font-family:inherit;cursor:pointer">ملفه ↗</button>
+                    <button sc-camel-on-click="{{ posCustRate }}" title="تقييم هذا العميل" style="border:1px solid #d8e0eb;background:#fff;color:#1d3a63;border-radius:8px;padding:4px 8px;font-size:12px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px"><span class="ic ic-star" style="width:14px;height:14px"></span>تقييم</button>
+                    <button sc-camel-on-click="{{ posCustOpen }}" title="فتح ملف العميل" style="border:1px solid #d8e0eb;background:#fff;color:#4a5769;border-radius:8px;padding:4px 8px;font-size:12px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px">الملف<span class="ic ic-go" style="width:14px;height:14px"></span></button>
                   </div>
-                  <div style="font-size:10.5px;color:#8592a6;margin-top:4px;line-height:1.7;font-family:'IBM Plex Sans',sans-serif">{{ posCustMeta }}</div>
+                  <div style="font-size:12px;color:#7d8aa0;margin-top:4px;line-height:1.7;font-family:'IBM Plex Sans',sans-serif">{{ posCustMeta }}</div>
                   <sc-if value="{{ hasPosCustTags }}" hint-placeholder-val="{{ false }}">
-                    <div style="margin-top:5px">
+                    <div style="margin-top:4px">
                       <sc-for list="{{ posCustTags }}" as="t" hint-placeholder-count="2"><span style="{{ t.style }}">{{ t.label }}</span></sc-for>
                     </div>
                   </sc-if>
                   <!-- الملاحظة المهمة من تقييم العميل — بتظهر أول ما يتكتب اسمو -->
                   <sc-if value="{{ posCustHasNote }}" hint-placeholder-val="{{ false }}">
-                    <div style="{{ posCustNoteStyle }}">📌 {{ posCustNote }}<div style="font-size:10px;font-weight:400;opacity:.75;margin-top:2px">{{ posCustNoteBy }}</div></div>
+                    <div style="{{ posCustNoteStyle }}"><span class="ic ic-note" style="width:14px;height:14px;vertical-align:-2px;margin-left:4px"></span>{{ posCustNote }}<div style="font-size:12px;font-weight:400;opacity:.75;margin-top:2px">{{ posCustNoteBy }}</div></div>
                   </sc-if>
                   <sc-if value="{{ posRiskOn }}" hint-placeholder-val="{{ false }}">
                     <div style="{{ posRiskStyle }}">
                       <div>{{ posRiskText }}</div>
                       <sc-if value="{{ canSnoozeRisk }}" hint-placeholder-val="{{ true }}">
-                        <button sc-camel-on-click="{{ posRiskSnooze }}" title="زحّ تحذيرات السداد" style="margin-top:6px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:7px;padding:3px 10px;font-size:10.5px;font-family:inherit;cursor:pointer">⏰ أجّله</button>
+                        <button sc-camel-on-click="{{ posRiskSnooze }}" title="تأجيل تحذيرات السداد" style="margin-top:6px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:8px;padding:4px 10px;font-size:12px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px"><span class="ic ic-clock" style="width:14px;height:14px"></span>تأجيل</button>
                       </sc-if>
                       <sc-if value="{{ posRiskSnoozeOpen }}" hint-placeholder-val="{{ false }}">
-                        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed currentColor">
-                          <span style="font-size:10.5px;font-weight:700">زحّه لمدة:</span>
+                        <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed currentColor">
+                          <span style="font-size:12px;font-weight:600">تأجيل لمدة</span>
                           <sc-for list="{{ posRiskSnoozeBtns }}" as="b" hint-placeholder-count="5">
                             <button sc-camel-on-click="{{ b.set }}" style="{{ b.style }}">{{ b.label }}</button>
                           </sc-for>
                         </div>
                       </sc-if>
                       <sc-if value="{{ posRiskMutedNote }}" hint-placeholder-val="{{ false }}">
-                        <div style="font-size:10px;opacity:.8;margin-top:5px">{{ posRiskMutedNote }}</div>
+                        <div style="font-size:12px;opacity:.8;margin-top:4px">{{ posRiskMutedNote }}</div>
                       </sc-if>
                     </div>
                   </sc-if>
@@ -960,67 +1025,67 @@
               </sc-if>
             </div>
             <div style="{{ cartBarStyle }}">
-              <span style="font-size:11.5px;font-weight:700;color:#3a4a63;flex:1">🛒 {{ cartCountText }}</span>
+              <span style="font-size:13px;font-weight:600;color:#4a5769;flex:1;display:flex;align-items:center;gap:6px"><span class="ic ic-cart"></span>{{ cartCountText }}</span>
               <sc-if value="{{ cartHasLines }}" hint-placeholder-val="{{ false }}">
-                <button sc-camel-on-click="{{ openCartFull }}" title="عرض كل أصناف السلة في شاشة واسعة" style="border:1px solid #dbe2ec;background:#fff;color:#1d3a63;border-radius:7px;padding:3px 9px;font-size:11px;font-weight:600;font-family:inherit;cursor:pointer">⛶ عرض كامل</button>
-                <button sc-camel-on-click="{{ clearCart }}" title="تفريغ السلة كلها" style="border:1px solid #f2d6d1;background:#fff;color:#c0392b;border-radius:7px;padding:3px 9px;font-size:11px;font-weight:600;font-family:inherit;cursor:pointer">🗑 تفريغ</button>
+                <button sc-camel-on-click="{{ openCartFull }}" title="عرض كل أصناف السلة في شاشة واسعة" style="border:1px solid #d8e0eb;background:#fff;color:#1d3a63;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:500;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px"><span class="ic ic-expand" style="width:14px;height:14px"></span>عرض كامل</button>
+                <button sc-camel-on-click="{{ clearCart }}" title="تفريغ السلة كلها" style="border:1px solid #f2d6d1;background:#fff;color:#c0392b;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:500;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px"><span class="ic ic-trash" style="width:14px;height:14px"></span>تفريغ</button>
               </sc-if>
             </div>
             <sc-if value="{{ cartFilterOn }}" hint-placeholder-val="{{ false }}">
-              <div style="padding:8px 12px 6px;border-bottom:1px solid #eef2f7">
+              <div style="padding:8px 12px 6px;border-bottom:1px solid #e3e9f1">
                 <div style="display:flex;gap:6px">
-                  <input value="{{ cartQuery }}" sc-camel-on-input="{{ onCartQuery }}" placeholder="دوّر على صنف جوه السلة…" style="flex:1;min-width:0;padding:7px 10px;border:1px solid #dbe2ec;border-radius:8px;font-size:12px;font-family:inherit;outline:none;background:#f8fafc">
+                  <input value="{{ cartQuery }}" sc-camel-on-input="{{ onCartQuery }}" placeholder="بحث داخل السلة" style="flex:1;min-width:0;padding:8px 10px;border:1px solid #d8e0eb;border-radius:8px;font-size:13px;font-family:inherit;outline:none;background:#f8fafc">
                   <sc-if value="{{ cartFiltered }}" hint-placeholder-val="{{ false }}">
-                    <button sc-camel-on-click="{{ clearCartQuery }}" title="امسح البحث" style="border:1px solid #dbe2ec;background:#fff;color:#5a6577;border-radius:8px;padding:3px 10px;font-size:12px;font-family:inherit;cursor:pointer">×</button>
+                    <button sc-camel-on-click="{{ clearCartQuery }}" title="مسح البحث" style="border:1px solid #d8e0eb;background:#fff;color:#4a5769;border-radius:8px;padding:4px 10px;font-family:inherit;cursor:pointer;display:flex;align-items:center"><span class="ic ic-x" style="width:14px;height:14px"></span></button>
                   </sc-if>
                 </div>
                 <sc-if value="{{ cartFiltered }}" hint-placeholder-val="{{ false }}">
-                  <div style="font-size:10.5px;color:#8592a6;margin-top:5px">{{ cartFilterNote }}</div>
+                  <div style="font-size:12px;color:#7d8aa0;margin-top:4px">{{ cartFilterNote }}</div>
                 </sc-if>
               </div>
             </sc-if>
             <div style="{{ cartListStyle }}">
               <sc-if value="{{ cartEmpty }}" hint-placeholder-val="{{ true }}">
-                <div style="text-align:center;color:#a7b2c4;padding:60px 20px;font-size:13px">السلة فارغة — اختر منتجاً لإضافته</div>
+                <div style="text-align:center;color:#7d8aa0;padding:60px 20px;font-size:14px">السلة فارغة — اختر منتجاً لإضافته</div>
               </sc-if>
               <sc-if value="{{ cartNoMatch }}" hint-placeholder-val="{{ false }}">
-                <div style="text-align:center;color:#a7b2c4;padding:30px 16px;font-size:12.5px;line-height:2">ما في صنف في السلة بالبحث دا.<br><button sc-camel-on-click="{{ clearCartQuery }}" style="margin-top:6px;border:1px solid #dbe2ec;background:#fff;color:#1d3a63;border-radius:8px;padding:5px 12px;font-size:12px;font-family:inherit;cursor:pointer">عرض السلة كلها</button></div>
+                <div style="text-align:center;color:#7d8aa0;padding:30px 16px;font-size:13px;line-height:2">لا يوجد صنف في السلة يطابق البحث<br><button sc-camel-on-click="{{ clearCartQuery }}" style="margin-top:6px;border:1px solid #d8e0eb;background:#fff;color:#1d3a63;border-radius:8px;padding:4px 12px;font-size:13px;font-family:inherit;cursor:pointer">عرض السلة كلها</button></div>
               </sc-if>
               <sc-for list="{{ cartRows }}" as="c" hint-placeholder-count="0">
                 <div id="{{ c.rowId }}" style="{{ c.rowStyle }}">
                   <div style="display:flex;align-items:center;gap:8px">
                     <div style="{{ c.nameStyle }}">{{ c.ar }}</div>
-                    <div style="display:flex;align-items:center;gap:3px">
-                      <button sc-camel-on-click="{{ c.dec }}" style="width:24px;height:24px;border:1px solid #dbe2ec;background:#fff;border-radius:6px;cursor:pointer;font-size:15px;line-height:1;color:#3a4a63">−</button>
+                    <div style="display:flex;align-items:center;gap:4px">
+                      <button sc-camel-on-click="{{ c.dec }}" title="إنقاص الكمية" style="width:24px;height:24px;border:1px solid #d8e0eb;background:#fff;border-radius:6px;cursor:pointer;color:#4a5769;display:flex;align-items:center;justify-content:center;padding:0"><span class="ic ic-minus" style="width:14px;height:14px"></span></button>
                       <input value="{{ c.qty }}" sc-camel-on-input="{{ c.onQty }}" sc-camel-on-blur="{{ c.blurQty }}" inputmode="numeric" title="اكتب الكمية المطلوبة مباشرة" style="{{ c.qtyStyle }}">
-                      <button sc-camel-on-click="{{ c.inc }}" style="width:24px;height:24px;border:1px solid #dbe2ec;background:#fff;border-radius:6px;cursor:pointer;font-size:15px;line-height:1;color:#3a4a63">＋</button>
+                      <button sc-camel-on-click="{{ c.inc }}" title="زيادة الكمية" style="width:24px;height:24px;border:1px solid #d8e0eb;background:#fff;border-radius:6px;cursor:pointer;color:#4a5769;display:flex;align-items:center;justify-content:center;padding:0"><span class="ic ic-plus" style="width:14px;height:14px"></span></button>
                     </div>
-                    <div style="width:64px;text-align:left;font-weight:700;font-size:12.5px;font-family:'IBM Plex Sans',sans-serif;color:#152a4a">{{ c.line }}</div>
-                    <sc-if value="{{ canEditPrices }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ c.toggleEdit }}" title="تعديل السعر" style="{{ c.editBtnStyle }}">✎</button></sc-if>
-                    <button sc-camel-on-click="{{ c.rm }}" style="width:22px;height:22px;border:none;background:#fbecea;color:#c0392b;border-radius:6px;cursor:pointer;font-size:13px">×</button>
+                    <div style="min-width:72px;white-space:nowrap;text-align:left;font-weight:600;font-size:13px;font-family:'IBM Plex Sans',sans-serif;color:#152a4a;font-variant-numeric:tabular-nums">{{ c.line }}</div>
+                    <sc-if value="{{ canEditPrices }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ c.toggleEdit }}" title="تعديل السعر" style="{{ c.editBtnStyle }}"><span class="ic ic-pencil" style="width:14px;height:14px"></span></button></sc-if>
+                    <button sc-camel-on-click="{{ c.rm }}" title="حذف من السلة" style="width:24px;height:24px;border:none;background:transparent;color:#c0392b;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0" style-hover="background:#fbecea"><span class="ic ic-x" style="width:14px;height:14px"></span></button>
                   </div>
                   <sc-if value="{{ c.hasShelf }}" hint-placeholder-val="{{ false }}">
-                    <div title="مكان الصنف في المحل — ظاهر ليك بس، ما بيطلع في الفاتورة" style="margin-top:3px;font-size:10.5px;font-weight:600;color:#4c3a86">📍 {{ c.shelf }}</div>
+                    <div title="مكان الصنف في المحل — يظهر لك فقط ولا يُطبع في الفاتورة" style="margin-top:4px;font-size:12px;color:#4a5769;display:flex;align-items:center;gap:4px"><span class="ic ic-pin" style="width:14px;height:14px;color:#7d8aa0"></span>{{ c.shelf }}</div>
                   </sc-if>
                   <sc-if value="{{ c.over }}" hint-placeholder-val="{{ false }}">
-                    <div style="margin-top:4px;font-size:10.5px;color:#c0392b">⚠ {{ c.overText }} — تقدر تكمل، والنظام حينبّهك عند الاعتماد</div>
+                    <div style="margin-top:4px;font-size:12px;color:#c0392b;display:flex;align-items:flex-start;gap:4px;line-height:1.6"><span class="ic ic-alert" style="width:14px;height:14px;margin-top:2px"></span><span>{{ c.overText }} — يمكنك المتابعة، وسينبّهك النظام عند الاعتماد</span></div>
                   </sc-if>
                   <sc-if value="{{ c.editing }}" hint-placeholder-val="{{ false }}">
-                    <div style="margin-top:6px;background:#fffaf0;border:1px solid #ecdcb4;border-radius:8px;padding:7px 9px">
+                    <div style="margin-top:6px;background:#fffaf0;border:1px solid #ecdcb4;border-radius:8px;padding:8px 8px">
                       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                         <div>
-                          <label style="display:block;font-size:9.5px;color:#a9906a;margin-bottom:2px">السعر ({{ currency }})</label>
-                          <input value="{{ c.unitRaw }}" sc-camel-on-input="{{ c.onUnitPrice }}" inputmode="numeric" title="اكتب سعر البيع بالجنيه — يُحسب المضاعف تلقائياً" style="width:82px;text-align:center;border:1.5px solid #c8a24a;border-radius:6px;padding:4px 3px;font-family:'IBM Plex Sans',sans-serif;font-weight:700;font-size:13.5px;color:#152a4a;background:#fff;outline:none">
+                          <label style="display:block;font-size:12px;color:#a9906a;margin-bottom:2px">السعر ({{ currency }})</label>
+                          <input value="{{ c.unitRaw }}" sc-camel-on-input="{{ c.onUnitPrice }}" inputmode="numeric" title="اكتب سعر البيع بالجنيه — يُحسب المضاعف تلقائياً" style="width:82px;text-align:center;border:1.5px solid #c8a24a;border-radius:6px;padding:4px 4px;font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:14px;color:#152a4a;background:#fff;outline:none">
                         </div>
                         <div>
-                          <label style="display:block;font-size:9.5px;color:#a9906a;margin-bottom:2px">المضاعف</label>
-                          <input value="{{ c.mult }}" sc-camel-on-input="{{ c.onMult }}" title="أو عدّل المضاعف — يُحسب السعر تلقائياً" style="width:60px;text-align:center;border:1px solid #cfd8e6;border-radius:6px;padding:4px 3px;font-family:'IBM Plex Sans',sans-serif;font-weight:700;font-size:12.5px;color:#152a4a;background:#fff;outline:none">
+                          <label style="display:block;font-size:12px;color:#a9906a;margin-bottom:2px">المضاعف</label>
+                          <input value="{{ c.mult }}" sc-camel-on-input="{{ c.onMult }}" title="أو عدّل المضاعف — يُحسب السعر تلقائياً" style="width:60px;text-align:center;border:1px solid #d8e0eb;border-radius:6px;padding:4px 4px;font-family:'IBM Plex Sans',sans-serif;font-weight:600;font-size:13px;color:#152a4a;background:#fff;outline:none">
                         </div>
-                        <div style="font-size:10.5px;color:#8592a6;font-family:'IBM Plex Sans',sans-serif;line-height:1.6;margin-right:auto;text-align:left">
+                        <div style="font-size:12px;color:#7d8aa0;font-family:'IBM Plex Sans',sans-serif;line-height:1.6;margin-right:auto;text-align:left">
                           <div>{{ c.costTag }}</div>
-                          <div style="color:#8592a6">لهذه الفاتورة فقط</div>
+                          <div style="color:#7d8aa0">لهذه الفاتورة فقط</div>
                         </div>
-                        <button sc-camel-on-click="{{ c.pin }}" title="ثبّت هذا السعر للمنتج نفسه في كل الفواتير القادمة (هذا المنتج وحده)" style="padding:6px 9px;border:1px solid #ecdcb4;background:#fff;color:#b9822a;border-radius:7px;font-family:inherit;font-size:10.5px;font-weight:600;cursor:pointer;white-space:nowrap">ثبّت السعر للمنتج</button>
+                        <button sc-camel-on-click="{{ c.pin }}" title="ثبّت هذا السعر للمنتج نفسه في كل الفواتير القادمة (هذا المنتج وحده)" style="padding:6px 8px;border:1px solid #ecdcb4;background:#fff;color:#b9822a;border-radius:8px;font-family:inherit;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap">تثبيت السعر للمنتج</button>
                       </div>
                     </div>
                   </sc-if>
@@ -1030,19 +1095,19 @@
             <!-- تنبيه الكميات: شنو حينقص أو يخلص بعد البيعة دي -->
             <sc-if value="{{ stockWarnOn }}" hint-placeholder-val="{{ false }}">
               <div style="{{ stockWarnStyle }}">
-                <div style="font-weight:700;margin-bottom:4px">{{ stockWarnHead }}</div>
+                <div style="font-weight:600;margin-bottom:4px">{{ stockWarnHead }}</div>
                 <sc-for list="{{ stockWarnRows }}" as="w" hint-placeholder-count="1">
                   <div>• {{ w.text }}</div>
                 </sc-for>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
-                  <button sc-camel-on-click="{{ goInventoryLow }}" style="border:1px solid currentColor;background:transparent;color:inherit;border-radius:7px;padding:3px 10px;font-size:10.5px;font-family:inherit;cursor:pointer">افتح الأصناف الناقصة ↗</button>
+                  <button sc-camel-on-click="{{ goInventoryLow }}" style="border:1px solid currentColor;background:transparent;color:inherit;border-radius:8px;padding:4px 10px;font-size:12px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px">فتح الأصناف الناقصة<span class="ic ic-go" style="width:14px;height:14px"></span></button>
                   <sc-if value="{{ canSnoozeStock }}" hint-placeholder-val="{{ true }}">
-                    <button sc-camel-on-click="{{ stockWarnSnooze }}" title="زحّ تنبيه الكميات" style="border:1px solid currentColor;background:transparent;color:inherit;border-radius:7px;padding:3px 10px;font-size:10.5px;font-family:inherit;cursor:pointer">⏰ أجّله</button>
+                    <button sc-camel-on-click="{{ stockWarnSnooze }}" title="تأجيل تنبيه الكميات" style="border:1px solid currentColor;background:transparent;color:inherit;border-radius:8px;padding:4px 10px;font-size:12px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px"><span class="ic ic-clock" style="width:14px;height:14px"></span>تأجيل</button>
                   </sc-if>
                 </div>
                 <sc-if value="{{ stockSnoozeOpen }}" hint-placeholder-val="{{ false }}">
-                  <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed currentColor">
-                    <span style="font-size:10.5px;font-weight:700">زحّه لمدة:</span>
+                  <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed currentColor">
+                    <span style="font-size:12px;font-weight:600">تأجيل لمدة</span>
                     <sc-for list="{{ stockSnoozeBtns }}" as="b" hint-placeholder-count="5">
                       <button sc-camel-on-click="{{ b.set }}" style="{{ b.style }}">{{ b.label }}</button>
                     </sc-for>
@@ -1053,14 +1118,14 @@
             <!-- اعرض عليه كمان: توصيات مبنية على فواتير المحل نفسها -->
             <sc-if value="{{ hasSellSugs }}" hint-placeholder-val="{{ true }}">
               <div style="padding:0 12px 10px">
-                <div style="display:flex;align-items:center;gap:7px;margin-bottom:7px">
-                  <span style="font-size:11.5px;font-weight:700;color:#3a4a63;flex:1">{{ sellSugTitle }}</span>
-                  <button sc-camel-on-click="{{ goSugSettings }}" title="ضيف اقتراحاتك انت من الإعدادات" style="border:1px solid #dbe2ec;background:#fff;color:#1d3a63;border-radius:7px;padding:2px 8px;font-size:10.5px;font-family:inherit;cursor:pointer">＋ اقتراحاتي</button>
-                  <button sc-camel-on-click="{{ sugSnooze }}" title="زحّ لوحة الاقتراحات" style="border:1px solid #dbe2ec;background:#fff;color:#7d8aa0;border-radius:7px;padding:2px 8px;font-size:10.5px;font-family:inherit;cursor:pointer">⏰</button>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                  <span style="font-size:13px;font-weight:600;color:#4a5769;flex:1">{{ sellSugTitle }}</span>
+                  <button sc-camel-on-click="{{ goSugSettings }}" title="إضافة اقتراحاتك من الإعدادات" style="border:1px solid #d8e0eb;background:#fff;color:#1d3a63;border-radius:8px;padding:2px 8px;font-size:12px;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px"><span class="ic ic-plus" style="width:14px;height:14px"></span>اقتراحاتي</button>
+                  <button sc-camel-on-click="{{ sugSnooze }}" title="تأجيل لوحة الاقتراحات" style="border:1px solid #d8e0eb;background:#fff;color:#7d8aa0;border-radius:8px;padding:2px 8px;font-family:inherit;cursor:pointer;display:flex;align-items:center"><span class="ic ic-clock" style="width:14px;height:14px"></span></button>
                 </div>
                 <sc-if value="{{ sugSnoozeOpen }}" hint-placeholder-val="{{ false }}">
-                  <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed #e0c48a">
-                    <span style="font-size:10.5px;color:#8a5a12;font-weight:700">زحّها لمدة:</span>
+                  <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed #e0c48a">
+                    <span style="font-size:12px;color:#8a5a12;font-weight:600">تأجيل لمدة</span>
                     <sc-for list="{{ sugSnoozeBtns }}" as="b" hint-placeholder-count="5">
                       <button sc-camel-on-click="{{ b.set }}" style="{{ b.style }}">{{ b.label }}</button>
                     </sc-for>
@@ -1068,11 +1133,11 @@
                 </sc-if>
                 <div style="display:flex;flex-direction:column;gap:6px;max-height:230px;overflow:auto">
                   <sc-for list="{{ sellSugs }}" as="g" hint-placeholder-count="3">
-                    <button sc-camel-on-click="{{ g.add }}" title="ضيفه للسلة" style="text-align:right;background:#fff;border:1px solid #e6ebf3;border-radius:10px;padding:8px 10px;cursor:pointer;font-family:inherit;display:block;width:100%" style-hover="border-color:#c8a24a;background:#fffdf7">
+                    <button sc-camel-on-click="{{ g.add }}" title="إضافة إلى السلة" style="text-align:right;background:#fff;border:1px solid #e3e9f1;border-radius:10px;padding:8px 10px;cursor:pointer;font-family:inherit;display:block;width:100%" style-hover="border-color:#c8a24a;background:#fffdf7">
                       <div style="display:flex;align-items:center;gap:8px">
-                        <span style="flex:1;min-width:0;font-size:12.5px;font-weight:600;color:#152a4a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ g.ar }}</span>
+                        <span style="flex:1;min-width:0;font-size:13px;font-weight:500;color:#152a4a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ g.ar }}</span>
                         <span style="{{ g.qtyStyle }}">{{ g.qty }}</span>
-                        <span style="font-size:12px;font-weight:700;color:#1d3a63;font-family:'IBM Plex Sans',sans-serif;white-space:nowrap">{{ g.price }}</span>
+                        <span style="font-size:13px;font-weight:600;color:#152a4a;font-family:'IBM Plex Sans',sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums">{{ g.price }}</span>
                       </div>
                       <div style="{{ g.whyStyle }}">{{ g.why }}</div>
                     </button>
@@ -1080,31 +1145,31 @@
                 </div>
               </div>
             </sc-if>
-            <div style="padding:14px 16px;border-top:1px solid #eef2f7;background:#fbfcfe;border-radius:0 0 14px 14px">
+            <div style="padding:14px 16px;border-top:1px solid #e3e9f1;background:#fbfcfe;border-radius:0 0 14px 14px">
               <div style="display:flex;gap:8px;margin-bottom:10px">
-                <div style="flex:1"><label style="font-size:10.5px;color:#7d8aa0;display:block;margin-bottom:3px">خصم ({{ currency }})</label><input value="{{ discount }}" sc-camel-on-input="{{ onDiscount }}" disabled="{{ notManager }}" style="{{ discountStyle }}"></div>
-                <div style="flex:1"><label style="font-size:10.5px;color:#7d8aa0;display:block;margin-bottom:3px">طريقة الدفع</label>
-                  <sc-raw-select value="{{ payment }}" sc-camel-on-change="{{ onPayment }}" style="width:100%;padding:7px 9px;border:1px solid #dbe2ec;border-radius:7px;font-size:12.5px;font-family:inherit;outline:none;background:#fff">
+                <div style="flex:1"><label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:4px">خصم ({{ currency }})</label><input value="{{ discount }}" sc-camel-on-input="{{ onDiscount }}" disabled="{{ notManager }}" style="{{ discountStyle }}"></div>
+                <div style="flex:1"><label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:4px">طريقة الدفع</label>
+                  <sc-raw-select value="{{ payment }}" sc-camel-on-change="{{ onPayment }}" style="width:100%;padding:8px 8px;border:1px solid #d8e0eb;border-radius:8px;font-size:13px;font-family:inherit;outline:none;background:#fff">
                     <option value="نقدي">نقدي</option><option value="تحويل">تحويل</option><option value="نقدي + تحويل">نقدي + تحويل</option><option value="آجل">آجل</option>
                   </sc-raw-select>
                 </div>
               </div>
-              <sc-if value="{{ never }}" hint-placeholder-val="{{ false }}"><label style="display:flex;align-items:center;gap:7px;font-size:12px;color:#3a4a63;margin-bottom:10px;cursor:pointer"><input type="checkbox" checked="{{ taxOn }}" sc-camel-on-change="{{ onTax }}" style="width:15px;height:15px;accent-color:#152a4a"> إضافة ضريبة {{ taxRate }}%</label></sc-if>
+              <sc-if value="{{ never }}" hint-placeholder-val="{{ false }}"><label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#4a5769;margin-bottom:10px;cursor:pointer"><input type="checkbox" checked="{{ taxOn }}" sc-camel-on-change="{{ onTax }}" style="width:15px;height:15px;accent-color:#152a4a"> إضافة ضريبة {{ taxRate }}%</label></sc-if>
               <sc-if value="{{ showSubLine }}" hint-placeholder-val="{{ true }}">
-                <div style="font-size:12.5px;display:flex;justify-content:space-between;color:#7d8aa0;margin-bottom:4px"><span>الإجمالي الفرعي</span><span style="font-family:'IBM Plex Sans',sans-serif">{{ posSubtotal }}</span></div>
+                <div style="font-size:13px;display:flex;justify-content:space-between;color:#7d8aa0;margin-bottom:4px"><span>الإجمالي الفرعي</span><span style="font-family:'IBM Plex Sans',sans-serif">{{ posSubtotal }}</span></div>
               </sc-if>
               <sc-if value="{{ showDiscLine }}" hint-placeholder-val="{{ false }}">
-                <div style="font-size:12.5px;display:flex;justify-content:space-between;color:#7d8aa0;margin-bottom:4px"><span>الخصم</span><span style="font-family:'IBM Plex Sans',sans-serif">− {{ posDiscount }}</span></div>
+                <div style="font-size:13px;display:flex;justify-content:space-between;color:#7d8aa0;margin-bottom:4px"><span>الخصم</span><span style="font-family:'IBM Plex Sans',sans-serif">− {{ posDiscount }}</span></div>
               </sc-if>
-              <div style="font-size:12.5px;display:none;justify-content:space-between;color:#7d8aa0;margin-bottom:8px"><span>الضريبة</span><span style="font-family:'IBM Plex Sans',sans-serif">{{ posTax }}</span></div>
-              <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px dashed #d5deea;margin-bottom:8px"><span style="font-weight:700">المبلغ النهائي</span><span style="font-size:22px;font-weight:700;color:#1d3a63;font-family:'IBM Plex Sans',sans-serif">{{ posTotal }}</span></div>
+              <div style="font-size:13px;display:none;justify-content:space-between;color:#7d8aa0;margin-bottom:8px"><span>الضريبة</span><span style="font-family:'IBM Plex Sans',sans-serif">{{ posTax }}</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px dashed #d8e0eb;margin-bottom:8px"><span style="font-size:14px;font-weight:600;color:#4a5769">المبلغ النهائي</span><span style="font-size:28px;font-weight:600;line-height:1.3;color:#152a4a;font-family:'IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums">{{ posTotal }}</span></div>
               <sc-if value="{{ notMixPay }}" hint-placeholder-val="{{ true }}">
-                <div style="margin-bottom:8px"><label style="font-size:10.5px;color:#7d8aa0;display:block;margin-bottom:3px">المبلغ المدفوع ({{ currency }})</label><input value="{{ paid }}" sc-camel-on-input="{{ onPaid }}" placeholder="{{ paidPlaceholder }}" style="width:100%;padding:8px 10px;border:1px solid #dbe2ec;border-radius:7px;font-size:13px;font-family:'IBM Plex Sans',sans-serif;outline:none"></div>
+                <div style="margin-bottom:8px"><label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:4px">المبلغ المدفوع ({{ currency }})</label><input value="{{ paid }}" sc-camel-on-input="{{ onPaid }}" placeholder="{{ paidPlaceholder }}" style="width:100%;padding:8px 10px;border:1px solid #d8e0eb;border-radius:8px;font-size:14px;font-family:'IBM Plex Sans',sans-serif;outline:none"></div>
               </sc-if>
               <!-- آجل ودفع جزء: الجزء ده اتدفع كاش ولا تحويل -->
               <sc-if value="{{ creditDownOn }}" hint-placeholder-val="{{ false }}">
-                <div id="pos-credit-by" style="margin-bottom:8px;border:1px solid #dce6f3;background:#f7fafd;border-radius:9px;padding:8px 10px">
-                  <div style="font-size:10.5px;color:#3a4a63;font-weight:700;margin-bottom:5px">{{ creditDownLabel }}</div>
+                <div id="pos-credit-by" style="margin-bottom:8px;border:1px solid #dce6f3;background:#f7fafd;border-radius:8px;padding:8px 10px">
+                  <div style="font-size:12px;color:#4a5769;font-weight:600;margin-bottom:4px">{{ creditDownLabel }}</div>
                   <div style="display:flex;gap:6px">
                     <sc-for list="{{ creditByBtns }}" as="b" hint-placeholder-count="2"><button sc-camel-on-click="{{ b.set }}" style="{{ b.style }}">{{ b.label }}</button></sc-for>
                   </div>
@@ -1114,8 +1179,8 @@
               <sc-if value="{{ isMixPay }}" hint-placeholder-val="{{ false }}">
                 <div id="pos-mix" style="{{ mixPanelStyle }}">
                   <div style="display:flex;gap:8px">
-                    <div style="flex:1;min-width:0"><label style="font-size:10.5px;color:#1d6f42;font-weight:700;display:flex;justify-content:space-between;margin-bottom:3px"><span>₪ نقدي</span><button sc-camel-on-click="{{ mixRestCash }}" title="الكاش ياخد الباقي" style="border:none;background:none;color:#8592a6;font-family:inherit;font-size:10px;cursor:pointer;padding:0">الباقي</button></label><input value="{{ payCash }}" sc-camel-on-input="{{ onPayCash }}" placeholder="{{ payCashPh }}" inputmode="numeric" style="{{ payCashStyle }}"></div>
-                    <div style="flex:1;min-width:0"><label style="font-size:10.5px;color:#1d3a63;font-weight:700;display:flex;justify-content:space-between;margin-bottom:3px"><span>⇄ تحويل</span><button sc-camel-on-click="{{ mixRestXfer }}" title="التحويل ياخد الباقي" style="border:none;background:none;color:#8592a6;font-family:inherit;font-size:10px;cursor:pointer;padding:0">الباقي</button></label><input value="{{ payXfer }}" sc-camel-on-input="{{ onPayXfer }}" placeholder="{{ payXferPh }}" inputmode="numeric" style="{{ payXferStyle }}"></div>
+                    <div style="flex:1;min-width:0"><label style="font-size:12px;color:#1d6f42;font-weight:600;display:flex;justify-content:space-between;margin-bottom:4px"><span style="display:inline-flex;align-items:center;gap:4px"><span class="ic ic-cash" style="width:14px;height:14px"></span>نقدي</span><button sc-camel-on-click="{{ mixRestCash }}" title="يأخذ النقدي المبلغ المتبقي" style="border:none;background:none;color:#7d8aa0;font-family:inherit;font-size:12px;cursor:pointer;padding:0">الباقي</button></label><input value="{{ payCash }}" sc-camel-on-input="{{ onPayCash }}" placeholder="{{ payCashPh }}" inputmode="numeric" style="{{ payCashStyle }}"></div>
+                    <div style="flex:1;min-width:0"><label style="font-size:12px;color:#1d3a63;font-weight:600;display:flex;justify-content:space-between;margin-bottom:4px"><span style="display:inline-flex;align-items:center;gap:4px"><span class="ic ic-swap" style="width:14px;height:14px"></span>تحويل</span><button sc-camel-on-click="{{ mixRestXfer }}" title="يأخذ التحويل المبلغ المتبقي" style="border:none;background:none;color:#7d8aa0;font-family:inherit;font-size:12px;cursor:pointer;padding:0">الباقي</button></label><input value="{{ payXfer }}" sc-camel-on-input="{{ onPayXfer }}" placeholder="{{ payXferPh }}" inputmode="numeric" style="{{ payXferStyle }}"></div>
                   </div>
                   <div style="{{ mixHintStyle }}">{{ mixHint }}</div>
                 </div>
@@ -1127,7 +1192,7 @@
                   <div style="{{ txnHintStyle }}">{{ txnHint }}</div>
                 </div>
               </sc-if>
-              <div style="display:flex;justify-content:space-between;align-items:center;background:{{ remainBg }};border-radius:8px;padding:8px 11px;margin-bottom:12px"><span style="font-weight:600;font-size:12.5px;color:{{ remainColor }}">{{ remainLabel }}</span><span style="font-size:16px;font-weight:700;color:{{ remainColor }};font-family:'IBM Plex Sans',sans-serif">{{ posRemaining }}</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;background:{{ remainBg }};border-radius:8px;padding:8px 12px;margin-bottom:12px"><span style="font-weight:600;font-size:13px;color:{{ remainColor }}">{{ remainLabel }}</span><span style="font-size:16px;font-weight:600;color:{{ remainColor }};font-family:'IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums">{{ posRemaining }}</span></div>
               <sc-if value="{{ hasPosRemaining }}" hint-placeholder-val="{{ false }}">
                 <div id="pos-due" style="{{ duePanelStyle }}">
                   <label style="{{ dueLabelStyle }}">{{ dueLabel }}</label>
@@ -1147,7 +1212,7 @@
                   <div style="display:flex;gap:6px;align-items:center">
                     <input type="date" value="{{ saleDate }}" sc-camel-on-change="{{ onSaleDate }}" style="{{ saleDateInputStyle }}">
                     <sc-if value="{{ saleDateOn }}" hint-placeholder-val="{{ false }}">
-                      <button sc-camel-on-click="{{ clearSaleDate }}" title="رجّع لتاريخ اليوم" style="border:1px solid #e6b4ad;background:#fff;color:#c0392b;border-radius:7px;padding:7px 10px;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap">✕ اليوم</button>
+                      <button sc-camel-on-click="{{ clearSaleDate }}" title="العودة لتاريخ اليوم" style="border:1px solid #e6b4ad;background:#fff;color:#c0392b;border-radius:8px;padding:8px 10px;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:4px"><span class="ic ic-x" style="width:14px;height:14px"></span>اليوم</button>
                     </sc-if>
                   </div>
                   <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
@@ -1160,30 +1225,30 @@
               </sc-if>
               <!-- دفعة مقدمة: الزبون دفع قبل كدا والبضاعة بتخرج دلوقتي -->
               <sc-if value="{{ posAdvHas }}" hint-placeholder-val="{{ false }}">
-                <div style="border:1px solid #c8a24a;background:#fffaf0;border-radius:9px;padding:10px 12px;margin-bottom:12px">
-                  <div style="font-size:11px;color:#8a6a1e;font-weight:700;margin-bottom:7px">◎ العميل دا عندو دفعة مقدمة أمانة عندنا</div>
+                <div style="border:1px solid #c8a24a;background:#fffaf0;border-radius:8px;padding:10px 12px;margin-bottom:12px">
+                  <div style="font-size:12px;color:#8a6a1e;font-weight:600;margin-bottom:8px"><span class="ic ic-safe" style="width:14px;height:14px;vertical-align:-2px;margin-left:6px"></span>لدى هذا العميل دفعة مقدمة محفوظة لدينا</div>
                   <sc-for list="{{ posAdvList }}" as="a" hint-placeholder-count="1">
                     <button sc-camel-on-click="{{ a.use }}" style="{{ a.style }}">
                       <span style="flex:1;text-align:right">{{ a.label }}</span>
-                      <span style="font-family:'IBM Plex Sans',sans-serif;font-weight:700">{{ a.amount }}</span>
+                      <span style="font-family:'IBM Plex Sans',sans-serif;font-weight:600">{{ a.amount }}</span>
                     </button>
                   </sc-for>
-                  <div style="font-size:10px;color:#a08a55;margin-top:6px;line-height:1.6">{{ posAdvHint }}</div>
+                  <div style="font-size:12px;color:#a08a55;margin-top:6px;line-height:1.6">{{ posAdvHint }}</div>
                 </div>
               </sc-if>
               <sc-if value="{{ posAdvOn }}" hint-placeholder-val="{{ false }}">
-                <div style="display:flex;align-items:center;gap:9px;border:1px solid #bfe3cf;background:#eaf6ef;border-radius:9px;padding:9px 12px;margin-bottom:12px">
-                  <div style="flex:1;font-size:11.5px;color:#1d6f42;line-height:1.7">{{ posAdvChosen }}</div>
-                  <button sc-camel-on-click="{{ clearPosAdvance }}" title="ما تخصمهاش" style="border:1px solid #bfe3cf;background:#fff;color:#1d6f42;border-radius:7px;padding:5px 10px;font-family:inherit;font-size:11px;cursor:pointer;white-space:nowrap">✕ ألغِ</button>
+                <div style="display:flex;align-items:center;gap:8px;border:1px solid #bfe3cf;background:#eaf6ef;border-radius:8px;padding:8px 12px;margin-bottom:12px">
+                  <div style="flex:1;font-size:13px;color:#1d6f42;line-height:1.7">{{ posAdvChosen }}</div>
+                  <button sc-camel-on-click="{{ clearPosAdvance }}" title="عدم خصم الدفعة من هذه الفاتورة" style="border:1px solid #bfe3cf;background:#fff;color:#1d6f42;border-radius:8px;padding:4px 10px;font-family:inherit;font-size:12px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:4px"><span class="ic ic-x" style="width:14px;height:14px"></span>إلغاء</button>
                 </div>
               </sc-if>
               <sc-if value="{{ canManageAdvances }}" hint-placeholder-val="{{ true }}">
-                <button sc-camel-on-click="{{ openAdvFromPos }}" title="الزبون بيدفع دلوقتي والبضاعة ما حتخرج — تتسجّل أمانة عند المحل" style="width:100%;margin-bottom:8px;padding:10px;border:1px dashed #c8a24a;border-radius:10px;background:#fffdf7;color:#8a6a1e;font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer">◎ استلام دفعة مقدمة (فلوس بدون بضاعة)</button>
+                <button sc-camel-on-click="{{ openAdvFromPos }}" title="العميل يدفع الآن والبضاعة لا تُسلَّم بعد — تُسجَّل أمانة لدى المحل" style="width:100%;margin-bottom:8px;padding:10px;border:1px dashed #c8a24a;border-radius:10px;background:#fffdf7;color:#8a6a1e;font-family:inherit;font-weight:500;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><span class="ic ic-safe" style="width:14px;height:14px"></span>استلام دفعة مقدمة (مبلغ دون بضاعة)</button>
               </sc-if>
-              <button sc-camel-on-click="{{ checkout }}" title="ينشئ عرض سعر مبدئياً — لا يخصم من المخزون ولا يُحتسب ضمن المبيعات" style="width:100%;padding:13px;border:none;border-radius:10px;background:#152a4a;color:#fff;font-family:inherit;font-weight:700;font-size:14.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px" style-hover="background:#1d3a63"><span style="color:#c8a24a">◈</span> حفظ كعرض سعر وطباعته</button>
-              <button sc-camel-on-click="{{ checkoutDirect }}" title="ينشئ الفاتورة ويعتمدها فوراً: يخصم المخزون ويسجّل البيع" style="width:100%;margin-top:8px;padding:11px;border:1px solid #cfd8e6;border-radius:10px;background:#fff;color:#1d3a63;font-family:inherit;font-weight:700;font-size:13.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px" style-hover="border-color:#1f8a5b;color:#1f8a5b"><span style="color:#1f8a5b">✔</span> بيع مباشر واعتماد فوري</button>
+              <button sc-camel-on-click="{{ checkout }}" title="ينشئ عرض سعر مبدئياً — لا يخصم من المخزون ولا يُحتسب ضمن المبيعات" style="width:100%;padding:12px;border:none;border-radius:10px;background:#152a4a;color:#fff;font-family:inherit;font-weight:600;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px" style-hover="background:#1d3a63"><span class="ic ic-printer ic-18" style="color:#c8a24a"></span>حفظ كعرض سعر وطباعته</button>
+              <button sc-camel-on-click="{{ checkoutDirect }}" title="ينشئ الفاتورة ويعتمدها فوراً: يخصم المخزون ويسجّل البيع" style="width:100%;margin-top:8px;padding:12px;border:1px solid #d8e0eb;border-radius:10px;background:#fff;color:#1d3a63;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px" style-hover="border-color:#1f8a5b;color:#1f8a5b"><span class="ic ic-check ic-18" style="color:#1f8a5b"></span>بيع مباشر واعتماد فوري</button>
               <sc-if value="{{ showPosNote }}" hint-placeholder-val="{{ true }}">
-                <div style="font-size:10.5px;color:#9aa6ba;text-align:center;margin-top:7px;line-height:1.6">عرض السعر لا يخصم من المخزون ولا يدخل في المبيعات إلا بعد الاعتماد</div>
+                <div style="font-size:12px;color:#7d8aa0;text-align:center;margin-top:8px;line-height:1.6">عرض السعر لا يخصم من المخزون ولا يدخل في المبيعات إلا بعد الاعتماد</div>
               </sc-if>
             </div>
           </div>
@@ -8585,7 +8650,7 @@
           <div style="padding:18px 22px;border-left:1px solid #eef2f7">
             <div style="display:flex;gap:10px;margin-bottom:8px">
               <input value="{{ edit.customer }}" sc-camel-on-input="{{ onEditCustomer }}" placeholder="اسم العميل" style="flex:1;padding:9px 11px;border:1px solid #dbe2ec;border-radius:8px;font-size:13px;font-family:inherit;outline:none">
-              <input id="pos-edit-phone" value="{{ edit.phone }}" sc-camel-on-input="{{ onEditPhone }}" inputmode="numeric" dir="ltr" placeholder="الهاتف (١٠ أرقام)" title="{{ editPhoneHint }}" style="width:130px;padding:9px 11px;border:1px solid {{ editPhoneBorder }};border-radius:8px;font-size:13px;font-family:'IBM Plex Sans',sans-serif;outline:none">
+              <input id="pos-edit-phone" value="{{ edit.phone }}" sc-camel-on-input="{{ onEditPhone }}" inputmode="numeric" dir="ltr" placeholder="الهاتف (10 أرقام)" title="{{ editPhoneHint }}" style="width:130px;padding:9px 11px;border:1px solid {{ editPhoneBorder }};border-radius:8px;font-size:13px;font-family:'IBM Plex Sans',sans-serif;outline:none">
             </div>
             <!-- عملاء مشابهين: تصحيح اسم مكتوب غلط بيرجّع الفاتورة لملف صاحبها -->
             <sc-if value="{{ edit.hasCustHits }}" hint-placeholder-val="{{ false }}">
@@ -8839,21 +8904,21 @@
   <sc-if value="{{ cartFullOpen }}" hint-placeholder-val="{{ false }}">
     <div style="position:fixed;inset:0;background:rgba(15,32,56,.6);z-index:127;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px" sc-camel-on-click="{{ closeCartFull }}">
       <div sc-camel-on-click="{{ stop }}" style="max-width:1000px;width:100%;background:#fff;border-radius:16px;overflow:hidden;animation:posfade .2s ease">
-        <div style="background:#152a4a;color:#fff;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px">
-          <div style="font-weight:700;font-size:15.5px">🛒 {{ cartFullTitle }}</div>
-          <button sc-camel-on-click="{{ closeCartFull }}" style="background:rgba(255,255,255,.16);border:none;color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:16px;font-family:inherit">×</button>
+        <div style="background:#152a4a;color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <div style="font-weight:600;font-size:16px"><span class="ic ic-cart ic-18" style="color:#c8a24a;margin-left:8px;vertical-align:-4px"></span>{{ cartFullTitle }}</div>
+          <button sc-camel-on-click="{{ closeCartFull }}" style="background:rgba(255,255,255,.16);border:none;color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center" title="إغلاق"><span class="ic ic-x ic-18"></span></button>
         </div>
         <div style="padding:14px 18px">
           <div style="display:flex;gap:8px;margin-bottom:10px">
-            <input value="{{ cartQuery }}" sc-camel-on-input="{{ onCartQuery }}" placeholder="دوّر على صنف جوه السلة…" style="flex:1;min-width:0;padding:9px 12px;border:1px solid #dbe2ec;border-radius:9px;font-size:13px;font-family:inherit;outline:none;background:#f8fafc">
+            <input value="{{ cartQuery }}" sc-camel-on-input="{{ onCartQuery }}" placeholder="بحث داخل السلة" style="flex:1;min-width:0;padding:8px 12px;border:1px solid #d8e0eb;border-radius:8px;font-size:14px;font-family:inherit;outline:none;background:#f8fafc">
             <sc-if value="{{ cartFiltered }}" hint-placeholder-val="{{ false }}">
-              <button sc-camel-on-click="{{ clearCartQuery }}" style="border:1px solid #dbe2ec;background:#fff;color:#5a6577;border-radius:9px;padding:5px 13px;font-size:13px;font-family:inherit;cursor:pointer">×</button>
+              <button sc-camel-on-click="{{ clearCartQuery }}" title="مسح البحث" style="border:1px solid #d8e0eb;background:#fff;color:#4a5769;border-radius:8px;padding:4px 12px;font-family:inherit;cursor:pointer;display:flex;align-items:center"><span class="ic ic-x" style="width:14px;height:14px"></span></button>
             </sc-if>
           </div>
           <sc-if value="{{ cartNoMatch }}" hint-placeholder-val="{{ false }}">
-            <div style="text-align:center;color:#a7b2c4;padding:26px 14px;font-size:13px">ما في صنف في السلة بالبحث دا.</div>
+            <div style="text-align:center;color:#7d8aa0;padding:26px 14px;font-size:14px">لا يوجد صنف في السلة يطابق البحث</div>
           </sc-if>
-          <div style="display:flex;align-items:center;gap:10px;padding:0 6px 7px;font-size:10.5px;color:#93a0b4;border-bottom:1px solid #eef2f7">
+          <div style="display:flex;align-items:center;gap:10px;padding:0 6px 8px;font-size:12px;color:#7d8aa0;border-bottom:1px solid #e3e9f1">
             <div style="flex:1;min-width:0">الصنف</div>
             <sc-if value="{{ canEditPrices }}" hint-placeholder-val="{{ true }}">
               <div style="width:96px;text-align:center">سعر البيع ({{ currency }})</div>
@@ -8869,44 +8934,44 @@
               <div id="{{ c.fullRowId }}" style="{{ c.fullRowStyle }}">
                 <div style="display:flex;align-items:center;gap:10px">
                   <div style="flex:1;min-width:0">
-                    <div style="font-size:13px;font-weight:600;color:#152a4a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.ar }}</div>
-                    <div style="font-size:11px;color:#8592a6;font-family:'IBM Plex Sans',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.fullSub }}</div>
+                    <div style="font-size:14px;font-weight:600;color:#152a4a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.ar }}</div>
+                    <div style="font-size:12px;color:#7d8aa0;font-family:'IBM Plex Sans',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.fullSub }}</div>
                   </div>
                   <sc-if value="{{ canEditPrices }}" hint-placeholder-val="{{ true }}">
                     <input value="{{ c.unitRaw }}" sc-camel-on-input="{{ c.onUnitPrice }}" inputmode="numeric" title="سعر بيع القطعة — لهذه الفاتورة وحدها" style="{{ c.bigPriceStyle }}">
-                    <input value="{{ c.mult }}" sc-camel-on-input="{{ c.onMult }}" title="أو عدّل المضاعف — السعر بيتحسب لوحده" style="{{ c.bigMultStyle }}">
+                    <input value="{{ c.mult }}" sc-camel-on-input="{{ c.onMult }}" title="أو عدّل المضاعف — يُحسب السعر تلقائياً" style="{{ c.bigMultStyle }}">
                     <div style="width:62px;display:flex;gap:4px;justify-content:center">
-                      <button sc-camel-on-click="{{ c.pin }}" title="ثبّت السعر دا للمنتج نفسه في كل الفواتير الجاية (المنتج دا وحده)" style="{{ c.pinStyle }}">📌</button>
+                      <button sc-camel-on-click="{{ c.pin }}" title="تثبيت هذا السعر للمنتج في كل الفواتير القادمة (لهذا المنتج وحده)" style="{{ c.pinStyle }}"><span class="ic ic-tag" style="width:14px;height:14px"></span></button>
                       <sc-if value="{{ c.edited }}" hint-placeholder-val="{{ false }}">
-                        <button sc-camel-on-click="{{ c.resetPrice }}" title="رجّع سعر الكتالوج" style="width:28px;height:28px;border:1px solid #e6ebf3;background:#fff;color:#5a6577;border-radius:7px;cursor:pointer;font-size:13px;flex:none">↺</button>
+                        <button sc-camel-on-click="{{ c.resetPrice }}" title="استعادة سعر الكتالوج" style="width:28px;height:28px;border:1px solid #e3e9f1;background:#fff;color:#4a5769;border-radius:8px;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;padding:0"><span class="ic ic-restore" style="width:14px;height:14px"></span></button>
                       </sc-if>
                     </div>
                   </sc-if>
                   <sc-if value="{{ notEditPrices }}" hint-placeholder-val="{{ false }}">
-                    <div style="width:96px;text-align:center;font-size:12.5px;font-weight:700;font-family:'IBM Plex Sans',sans-serif;color:#3a4a63">{{ c.unit }}</div>
+                    <div style="width:96px;text-align:center;font-size:13px;font-weight:600;font-family:'IBM Plex Sans',sans-serif;color:#4a5769">{{ c.unit }}</div>
                   </sc-if>
                   <div style="display:flex;align-items:center;gap:4px;width:112px;justify-content:center">
-                    <button sc-camel-on-click="{{ c.dec }}" style="width:28px;height:28px;border:1px solid #dbe2ec;background:#fff;border-radius:7px;cursor:pointer;font-size:16px;line-height:1;color:#3a4a63">−</button>
+                    <button sc-camel-on-click="{{ c.dec }}" title="إنقاص الكمية" style="width:28px;height:28px;border:1px solid #d8e0eb;background:#fff;border-radius:8px;cursor:pointer;color:#4a5769;display:flex;align-items:center;justify-content:center;padding:0"><span class="ic ic-minus" style="width:14px;height:14px"></span></button>
                     <input value="{{ c.qty }}" sc-camel-on-input="{{ c.onQty }}" sc-camel-on-blur="{{ c.blurQty }}" inputmode="numeric" style="{{ c.qtyStyle }}">
-                    <button sc-camel-on-click="{{ c.inc }}" style="width:28px;height:28px;border:1px solid #dbe2ec;background:#fff;border-radius:7px;cursor:pointer;font-size:16px;line-height:1;color:#3a4a63">＋</button>
+                    <button sc-camel-on-click="{{ c.inc }}" title="زيادة الكمية" style="width:28px;height:28px;border:1px solid #d8e0eb;background:#fff;border-radius:8px;cursor:pointer;color:#4a5769;display:flex;align-items:center;justify-content:center;padding:0"><span class="ic ic-plus" style="width:14px;height:14px"></span></button>
                   </div>
-                  <div style="width:100px;text-align:left;font-weight:700;font-size:13px;font-family:'IBM Plex Sans',sans-serif;color:#152a4a">{{ c.line }}</div>
-                  <button sc-camel-on-click="{{ c.rm }}" title="حذف الصنف" style="width:26px;height:26px;border:none;background:#fbecea;color:#c0392b;border-radius:7px;cursor:pointer;font-size:14px;flex:none">×</button>
+                  <div style="width:100px;text-align:left;font-weight:600;font-size:14px;font-family:'IBM Plex Sans',sans-serif;color:#152a4a;font-variant-numeric:tabular-nums">{{ c.line }}</div>
+                  <button sc-camel-on-click="{{ c.rm }}" title="حذف الصنف" style="width:28px;height:28px;border:none;background:transparent;color:#c0392b;border-radius:8px;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;padding:0" style-hover="background:#fbecea"><span class="ic ic-x" style="width:14px;height:14px"></span></button>
                 </div>
                 <sc-if value="{{ c.over }}" hint-placeholder-val="{{ false }}">
-                  <div style="font-size:10.5px;color:#c0392b;padding:4px 2px 0">⚠ {{ c.overText }} — تقدر تكمل، والنظام حينبّهك عند الاعتماد</div>
+                  <div style="font-size:12px;color:#c0392b;padding:4px 2px 0;display:flex;align-items:center;gap:4px"><span class="ic ic-alert" style="width:14px;height:14px"></span>{{ c.overText }} — يمكنك المتابعة، وسينبّهك النظام عند الاعتماد</div>
                 </sc-if>
               </div>
             </sc-for>
           </div>
-          <div style="display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px dashed #d5deea;flex-wrap:wrap">
-            <span style="font-weight:700;font-size:13.5px;color:#3a4a63">الإجمالي الفرعي</span>
-            <span style="font-size:20px;font-weight:700;color:#1d3a63;font-family:'IBM Plex Sans',sans-serif">{{ cartFullTotal }}</span>
-            <button sc-camel-on-click="{{ clearCart }}" title="تفريغ السلة كلها" style="margin-right:auto;padding:10px 15px;border:1px solid #f2d6d1;border-radius:9px;background:#fff;color:#c0392b;font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer">🗑 تفريغ السلة</button>
-            <button sc-camel-on-click="{{ addMoreFromFull }}" title="رجوع لخانة البحث لإضافة أصناف" style="padding:10px 15px;border:1px solid #cfd8e6;border-radius:9px;background:#fff;color:#1d3a63;font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer">➕ إضافة أصناف</button>
-            <button sc-camel-on-click="{{ closeCartFull }}" style="padding:11px 26px;border:none;border-radius:10px;background:#152a4a;color:#fff;font-family:inherit;font-weight:700;font-size:13.5px;cursor:pointer">تم — رجوع للبيع</button>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px dashed #d8e0eb;flex-wrap:wrap">
+            <span style="font-weight:600;font-size:14px;color:#4a5769">الإجمالي الفرعي</span>
+            <span style="font-size:22px;font-weight:600;color:#152a4a;font-family:'IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums">{{ cartFullTotal }}</span>
+            <button sc-camel-on-click="{{ clearCart }}" title="تفريغ السلة كلها" style="margin-right:auto;padding:10px 16px;border:1px solid #f2d6d1;border-radius:8px;background:#fff;color:#c0392b;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><span class="ic ic-trash" style="width:14px;height:14px"></span>تفريغ السلة</button>
+            <button sc-camel-on-click="{{ addMoreFromFull }}" title="رجوع لخانة البحث لإضافة أصناف" style="padding:10px 16px;border:1px solid #d8e0eb;border-radius:8px;background:#fff;color:#1d3a63;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><span class="ic ic-plus" style="width:14px;height:14px"></span>إضافة أصناف</button>
+            <button sc-camel-on-click="{{ closeCartFull }}" style="padding:12px 26px;border:none;border-radius:10px;background:#152a4a;color:#fff;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer">تم — رجوع للبيع</button>
           </div>
-          <div style="font-size:10.5px;color:#9aa6ba;margin-top:8px;line-height:1.7">تعديل السعر هنا يخص هذه الفاتورة وحدها. زر 📌 بيثبّت السعر للمنتج في كل الفواتير الجاية، و↺ بيرجّع سعر الكتالوج.</div>
+          <div style="font-size:12px;color:#7d8aa0;margin-top:8px;line-height:1.7">تعديل السعر هنا يخص هذه الفاتورة وحدها. زر التثبيت يحفظ السعر للمنتج في كل الفواتير القادمة، وزر الاستعادة يعيد سعر الكتالوج.</div>
         </div>
       </div>
     </div>
@@ -12676,6 +12741,8 @@ class Component extends DCLogic {
   fmt(n) { return (Component._nfEn || (Component._nfEn = new Intl.NumberFormat('en-US'))).format(Math.round(n)); }
   cur() { return (this.state.settings && this.state.settings.currency) || 'ج.س'; }
   money(n) { return this.fmt(n) + ' ' + this.cur(); }
+  // أرقام الشاشة غربية (0–9) — التواريخ المحفوظة في الفواتير مكتوبة بالأرقام العربية فبتتحوّل وقت العرض بس
+  latn(s) { return String(s == null ? '' : s).replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x660)); }
   // إجمالي السطر = السعر × الكمية، بيتحسب دايماً وقت العرض.
   // الرقم اللي مخزون في r.line بيتكتب مرة واحدة بس وقت البيع، فأي تعديل بعد
   // كدا كان بيسيبهو غلط: الصنف اللي تضيفه من نافذة التعديل ما عندهو line خالص
@@ -15353,7 +15420,7 @@ class Component extends DCLogic {
     if (p.length < 2 || !p[0] || !p[1]) return '—';
     const d = new Date(Number(p[0]), Number(p[1]) - 1, 1);
     if (isNaN(d.getTime())) return '—';
-    return d.toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' });
+    return d.toLocaleDateString('ar-EG-u-nu-latn', { month: 'long', year: 'numeric' });
   }
   monthShift(m, n) {
     const p = String(m || this.staffMonthNow()).split('-');
@@ -16873,7 +16940,7 @@ class Component extends DCLogic {
   // نص جاهز للتحذير — نفس الكلام في نقطة البيع وفي ملف العميل وفي المساعد
   custRiskText(risk) {
     if (!risk || risk.level === 'ok') return '';
-    return (risk.level === 'high' ? '⛔ خطر: ' : '⚠ خلي بالك: ') + risk.reasons.join(' • ');
+    return (risk.level === 'high' ? 'خطر: ' : 'انتبه: ') + risk.reasons.join(' • ');
   }
   //  Picking a suggestion fills the name AND the phone in one go.
   pickCustomer = (c) => () => {
@@ -18835,7 +18902,7 @@ class Component extends DCLogic {
     if (d.late.length) bits.push(d.late.length + ' دين متأخر بـ ' + this.money(d.lateTotal));
     if (d.dueToday.length) bits.push(d.dueToday.length + ' مستحق اليوم بـ ' + this.money(d.todayTotal));
     const names = d.dueCustomers.slice(0, 3).map(c => c.name).join('، ');
-    return 'عندك ' + bits.join(' و') + (names ? ' — ' + names + (d.dueCustomers.length > 3 ? ' وغيرهم' : '') : '')
+    return 'لديك ' + bits.join(' و') + (names ? ' — ' + names + (d.dueCustomers.length > 3 ? ' وغيرهم' : '') : '')
       + (d.worst && d.worst.late > 0 ? ' • أقدم تأخير ' + d.worst.late + ' يوم (' + d.worst.customer + ')' : '');
   };
   // التقرير الكامل — «كل» الديون مقسّمة حسب الاستحقاق، مش أكبر ٨ زي قبل كدا
@@ -19595,7 +19662,7 @@ class Component extends DCLogic {
     ];
   }
   static get SNOOZE_OPTIONS() {
-    return [[1, 'ساعة'], [0, 'لآخر اليوم'], [24, 'بكرة'], [168, 'أسبوع'], [-1, 'أوقفه نهائياً']];
+    return [[1, 'ساعة'], [0, 'حتى نهاية اليوم'], [24, 'حتى الغد'], [168, 'أسبوع'], [-1, 'إيقاف نهائي']];
   }
   alertKindLabel(k) { const f = Component.ALERT_KINDS.find(([x]) => x === k); return f ? f[1] : k; }
   alertMutes() { return (this.state.settings || {}).alertMutes || {}; }
@@ -19671,7 +19738,7 @@ class Component extends DCLogic {
     return Component.SNOOZE_OPTIONS.map(([h, label]) => ({
       label, set: this.muteAlert(key, h),
       style: 'border:1px solid ' + (h === -1 ? '#e6b4ad' : '#e0c48a') + ';background:#fff;color:'
-        + (h === -1 ? '#c0392b' : '#8a5a12') + ';border-radius:7px;padding:4px 11px;font-family:inherit;font-size:11.5px;cursor:pointer;white-space:nowrap'
+        + (h === -1 ? '#c0392b' : '#8a5a12') + ';border-radius:8px;padding:4px 12px;font-family:inherit;font-size:12px;cursor:pointer;white-space:nowrap'
     }));
   }
 
@@ -19733,7 +19800,7 @@ class Component extends DCLogic {
   phoneHint(raw) {
     if (this.custPhoneEmpty(raw)) return '';
     const n = this.custPhoneNorm(raw).length;
-    return n === 10 ? '✔ ١٠ أرقام' : (n + ' من ١٠ أرقام');
+    return n === 10 ? '10 أرقام — صحيح' : (n + ' من 10 أرقام');
   }
   // تاريخ بعد n يوم بصيغة 2026-08-15 (نفس صيغة خانة التاريخ في المتصفح)
   isoInDays(n) {
@@ -27264,7 +27331,7 @@ class Component extends DCLogic {
   isoDow(iso) { const d = this.isoDate(iso); return d ? d.getDay() : 0; }
   isoShort(iso) {
     const d = this.isoDate(iso);
-    return d ? d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric' }) : String(iso || '');
+    return d ? d.toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'numeric' }) : String(iso || '');
   }
   isoDayName(iso) {
     const d = this.isoDate(iso);
@@ -30070,14 +30137,21 @@ class Component extends DCLogic {
     const xfInBadge = this.can('receiveTransfer') ? this.xfIncomingCount() : 0;
     // 📥 طلبات بضاعة جاية للفرع من فروع تانية ولسه ما اتجهّزت
     const reqInBadge = this.branches().length > 1 ? this.reqIncoming().length : 0;
-    const invBadge = [xfInBadge ? '🚚 ' + xfInBadge : '', reqInBadge ? '📥 ' + reqInBadge : ''].filter(Boolean).join(' ');
+    // شارة المخزون: رقم واحد (تحويلات جاية + طلبات بضاعة) — التفاصيل جوه الشاشة
+    const invBadge = (xfInBadge + reqInBadge) || '';
     const swapBadge = this.swapsOpen('in').length;   // ⇄ بدل علينا لسه ما رجع
+    // أيقونة خطية لكل شاشة (مجموعة واحدة — unslop 2026-12-04)؛ glyph فضل لشريط التلفون القديم
+    const navIc = { dashboard: 'grid', intel: 'trend', pos: 'barcode', quotes: 'file', invoices: 'receipt', returns: 'return',
+      reprice: 'reprice', items: 'clipboard', products: 'package', inventory: 'warehouse', swaps: 'swap', shelves: 'shelves',
+      customers: 'users', debts: 'wallet', advances: 'safe', staff: 'idcard', pricing: 'tag', rivals: 'scale', reports: 'bars',
+      profit: 'percent', acct: 'briefcase', purchases: 'truck', branches: 'store', ai: 'chat', audit: 'history', settings: 'sliders' };
     const nav = navDef.map(([id, label, glyph]) => {
       const on = screen === id;
       return {
-        label, glyph, go: this.go(id),
-        badge: id === 'swaps' && swapBadge ? swapBadge : id === 'pos' && cartCount ? cartCount : (id === 'quotes' && quoteInv.length ? quoteInv.length : (id === 'debts' && dueBadge ? dueBadge : (id === 'inventory' && invBadge ? invBadge : (id === 'ai' ? 'AI' : '')))),
-        style: `display:flex;align-items:center;gap:11px;width:100%;padding:11px 13px;border:none;border-radius:10px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:${on ? 600 : 500};text-align:right;background:${on ? 'rgba(200,162,74,.16)' : 'transparent'};color:${on ? '#f0d9a3' : '#c3cfe0'};border-right:3px solid ${on ? '#c8a24a' : 'transparent'}`
+        label, glyph, go: this.go(id), ic: 'ic-' + (navIc[id] || 'grid'),
+        icStyle: on ? 'color:#c8a24a' : 'opacity:.75',
+        badge: id === 'swaps' && swapBadge ? swapBadge : id === 'pos' && cartCount ? cartCount : (id === 'quotes' && quoteInv.length ? quoteInv.length : (id === 'debts' && dueBadge ? dueBadge : (id === 'inventory' && invBadge ? invBadge : ''))),
+        style: `display:flex;align-items:center;gap:12px;width:100%;height:36px;flex:none;padding:0 12px;border:none;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:${on ? 600 : 400};text-align:right;background:${on ? 'rgba(255,255,255,.08)' : 'transparent'};color:${on ? '#fff' : '#c3cfe0'};box-shadow:${on ? 'inset -2px 0 0 #c8a24a' : 'none'};transition:background-color .15s,color .15s`
       };
     });
 
@@ -30093,16 +30167,17 @@ class Component extends DCLogic {
         const want = ['pos', 'invoices', 'inventory', 'debts', 'dashboard', 'products', 'customers'];
         const short = { pos: 'البيع', invoices: 'الفواتير', inventory: 'المخزون', debts: 'الديون', dashboard: 'الرئيسية', products: 'المنتجات', customers: 'العملاء' };
         return want.map(id => { const i = navDef.findIndex(d => d[0] === id); return i < 0 ? null : { id, n: nav[i] }; }).filter(Boolean).slice(0, 4)
-          .map(x => ({ label: short[x.id], glyph: x.n.glyph, go: x.n.go, badge: x.n.badge && x.n.badge !== 'AI' ? x.n.badge : '', on: screen === x.id ? '1' : '0' }));
+          .map(x => ({ label: short[x.id], glyph: x.n.glyph, ic: x.n.ic, go: x.n.go, badge: x.n.badge && x.n.badge !== 'AI' ? x.n.badge : '', on: screen === x.id ? '1' : '0' }));
       })(),
       mBackdrop: !S.navHidden,
       mCartOn: screen === 'pos' && cartCount > 0,
-      mCartLabel: '🛒 السلة — ' + cartCount + ' قطعة ⬇',
+      mCartLabel: 'السلة — ' + cartCount + ' قطعة',
       mCartGo: () => { const c = document.querySelector('[data-m="cart"]'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
       screenTitle: tt[0], screenSub: tt[1],
       toggleNav: this.toggleNav,
       asideStyle: 'width:' + (S.navHidden ? '0;min-width:0;padding:0;overflow:hidden;border:none;' : '236px;') + 'flex-shrink:0;background:linear-gradient(180deg,#152a4a,#0f2038);color:#dfe7f2;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;transition:width .2s ease',
-      todayLabel: now.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }),
+      // الأرقام العادية 0-9 زي المبالغ (اختيار صاحب المحل 2026-12-04)
+      todayLabel: now.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }),
       currency: this.cur(), taxRate: this.taxRate, never: false, goAi: this.go('ai'), noop: () => {}, stop: (e) => e.stopPropagation(),
       isDashboard: screen === 'dashboard', isPos: screen === 'pos', isProducts: screen === 'products',
       isInventory: screen === 'inventory', isCustomers: screen === 'customers', isDebts: screen === 'debts',
@@ -30119,7 +30194,7 @@ class Component extends DCLogic {
       canEditCustomers: this.can('editCustomers'),
       canManageUsers: this.can('manageUsers'), canManageBranches: this.can('manageBranches'),
       canBackup: this.can('backup'), canClearData: this.can('clearData'),
-      discountStyle: 'width:100%;padding:7px 9px;border:1px solid #dbe2ec;border-radius:7px;font-size:12.5px;font-family:\'IBM Plex Sans\',sans-serif;outline:none' + (isManager ? '' : ';background:#f0f2f6;color:#9aa6ba;cursor:not-allowed'),
+      discountStyle: 'width:100%;padding:8px 8px;border:1px solid #d8e0eb;border-radius:8px;font-size:13px;font-family:\'IBM Plex Sans\',sans-serif;outline:none' + (isManager ? '' : ';background:#f0f2f6;color:#7d8aa0;cursor:not-allowed'),
       roleLabel: isManager ? 'مدير' : 'كاشير', employeeRole: isManager ? (S.settings.role || 'مدير النظام') : 'كاشير — صلاحيات محدودة',
       switchUser: this.switchUser, showLogin: !!S.showLogin, loginPin: S.loginPin, onPin: this.onPin,
       onPinKey: this.onPinKey, submitLogin: this.submitLogin, closeLogin: this.closeLogin,
@@ -30168,13 +30243,15 @@ class Component extends DCLogic {
       error: ['⚠ تعذّر الحفظ', 'color:#c0392b;background:#fbecea;border-color:#f0c8c2']
     };
     const sv = saveMap[S.saveState] || saveMap.idle;
-    out.saveLabel = sv[0];
-    out.saveStyle = 'font-size:11px;font-weight:600;padding:5px 10px;border-radius:20px;border:1px solid;white-space:nowrap;' + sv[1];
+    // الرمز في أول النص بقى أيقونة خطية جنبه
+    out.saveLabel = String(sv[0]).replace(/^[●⟳✔⚠]\s*/, '');
+    out.saveIc = { saving: 'ic-sync', saved: 'ic-check', error: 'ic-alert' }[S.saveState] || 'ic-dot';
+    out.saveStyle = 'font-size:12px;font-weight:500;padding:4px 10px;border-radius:20px;border:1px solid;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;' + sv[1];
 
     // ---- toast + recovery banner ----
     out.hasToast = !!S.toast;
     out.toastText = S.toast ? S.toast.text : '';
-    out.toastStyle = 'position:fixed;bottom:22px;left:22px;z-index:200;padding:12px 18px;border-radius:11px;font-size:13px;font-weight:600;box-shadow:0 8px 26px rgba(15,32,56,.22);animation:posfade .2s ease;color:#fff;background:'
+    out.toastStyle = 'position:fixed;bottom:22px;left:22px;z-index:200;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 8px 26px rgba(15,32,56,.22);animation:posfade .2s ease;color:#fff;background:'
       + (S.toast && S.toast.kind === 'err' ? '#c0392b' : '#1f8a5b');
     out.hasRecovered = !!S.recovered;
     out.recoveredText = S.recovered;
@@ -30206,31 +30283,37 @@ class Component extends DCLogic {
     // دفتر الديون — يستعمله كرت لوحة التحكم وشريط التنبيه وشاشة الديون ولوحة المساعد
     const book = this.debtBook();
     // كل كرت بيوصّل لمصدر رقمه — الضغط بيفتح الشاشة مفلترة على نفس الفترة
+    // الصف الأول = البيع (مبيعات اليوم هي اللحظة البارزة بالكحلي)، الصف الثاني أرقام أصغر
+    const lowN = S.products.filter(p => p.qty <= p.min).length;
     out.kpis = [
-      { label: 'مبيعات اليوم', value: m.today, sub: dayNow.count + ' فاتورة اليوم — اضغط تشوفها',
-        accent: '#1f8a5b', glyph: '▲', go: this.invGoToday },
-      { label: 'فواتير اليوم', value: this.fmt(dayNow.count), sub: 'المحصّل ' + this.money(dayNow.cashIn),
-        accent: '#c8a24a', glyph: '▧', go: this.invGoToday },
+      { label: 'مبيعات اليوم', value: m.today, kind: 'hero',
+        sub: dayNow.count ? (dayNow.count + ' فاتورة حتى الآن') : 'لا توجد مبيعات بعد', go: this.invGoToday },
+      { label: 'فواتير اليوم', value: this.fmt(dayNow.count), sub: 'المحصّل ' + this.money(dayNow.cashIn), go: this.invGoToday },
       // الأسبوع والشهر بالتقويم: السبت←الخميس، ومن ١ لآخر يوم في الشهر
-      { label: 'مبيعات الأسبوع', value: m.week, sub: m.weekLabel,
-        accent: '#1f8a5b', glyph: '▲', go: this.invGoPeriod('week') },
-      { label: 'مبيعات الشهر', value: m.month, sub: m.monthLabel + ' • ' + m.count + ' فاتورة',
-        accent: '#7d8aa0', glyph: '≡', go: this.invGoPeriod('month') },
+      { label: 'مبيعات الأسبوع', value: m.week, sub: m.weekLabel, go: this.invGoPeriod('week') },
+      { label: 'مبيعات الشهر', value: m.month, sub: m.monthLabel + ' • ' + m.count + ' فاتورة', go: this.invGoPeriod('month') },
       // فلوس عند المحل والبضاعة لسه ما خرجت — لازم تبان قدّام صاحب المحل
-      { label: 'دفعات مقدمة (أمانة)', value: this.money(dayNow.advOpen),
+      { label: 'دفعات مقدمة (أمانة)', value: this.money(dayNow.advOpen), kind: 'small',
         sub: dayNow.advIn
-          ? ('اليوم دخل ' + this.money(dayNow.advIn) + (dayNow.advRefund ? ' • رجع ' + this.money(dayNow.advRefund) : ''))
-          : (dayNow.advRefund ? ('اليوم رجع ' + this.money(dayNow.advRefund)) : 'بضاعة لسه ما خرجت'),
-        accent: '#1d3a63', glyph: '◎', go: this.goScreen('advances') },
-      { label: 'الديون على العملاء', value: this.money(book.total),
-        sub: book.dueNow.length ? (book.dueNow.length + ' مستحقة الآن — ' + this.money(book.dueTotal)) : 'ما في مستحق اليوم',
-        accent: book.dueNow.length ? '#c0392b' : '#7d8aa0', glyph: '₪', go: this.goScreen('debts') },
-      { label: 'عدد الأصناف', value: this.fmt(S.products.length), sub: 'في الكتالوج',
-        accent: '#7d8aa0', glyph: '▣', go: this.goScreen('products') },
-      { label: 'أصناف ناقصة', value: this.fmt(S.products.filter(p => p.qty <= p.min).length), sub: 'تحتاج طلب — اضغط تشوفها',
-        accent: '#c0392b', glyph: '!', go: this.goLowStock }
-    ].map(k => ({ ...k,
-      cardStyle: 'background:#fff;border:1px solid #e6ebf3;border-radius:14px;padding:16px 18px;box-shadow:0 1px 2px rgba(20,36,74,.05);cursor:pointer;text-align:right;width:100%;font-family:inherit;display:block;transition:.15s' }));
+          ? ('دخل اليوم ' + this.money(dayNow.advIn) + (dayNow.advRefund ? ' • رُدّ ' + this.money(dayNow.advRefund) : ''))
+          : (dayNow.advRefund ? ('رُدّ اليوم ' + this.money(dayNow.advRefund)) : 'بضاعة لم تُسلَّم بعد'),
+        go: this.goScreen('advances') },
+      { label: 'الديون على العملاء', value: this.money(book.total), kind: 'small', warn: !!book.dueNow.length,
+        sub: book.dueNow.length ? (book.dueNow.length + ' مستحقة الآن — ' + this.money(book.dueTotal)) : 'لا يوجد مستحق اليوم',
+        go: this.goScreen('debts') },
+      { label: 'عدد الأصناف', value: this.fmt(S.products.length), kind: 'small', sub: 'في الكتالوج', go: this.goScreen('products') },
+      { label: 'أصناف ناقصة', value: this.fmt(lowN), kind: 'small', warn: lowN > 0,
+        sub: lowN ? 'تحتاج إلى طلب' : 'المخزون مكتمل', go: this.goLowStock }
+    ].map(k => {
+      const hero = k.kind === 'hero', small = k.kind === 'small';
+      return { ...k,
+        cardStyle: 'border-radius:14px;cursor:pointer;text-align:right;width:100%;font-family:inherit;display:block;transition:border-color .15s;'
+          + (hero ? 'background:#152a4a;border:1px solid #152a4a;padding:20px' : 'background:#fff;border:1px solid #e3e9f1;padding:' + (small ? '16px' : '20px')),
+        labelStyle: 'font-size:13px;color:' + (hero ? '#d9c08a' : '#4a5769'),
+        valueStyle: "font-family:'IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums;font-weight:600;line-height:1.3;margin-top:" + (small ? '4px' : '8px')
+          + ';font-size:' + (hero ? '28px' : (small ? '20px' : '26px')) + ';color:' + (hero ? '#fff' : '#152a4a'),
+        subStyle: 'font-size:12px;margin-top:4px;color:' + (hero ? '#a9bcd8' : (k.warn ? '#c0392b' : '#7d8aa0')) };
+    });
     // أعمدة أسبوع الشغل: السبت ← الخميس بالتقويم، كل عمود يوم كامل والضغط
     // عليه بيفتح فواتيره. الجمعة راحة فما بتتعرض إلا لو فيها بيعة فعلاً —
     // وساعتها مجموع الأعمدة يساوي رقم «مبيعات الأسبوع» بالظبط.
@@ -30245,59 +30328,65 @@ class Component extends DCLogic {
         label: iso === _todayStr ? 'اليوم' : (i === 6 ? 'جمعة' : this.isoDayName(iso).replace('يوم ', '')) });
     }
     const maxDay = Math.max(1, ...wb.map(x => x.val));
-    out.weekBars = wb.map(b => ({ label: b.label, val: this.fmt(b.val / 1000) + 'k',
-      h: (18 + (b.val / maxDay) * 82) + '%',
-      color: b.isToday ? '#c8a24a' : (b.isOff ? '#8592a6' : '#1d3a63'),
+    // يوم بدون بيع = خط رفيع بس، مش عمود كامل. اليوم بالذهبي والباقي رمادي هادي
+    out.weekBars = wb.map(b => ({ label: b.label,
+      val: b.val ? this.fmt(b.val / 1000) + 'k' : '0',
+      h: b.val ? (4 + (b.val / maxDay) * 62) + '%' : '2px',
+      color: b.isToday ? '#c8a24a' : (!b.val || b.isOff ? '#d8e0eb' : '#9fb0c7'),
+      valStyle: "font-family:'IBM Plex Mono',ui-monospace,Consolas,monospace;font-size:12px;color:" + (b.isToday ? '#a9852f' : '#7d8aa0'),
+      labelStyle: 'width:100%;text-align:center;border-top:1px solid #e3e9f1;padding-top:6px;font-size:12px;'
+        + (b.isToday ? 'color:#152a4a;font-weight:600' : 'color:#7d8aa0'),
       go: this.invGoDay(b.iso) }));
-    out.weekBarsLabel = 'أسبوع الشغل — ' + m.weekLabel;
+    out.weekBarsLabel = 'أسبوع العمل — ' + m.weekLabel;
 
     out.goInvoices = this.invGoAll;
     out.latestInvoices = finalInv.slice().sort((a, b) => b.ts - a.ts).slice(0, 6).map(v => ({
-      no: v.no, customer: v.customer, time: v.time, total: this.money(v.total),
+      no: v.no, customer: v.customer, time: this.latn(v.time), total: this.money(v.total),
       payTag: v.payment, edited: !!v.edited, edit: this.openEdit(v), open: this.openInvoice(v.id)
     }));
 
     const lows = S.products.filter(p => p.qty <= p.min).sort((a, b) => a.qty - b.qty);
-    out.lowCount = lows.length + ' صنف';
+    out.lowCount = 'الكل (' + lows.length + ')';
     out.goLowStock = this.goLowStock;
     // الضغط على الصنف بيفتحه في المخزون بالبحث عليه — مش مجرد قايمة تتفرّج عليها
     out.lowStock = lows.slice(0, 7).map(p => ({ ar: p.ar, pn: p.pn, qty: p.qty,
-      bg: p.qty === 0 ? '#fbecea' : '#fff4e0', fg: p.qty === 0 ? '#c0392b' : '#b9822a',
+      fg: p.qty === 0 ? '#c0392b' : '#b9822a',
       go: this.goStockItem(p.pn) }));
     out.topProducts = this.topSold(6).map((t, i) => ({ rank: i + 1, ar: t.ar, qty: t.qty,
       go: this.goItemsSearch(t.ar) }));
+    // نقطة التنبيه: أحمر = مستحق/عاجل، كهرماني = يحتاج متابعة، رمادي = معلومة
+    const DOT_URGENT = '#c0392b', DOT_WATCH = '#b9822a', DOT_INFO = '#9aa6ba';
     if (!finalInv.length) {
       out.aiAlerts = [
-        { text: 'مرحباً بك في نظام نقطة البيع — النظام جاهز وبيانات المبيعات فارغة.', dot: '#7fb3ff' },
-        { text: 'ابدأ ببيانات شركتك وشعارها من «الإعدادات»، وبعدين ضيف أصنافك من «المنتجات» وكمياتها من «المخزون».', dot: '#e6b34d' },
-        { text: 'اضبط مضاعف التسعير من «إدارة الأسعار» أو مباشرة أثناء البيع.', dot: '#5bd6a0' },
-        { text: 'أنشئ أول فاتورة من شاشة «نقطة البيع» وستظهر التحليلات هنا تلقائياً.', dot: '#7fb3ff' }
+        { text: 'ابدأ ببيانات شركتك وشعارها من «الإعدادات»، ثم أضف أصنافك من «المنتجات» وكمياتها من «المخزون»', dot: DOT_INFO },
+        { text: 'اضبط مضاعف التسعير من «إدارة الأسعار» أو مباشرة أثناء البيع', dot: DOT_INFO },
+        { text: 'أنشئ أول فاتورة من شاشة «نقطة البيع» وستظهر التحليلات هنا', dot: DOT_INFO }
       ];
     } else {
       const top1 = (this.topSold(1)[0] || {}).ar || '—';
       out.aiAlerts = [
-        { text: `${lows.length} صنف قارب النفاد — يُنصح بإعداد طلبية قريباً.`, dot: '#e6b34d' },
-        { text: `الأكثر طلباً: «${top1}» — تأكد من توفره بكميات أكبر.`, dot: '#5bd6a0' },
-        { text: `مبيعات الأسبوع ${m.week} عبر النظام — تابع الأداء من التقارير.`, dot: '#7fb3ff' },
-        { text: 'راجع الأصناف الراكدة في المخزون وفكّر في عرض تخفيض عليها.', dot: '#e6b34d' }
+        ...(lows.length ? [{ text: `عدد الأصناف القريبة من النفاد ${lows.length} — يُنصح بإعداد طلبية`, dot: DOT_WATCH }] : []),
+        { text: `الأكثر طلباً «${top1}» — تأكد من توفره بكميات كافية`, dot: DOT_INFO },
+        { text: `مبيعات الأسبوع ${m.week} — يمكن متابعة الأداء من التقارير`, dot: DOT_INFO },
+        { text: 'راجع الأصناف الراكدة في المخزون وفكّر في عرض تخفيض عليها', dot: DOT_INFO }
       ];
       // النصائح العامة بتتزحّ لوحدها — الديون لأ، ليها مفتاحها
       if (this.alertMuted('tips')) out.aiAlerts = [];
       // الديون أولاً — دي فلوس برة المحل، أهم من أي تنبيه تاني
       if (!this.alertMuted('debt')) {
         if (book.dueNow.length) {
-          out.aiAlerts.unshift({ text: 'إجمالي الديون ' + this.money(book.total) + ' على ' + book.count + ' فاتورة — افتح المساعد واكتب «ذكّر العملاء» لرسائل تذكير جاهزة.', dot: '#ffd27f' });
-          out.aiAlerts.unshift({ text: '🔔 ' + this.debtAlertText(book) + '.', dot: '#ff8f6b' });
+          out.aiAlerts.unshift({ text: 'إجمالي الديون ' + this.money(book.total) + ' على ' + book.count + ' فاتورة — اكتب «ذكّر العملاء» في المساعد للحصول على رسائل تذكير جاهزة', dot: DOT_WATCH });
+          out.aiAlerts.unshift({ text: this.debtAlertText(book), dot: DOT_URGENT });
         } else if (book.count) {
-          out.aiAlerts.unshift({ text: 'الديون ' + this.money(book.total) + ' على ' + book.count + ' فاتورة — ما في حاجة مستحقة اليوم.', dot: '#7fb3ff' });
+          out.aiAlerts.unshift({ text: 'الديون ' + this.money(book.total) + ' على ' + book.count + ' فاتورة — لا يوجد مستحق اليوم', dot: DOT_INFO });
         }
       }
     }
     // بضاعة واصلة بإذن تحويل ولسه ما اتأكّد استلامها — ما داخلة في المخزون لحدي التأكيد
-    if (xfInBadge) out.aiAlerts.unshift({ text: '🚚 ' + xfInBadge + ' إذن تحويل جاي ليك في الطريق — لمن تصل البضاعة عدّها وأكّد الاستلام من شاشة المخزون.', dot: '#e6b34d' });
+    if (xfInBadge) out.aiAlerts.unshift({ text: 'إذن تحويل في الطريق إليك (' + xfInBadge + ') — عند وصول البضاعة عُدّها وأكّد الاستلام من شاشة المخزون', dot: DOT_WATCH });
     // لوحة التنبيهات فاضية؟ نقول ليه ليه بدل ما يفتكرها بايظة
     out.aiAlertsEmpty = out.aiAlerts.length === 0;
-    out.aiAlertsMutedNote = this.mutedCount() ? (this.mutedCount() + ' نوع تنبيه متزحّ — رجّعهم من الإعدادات') : 'ما في تنبيهات دلوقتي 👍';
+    out.aiAlertsMutedNote = this.mutedCount() ? (this.mutedCount() + ' من أنواع التنبيهات مؤجّلة — يمكن إعادتها من الإعدادات') : 'لا توجد تنبيهات الآن';
     out.tipsSnooze = this.openSnooze('tips');
     out.tipsSnoozeOpen = S.snoozeFor === 'tips';
     out.tipsSnoozeBtns = this.snoozeButtons('tips');
@@ -30317,7 +30406,7 @@ class Component extends DCLogic {
       this.setState({ posQuery: '' });
       this.toast('أُضيف: ' + top.ar);
     };
-    out.posCount = pq ? (posRanked.length + ' نتيجة' + (posRanked.length > 40 ? ' — تظهر أول ٤٠' : '')) : '';
+    out.posCount = pq ? (posRanked.length + ' نتيجة' + (posRanked.length > 40 ? ' — تظهر أول 40' : '')) : '';
     out.hasPosCount = !!pq && posRanked.length > 0;
     out.posNoHits = !!pq && posRanked.length === 0;
     const posSug = out.posNoHits ? this.searchSuggest(pq) : [];
@@ -30329,8 +30418,8 @@ class Component extends DCLogic {
       hasBrand: !!p.brand, brand: p.brand || '',
       // مكان الصنف في المحل — للبائع بس، ما بيتكتب في الفاتورة
       shelf: this.shelfHint(p), hasShelf: !!this.shelfHint(p),
-      stockBg: p.qty === 0 ? '#fbecea' : p.qty <= p.min ? '#fff4e0' : '#e8f6ee',
-      stockFg: p.qty === 0 ? '#c0392b' : p.qty <= p.min ? '#b9822a' : '#1f8a5b',
+      // نقطة + رقم: أحمر = خالص، كهرماني = تحت الحد، رمادي = متوفر
+      stockFg: p.qty === 0 ? '#c0392b' : p.qty <= p.min ? '#b9822a' : '#7d8aa0',
       add: this.addToCart(p)
     }));
     out.cartEmpty = S.cart.length === 0;
@@ -30343,7 +30432,7 @@ class Component extends DCLogic {
     out.cartCountText = S.cart.length
       ? (S.cart.length + ' صنف • ' + cartUnits + ' قطعة')
       : 'السلة فارغة';
-    out.cartBarStyle = 'display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid #eef2f7;background:'
+    out.cartBarStyle = 'display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #e3e9f1;background:'
       + (cartBig ? '#fbfcfe' : '#fff');
     out.clearCart = this.clearCart;
     out.cartFilterOn = S.cart.length >= 8;      // البحث بيظهر لما القائمة تطوّل بس
@@ -30351,7 +30440,7 @@ class Component extends DCLogic {
     out.onCartQuery = this.onCartQuery;
     out.clearCartQuery = this.clearCartQuery;
     out.cartFiltered = !!cartQ;
-    out.cartFilterNote = cartQ ? ('عرض ' + cartShown.length + ' من ' + S.cart.length + ' — الإجمالي تحت بيحسب السلة كلها') : '';
+    out.cartFilterNote = cartQ ? ('عرض ' + cartShown.length + ' من ' + S.cart.length + ' — الإجمالي أدناه يشمل السلة كاملة') : '';
     out.cartNoMatch = !!cartQ && cartShown.length === 0;
     out.showPosNote = !cartBig;                 // السطر التوضيحي بياخد مكان — بيتشال لما السلة تكبر
     // السلة الكبيرة تاخد ٤٠٪ من طول الشاشة على الأقل — قبل كدا كانت بتنضغط
@@ -30377,10 +30466,9 @@ class Component extends DCLogic {
       const edited = unit !== catPrice;
       return {
         rowId: this.cartRowId(c.pn),
-        rowStyle: 'padding:' + (cartBig ? '6px' : '9px 6px') + ';border-bottom:1px solid #f2f5f9;border-radius:8px;transition:background .35s'
+        rowStyle: 'padding:' + (cartBig ? '6px' : '8px 6px') + ';border-bottom:1px solid #e3e9f1;border-radius:8px;transition:background .35s'
           + (S.cartFlash === c.pn ? ';background:#fff7e6;box-shadow:inset 0 0 0 1.5px #ecdcb4' : ''),
-        nameStyle: 'flex:1;min-width:0;font-size:' + (cartBig ? '12px' : '12.5px')
-          + ';font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis',
+        nameStyle: 'flex:1;min-width:0;font-size:13px;font-weight:500;color:#152a4a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis',
         pn: c.pn || '—',
         shelf: prod ? this.shelfHint(prod) : '', hasShelf: !!(prod && this.shelfHint(prod)),
         ar: c.ar, qty: c.qty === '' ? '' : String(c.qty), krw: this.fmt(c.krw), mult: this.multText(c.mult),
@@ -30389,32 +30477,32 @@ class Component extends DCLogic {
         onUnitPrice: e => this.setCartPrice(c.pn, e.target.value),
         onQty: e => this.setCartQty(c.pn, e.target.value),
         blurQty: this.blurCartQty(c.pn),
-        qtyStyle: 'width:52px;text-align:center;font-weight:700;font-family:\'IBM Plex Sans\',sans-serif;font-size:13px;padding:4px 2px;border-radius:6px;outline:none;color:'
-          + (over ? '#c0392b' : '#152a4a') + ';background:' + (over ? '#fbecea' : '#fff') + ';border:1px solid ' + (over ? '#e6b4ad' : '#dbe2ec'),
+        qtyStyle: 'width:52px;text-align:center;font-weight:600;font-family:\'IBM Plex Sans\',sans-serif;font-size:14px;padding:4px 2px;border-radius:6px;outline:none;color:'
+          + (over ? '#c0392b' : '#152a4a') + ';background:' + (over ? '#fbecea' : '#fff') + ';border:1px solid ' + (over ? '#e6b4ad' : '#d8e0eb'),
         over, overText: 'المتاح في فرعك ' + avail + ' فقط',
         line: this.money(unit * n),
         editing: S.editCartPn === c.pn,
-        editBtnStyle: 'width:22px;height:22px;border:1px solid ' + (S.editCartPn === c.pn ? '#c8a24a' : '#dbe2ec') + ';background:' + (S.editCartPn === c.pn ? '#fff7e6' : '#fff') + ';color:#b9822a;border-radius:6px;cursor:pointer;font-size:12px',
+        editBtnStyle: 'width:24px;height:24px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid ' + (S.editCartPn === c.pn ? '#c8a24a' : '#d8e0eb') + ';background:' + (S.editCartPn === c.pn ? '#fff7e6' : '#fff') + ';color:#b9822a;border-radius:6px;cursor:pointer',
         inc: this.chQty(c.pn, 1), dec: this.chQty(c.pn, -1), rm: this.rmCart(c.pn),
         onMult: e => this.setCartMult(c.pn, e.target.value),
         pin: () => this.pinCartPrice(c.pn),
         // ---- شاشة «عرض كامل»: السعر والمضاعف ظاهرين على طول، مش جوّه لوحة ----
         // معرّف مستقل عن سطر السلة الجانبية — الاتنين بيتعرضوا في نفس الوقت
         fullRowId: 'posf-' + this.cartRowId(c.pn).slice(4),
-        fullRowStyle: 'padding:9px 6px;border-bottom:1px solid #f2f5f9;border-radius:8px;transition:background .35s'
+        fullRowStyle: 'padding:8px 6px;border-bottom:1px solid #e3e9f1;border-radius:8px;transition:background .35s'
           + (S.cartFlash === c.pn ? ';background:#fff7e6' : ''),
         edited,
         // سعر الشراء ما بيتعرض إلا لمن عنده صلاحية الأسعار — زي لوحة ✎ في السلة الجانبية
         fullSub: (c.pn || '—') + (canEditP ? (' • ' + (prod ? this.costTag(prod) : ('شراء ₩' + this.fmt(c.krw)))) : '')
-          + ' • ' + (prod ? ('سعر الكتالوج ' + this.money(catPrice)) : 'المنتج مش في الكتالوج')
-          + (prod && this.shelfHint(prod) ? ' • 📍 ' + this.shelfHint(prod) : ''),
+          + ' • ' + (prod ? ('سعر الكتالوج ' + this.money(catPrice)) : 'المنتج غير موجود في الكتالوج')
+          + (prod && this.shelfHint(prod) ? ' • المكان ' + this.shelfHint(prod) : ''),
         resetPrice: () => this.setCartMult(c.pn, this.multText(this.mult(c.pn))),
-        bigPriceStyle: 'width:96px;text-align:center;font-weight:700;font-family:\'IBM Plex Sans\',sans-serif;font-size:13px;padding:6px 4px;border-radius:7px;outline:none;color:#152a4a;background:'
-          + (edited ? '#fffdf7' : '#fff') + ';border:1.5px solid ' + (edited ? '#c8a24a' : '#dbe2ec'),
-        bigMultStyle: 'width:62px;text-align:center;font-weight:700;font-family:\'IBM Plex Sans\',sans-serif;font-size:12.5px;padding:6px 3px;border-radius:7px;outline:none;color:#3a4a63;background:#fff;border:1px solid '
-          + (edited ? '#ecdcb4' : '#dbe2ec'),
-        pinStyle: 'width:28px;height:28px;border:1px solid ' + (edited ? '#c8a24a' : '#e6ebf3') + ';background:' + (edited ? '#fff7e6' : '#fff')
-          + ';color:#b9822a;border-radius:7px;cursor:pointer;font-size:12px;flex:none',
+        bigPriceStyle: 'width:96px;text-align:center;font-weight:600;font-family:\'IBM Plex Sans\',sans-serif;font-size:14px;padding:6px 4px;border-radius:8px;outline:none;color:#152a4a;background:'
+          + (edited ? '#fffdf7' : '#fff') + ';border:1px solid ' + (edited ? '#c8a24a' : '#d8e0eb'),
+        bigMultStyle: 'width:62px;text-align:center;font-weight:600;font-family:\'IBM Plex Sans\',sans-serif;font-size:13px;padding:6px 4px;border-radius:8px;outline:none;color:#4a5769;background:#fff;border:1px solid '
+          + (edited ? '#ecdcb4' : '#d8e0eb'),
+        pinStyle: 'width:28px;height:28px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid ' + (edited ? '#c8a24a' : '#e3e9f1') + ';background:' + (edited ? '#fff7e6' : '#fff')
+          + ';color:#b9822a;border-radius:8px;cursor:pointer;flex:none',
         toggleEdit: () => this.setState(s => ({ editCartPn: s.editCartPn === c.pn ? null : c.pn }))
       };
     });
@@ -30444,17 +30532,17 @@ class Component extends DCLogic {
     out.mixRestCash = () => this.setState(s => ({ payCash: '', payXfer: s.payXfer === '' ? '0' : s.payXfer }));
     out.mixRestXfer = () => this.setState(s => ({ payXfer: '', payCash: s.payCash === '' ? '0' : s.payCash }));
     const mixBox = auto => 'width:100%;padding:8px 10px;border:1px solid ' + (auto ? '#c8a24a' : '#dbe2ec')
-      + ';border-radius:7px;font-size:13px;font-family:\'IBM Plex Sans\',sans-serif;outline:none;background:' + (auto ? '#fffdf5' : '#fff');
+      + ';border-radius:8px;font-size:14px;font-family:\'IBM Plex Sans\',sans-serif;outline:none;background:' + (auto ? '#fffdf5' : '#fff');
     out.payCashStyle = mixBox(!!(posMix && posMix.autoCash));
     out.payXferStyle = mixBox(!!(posMix && posMix.autoXfer));
-    out.mixPanelStyle = 'margin-bottom:8px;border-radius:9px;padding:9px 11px;border:1px solid '
+    out.mixPanelStyle = 'margin-bottom:8px;border-radius:8px;padding:8px 12px;border:1px solid '
       + (posMix && posMix.empty ? '#e6b4ad;background:#fdf3f1' : '#dce6f3;background:#f7fafd');
     out.mixHint = !posMix ? ''
-      : (posMix.empty ? '⚠ اكتب المبلغ الكاش أو مبلغ التحويل — التاني بيتحسب براهو من الباقي.'
+      : (posMix.empty ? 'اكتب المبلغ النقدي أو مبلغ التحويل — يُحسب الآخر تلقائياً من المتبقي'
         : ('نقدي ' + this.money(posMix.cash) + ' + تحويل ' + this.money(posMix.xfer)
           + (posMix.adv ? ' + دفعة مقدمة ' + this.money(posMix.adv) : '') + ' = ' + this.money(posMix.paid)
-          + (posMix.autoCash ? ' — الكاش اتحسب من الباقي' : (posMix.autoXfer ? ' — التحويل اتحسب من الباقي' : ''))));
-    out.mixHintStyle = 'font-size:10.5px;margin-top:6px;line-height:1.7;color:' + (posMix && posMix.empty ? '#c0392b' : '#3a4a63');
+          + (posMix.autoCash ? ' — حُسب النقدي من المتبقي' : (posMix.autoXfer ? ' — حُسب التحويل من المتبقي' : ''))));
+    out.mixHintStyle = 'font-size:12px;margin-top:6px;line-height:1.7;color:' + (posMix && posMix.empty ? '#c0392b' : '#4a5769');
     out.posRemaining = this.money(remaining);
     out.remainLabel = remaining > 0 ? 'المتبقي (مديونية)' : (remaining < 0 ? 'الباقي للعميل' : 'مسدّد بالكامل');
     out.remainColor = remaining > 0 ? '#c0392b' : (remaining < 0 ? '#1d6f42' : '#1d6f42');
@@ -30463,12 +30551,12 @@ class Component extends DCLogic {
     const posDown = isCredit && paidNum > 0;
     const posDownX = posDown && S.creditBy === 'تحويل';
     out.creditDownOn = posDown;
-    out.creditDownLabel = 'الجزء المدفوع (' + this.money(paidNum) + ') اتدفع كيف؟';
-    out.creditByBtns = [['كاش', '💵 كاش'], ['تحويل', '🏦 تحويل']].map(([k, label]) => {
+    out.creditDownLabel = 'كيف دُفع الجزء المدفوع (' + this.money(paidNum) + ')؟';
+    out.creditByBtns = [['كاش', 'نقدي'], ['تحويل', 'تحويل']].map(([k, label]) => {
       const on = (S.creditBy === 'تحويل' ? 'تحويل' : 'كاش') === k;
       return { label, set: () => this.setState({ creditBy: k }),
-        style: 'flex:1;padding:8px 6px;border-radius:8px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;border:2px solid '
-          + (on ? '#1f8a5b' : '#e2e8f1') + ';background:' + (on ? '#eaf7f0' : '#fff') + ';color:' + (on ? '#1d6f42' : '#7d8aa0') };
+        style: 'flex:1;padding:8px 6px;border-radius:8px;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;border:1px solid '
+          + (on ? '#1f8a5b' : '#d8e0eb') + ';background:' + (on ? '#eaf7f0' : '#fff') + ';color:' + (on ? '#1d6f42' : '#7d8aa0') };
     });
     out.isTransfer = this.payHasXfer(S.payment) || posDownX;
     out.txnRef = S.txnRef; out.onTxnRef = e => this.setState({ txnRef: e.target.value });
@@ -30478,72 +30566,72 @@ class Component extends DCLogic {
     const txnCount = this.txnLines({ txnRef: S.txnRef }).length;
     const xferNow = posMix ? posMix.xfer : paidNum;
     const txnMissing = out.isTransfer && xferNow > 0 && !txnCount;
-    out.txnPanelStyle = 'margin-bottom:10px' + (txnMissing ? ';background:#fff8e9;border:1px solid #f0e2bf;border-radius:8px;padding:9px 11px' : '');
+    out.txnPanelStyle = 'margin-bottom:10px' + (txnMissing ? ';background:#fff8e9;border:1px solid #f0e2bf;border-radius:8px;padding:8px 12px' : '');
     out.txnLabel = (out.isTransfer && xferNow <= 0)
-      ? 'أرقام عمليات التحويل — سطر لكل عملية (اختيارية، لسه ما اتدفع حاجة)'
+      ? 'أرقام عمليات التحويل — سطر لكل عملية (اختيارية، لم يُدفع شيء بعد)'
       : posDownX ? ('رقم عملية تحويل الجزء المدفوع (' + this.money(paidNum) + ') — مطلوب عند الاعتماد')
       : (posMix ? 'أرقام عمليات جزء التحويل (' + this.money(posMix.xfer) + ') — مطلوبة عند الاعتماد'
         : 'أرقام عمليات التحويل — سطر لكل عملية (مطلوبة عند الاعتماد)');
-    out.txnLabelStyle = 'font-size:10.5px;color:' + (txnMissing ? '#8a6a1e' : '#7d8aa0') + ';display:block;margin-bottom:3px';
-    out.txnBoxStyle = 'width:100%;padding:7px 9px;border:1px solid ' + (txnMissing ? '#e6d3a3' : '#dbe2ec')
-      + ';border-radius:7px;font-size:12.5px;font-family:\'IBM Plex Sans\',sans-serif;outline:none;line-height:1.9;resize:vertical;min-height:64px';
-    out.txnHintStyle = 'font-size:10px;color:' + (txnMissing ? '#8a6a1e' : '#9aa6ba') + ';margin-top:3px;line-height:1.6';
+    out.txnLabelStyle = 'font-size:12px;color:' + (txnMissing ? '#8a6a1e' : '#7d8aa0') + ';display:block;margin-bottom:4px';
+    out.txnBoxStyle = 'width:100%;padding:8px 8px;border:1px solid ' + (txnMissing ? '#e6d3a3' : '#d8e0eb')
+      + ';border-radius:8px;font-size:13px;font-family:\'IBM Plex Sans\',sans-serif;outline:none;line-height:1.9;resize:vertical;min-height:64px';
+    out.txnHintStyle = 'font-size:12px;color:' + (txnMissing ? '#8a6a1e' : '#7d8aa0') + ';margin-top:4px;line-height:1.6';
     out.txnHint = txnMissing
-      ? '«حفظ كعرض سعر» بيمشي من غير رقم — الرقم بيتطلب لمن تعتمد الفاتورة («بيع مباشر» أو «اعتماد» بعدين).'
-      : (txnCount > 1 ? txnCount + ' عمليات — كلها بتظهر تحت بعض في الفاتورة'
-        : 'اضغط Enter عشان تنزل لرقم جديد — كلها بتظهر تحت بعض في الفاتورة');
+      ? '«حفظ كعرض سعر» لا يحتاج رقماً — يُطلب الرقم عند اعتماد الفاتورة («بيع مباشر» أو «اعتماد» لاحقاً)'
+      : (txnCount > 1 ? txnCount + ' عمليات — تظهر كلها في الفاتورة'
+        : 'اضغط Enter لإضافة رقم جديد — تظهر كلها في الفاتورة');
     // ---- موعد سداد المتبقي ----
     out.hasPosRemaining = remaining > 0;
     out.dueDate = S.dueDate || '';
     out.onDueDate = e => this.setState({ dueDate: e.target.value });
-    out.duePresets = [[0, 'اليوم'], [7, 'بعد أسبوع'], [15, 'بعد ١٥ يوم'], [30, 'بعد شهر']].map(([d, label]) => {
+    out.duePresets = [[0, 'اليوم'], [7, 'بعد أسبوع'], [15, 'بعد 15 يوماً'], [30, 'بعد شهر']].map(([d, label]) => {
       const iso = this.isoInDays(d);
       const on = S.dueDate === iso;
       return { label, set: () => this.setState({ dueDate: iso }),
-        style: 'padding:5px 10px;border-radius:20px;font-size:11px;font-family:inherit;font-weight:600;cursor:pointer;border:1px solid '
+        style: 'padding:4px 10px;border-radius:20px;font-size:12px;font-family:inherit;font-weight:500;cursor:pointer;border:1px solid '
           + (on ? '#c8a24a;background:#fff7e6;color:#8a6a1e' : '#e6dcc0;background:#fff;color:#a08a55') };
     });
     // فاتورة آجل من غير موعد مرفوضة — البانل بيتحوّل أحمر والزراير بتقول ليه
     const dueMissing = isCredit && remaining > 0 && !String(S.dueDate || '').trim();
     out.dueRequired = dueMissing;
     out.duePanelStyle = 'background:' + (dueMissing ? '#fbecea' : '#fffaf0') + ';border:1px solid ' + (dueMissing ? '#e6b4ad' : '#ecdcb4')
-      + ';border-radius:8px;padding:9px 11px;margin-bottom:12px';
+      + ';border-radius:8px;padding:8px 12px;margin-bottom:12px';
     out.dueLabel = isCredit ? 'موعد سداد المتبقي (إلزامي في البيع الآجل)' : 'موعد سداد المتبقي';
-    out.dueLabelStyle = 'font-size:10.5px;color:' + (dueMissing ? '#c0392b' : '#8a6a1e') + ';display:block;margin-bottom:4px;font-weight:600';
-    out.dueInputStyle = 'width:100%;padding:7px 9px;border:1px solid ' + (dueMissing ? '#e6b4ad' : '#ecdcb4')
-      + ';border-radius:7px;font-size:12.5px;font-family:\'IBM Plex Sans\',sans-serif;outline:none;background:#fff';
-    out.dueHintStyle = 'font-size:10px;color:' + (dueMissing ? '#c0392b' : '#a08a55') + ';margin-top:6px;line-height:1.6';
+    out.dueLabelStyle = 'font-size:12px;color:' + (dueMissing ? '#c0392b' : '#8a6a1e') + ';display:block;margin-bottom:4px;font-weight:600';
+    out.dueInputStyle = 'width:100%;padding:8px 8px;border:1px solid ' + (dueMissing ? '#e6b4ad' : '#ecdcb4')
+      + ';border-radius:8px;font-size:13px;font-family:\'IBM Plex Sans\',sans-serif;outline:none;background:#fff';
+    out.dueHintStyle = 'font-size:12px;color:' + (dueMissing ? '#c0392b' : '#a08a55') + ';margin-top:6px;line-height:1.6';
     out.dueHint = dueMissing
-      ? '⚠ اختار تاريخ السداد عشان تقدر تحفظ الفاتورة — البيع الآجل ما بيتعمل من غير موعد.'
+      ? 'اختر تاريخ السداد لحفظ الفاتورة — لا يتم البيع الآجل دون موعد'
       : (S.dueDate
-        ? 'حيظهر على الفاتورة، والفاتورة بتدخل شاشة «الديون» تلقائياً وبتتنبّه لما يجي الموعد.'
-        : 'من غير موعد، الفاتورة بتدخل الديون برضو لكن بتتسجّل «بدون موعد».');
+        ? 'يظهر على الفاتورة، وتدخل الفاتورة شاشة «الديون» تلقائياً مع تنبيه عند حلول الموعد'
+        : 'دون موعد تدخل الفاتورة الديون أيضاً لكنها تُسجَّل «بدون موعد»');
     // ---- تاريخ الفاتورة (المدير وحده): إدخال فواتير المحل القديمة ----
     // الوضع دا للمدير وحده — createSale بتتجاهل التاريخ لو المستخدم ما عندو
     // الصلاحية، فالشريط ما بيظهر لكاشير أصلاً.
     const sdOn = this.can('backdate') && !!this.cleanIso(S.saleDate) && this.cleanIso(S.saleDate) !== _todayStr;
     out.saleDate = S.saleDate || '';
     out.saleDateOn = sdOn;
-    out.saleDateText = sdOn ? this.dueText(this.cleanIso(S.saleDate)) : '';
+    out.saleDateText = sdOn ? this.latn(this.dueText(this.cleanIso(S.saleDate))) : '';
     out.onSaleDate = this.setSaleDate;
     out.clearSaleDate = this.clearSaleDate;
-    out.saleDatePanelStyle = 'border-radius:8px;padding:9px 11px;margin-bottom:12px;border:1px solid '
+    out.saleDatePanelStyle = 'border-radius:8px;padding:8px 12px;margin-bottom:12px;border:1px solid '
       + (sdOn ? '#e0a83a;background:#fff4e5' : '#dfe6f0;background:#f8fafc');
-    out.saleDateLabel = sdOn ? ('⏳ فاتورة بتاريخ قديم — ' + this.dueText(this.cleanIso(S.saleDate))) : '📅 تاريخ الفاتورة (سيبه فاضي = اليوم)';
-    out.saleDateLabelStyle = 'font-size:10.5px;display:block;margin-bottom:4px;font-weight:700;color:' + (sdOn ? '#8a5a12' : '#5a6577');
-    out.saleDateInputStyle = 'flex:1;min-width:0;padding:7px 9px;border:1px solid ' + (sdOn ? '#e0a83a' : '#cfd8e6')
-      + ';border-radius:7px;font-size:12.5px;font-family:\'IBM Plex Sans\',sans-serif;outline:none;background:#fff';
+    out.saleDateLabel = sdOn ? ('فاتورة بتاريخ سابق — ' + this.latn(this.dueText(this.cleanIso(S.saleDate)))) : 'تاريخ الفاتورة (اتركه فارغاً لليوم)';
+    out.saleDateLabelStyle = 'font-size:12px;display:block;margin-bottom:4px;font-weight:600;color:' + (sdOn ? '#8a5a12' : '#4a5769');
+    out.saleDateInputStyle = 'flex:1;min-width:0;padding:8px 8px;border:1px solid ' + (sdOn ? '#e0a83a' : '#d8e0eb')
+      + ';border-radius:8px;font-size:13px;font-family:\'IBM Plex Sans\',sans-serif;outline:none;background:#fff';
     out.saleDatePresets = [[0, 'اليوم'], [1, 'أمس'], [2, 'قبل يومين'], [7, 'قبل أسبوع']].map(x => {
       const iso = this.localIso(Date.now() - x[0] * 86400000);
       const on = (this.cleanIso(S.saleDate) || _todayStr) === iso;
       return { label: x[1], set: x[0] === 0 ? this.clearSaleDate : this.saleDateBack(x[0]),
-        style: 'padding:5px 10px;border-radius:20px;font-size:11px;font-family:inherit;font-weight:600;cursor:pointer;border:1px solid '
-          + (on ? '#c8a24a;background:#fff7e6;color:#8a6a1e' : '#dfe6f0;background:#fff;color:#7d8aa0') };
+        style: 'padding:4px 10px;border-radius:20px;font-size:12px;font-family:inherit;font-weight:500;cursor:pointer;border:1px solid '
+          + (on ? '#c8a24a;background:#fff7e6;color:#8a6a1e' : '#d8e0eb;background:#fff;color:#7d8aa0') };
     });
-    out.saleDateHintStyle = 'font-size:10px;margin-top:6px;line-height:1.6;color:' + (sdOn ? '#8a5a12' : '#9aa6ba');
+    out.saleDateHintStyle = 'font-size:12px;margin-top:6px;line-height:1.6;color:' + (sdOn ? '#8a5a12' : '#7d8aa0');
     out.saleDateHint = sdOn
-      ? '⚠ أي فاتورة تعملها دلوقتي حتتسجّل بتاريخ ' + this.cleanIso(S.saleDate) + ' وتدخل في مبيعات اليوم داك — اضغط «✕ اليوم» لما تخلّص إدخال القديم.'
-      : 'لو بتدخّل فاتورة ورق قديمة، اختار يوم بيعها الحقيقي عشان تقارير اليوم والشهر تطلع صح.';
+      ? 'كل فاتورة تُنشأ الآن تُسجَّل بتاريخ ' + this.cleanIso(S.saleDate) + ' وتدخل في مبيعات ذلك اليوم — اضغط «اليوم» عند الانتهاء من إدخال الفواتير القديمة'
+      : 'عند إدخال فاتورة ورقية قديمة اختر يوم بيعها الفعلي لتكون تقارير اليوم والشهر صحيحة';
     out.discount = S.discount; out.onDiscount = e => this.setState({ discount: e.target.value.replace(/[^0-9]/g, '') });
     out.payment = S.payment; out.onPayment = e => this.setState({ payment: e.target.value });
     out.taxOn = S.taxOn; out.onTax = e => this.setState({ taxOn: e.target.checked });
@@ -30552,22 +30640,22 @@ class Component extends DCLogic {
     out.onCustName = e => this.setState({ customerName: e.target.value, custSugOpen: true, custSugField: 'name' });
     out.onCustPhone = e => this.setState({ customerPhone: this.custPhoneTyping(e.target.value), custSugOpen: true, custSugField: 'phone' });
     out.posPhoneBorder = this.phoneBorder(S.customerPhone);
-    out.posPhoneHint = this.phoneHint(S.customerPhone) || 'رقم العميل ١٠ أرقام (اختياري)';
+    out.posPhoneHint = this.phoneHint(S.customerPhone) || 'رقم العميل 10 أرقام (اختياري)';
     // نفس قاعدة الـ١٠ أرقام في باقي الخانات: كرت العميل، تعديل الفاتورة، الدفعة المقدمة، الحجز
     const phEd = S.editingInvoice ? S.editingInvoice.phone : '';
     out.editPhoneBorder = this.phoneBorder(phEd);
-    out.editPhoneHint = this.phoneHint(phEd) || 'رقم العميل ١٠ أرقام';
+    out.editPhoneHint = this.phoneHint(phEd) || 'رقم العميل 10 أرقام';
     const phAdv = S.advForm ? S.advForm.phone : '';
     out.advPhoneBorder = this.phoneBorder(phAdv);
-    out.advPhoneHint = this.phoneHint(phAdv) || 'رقم العميل ١٠ أرقام';
+    out.advPhoneHint = this.phoneHint(phAdv) || 'رقم العميل 10 أرقام';
     out.resPhoneBorder = this.phoneBorder(S.resPhone);
-    out.resPhoneHint = this.phoneHint(S.resPhone) || 'رقم العميل ١٠ أرقام (اختياري)';
+    out.resPhoneHint = this.phoneHint(S.resPhone) || 'رقم العميل 10 أرقام (اختياري)';
     const phCf = S.editingCustomer ? S.editingCustomer.phone : '';
     const phCfErr = this.custPhoneErr(phCf);
     out.cfPhoneStyle = 'width:100%;padding:10px 12px;border:1px solid ' + (this.custPhoneEmpty(phCf) ? '#cfd8e6' : this.phoneBorder(phCf))
-      + ';border-radius:9px;font-size:14px;font-family:\'IBM Plex Sans\',sans-serif;outline:none';
-    out.cfPhoneHint = this.custPhoneEmpty(phCf) ? 'اختياري — ولو كتبتو لازم ١٠ أرقام' : this.phoneHint(phCf);
-    out.cfPhoneHintStyle = 'font-size:11px;margin-top:4px;font-weight:600;color:' + (this.custPhoneEmpty(phCf) ? '#9aa6ba' : phCfErr ? '#c0392b' : '#1f8a5b');
+      + ';border-radius:8px;font-size:14px;font-family:\'IBM Plex Sans\',sans-serif;outline:none';
+    out.cfPhoneHint = this.custPhoneEmpty(phCf) ? 'اختياري — وإن كُتب يجب أن يكون 10 أرقام' : this.phoneHint(phCf);
+    out.cfPhoneHintStyle = 'font-size:12px;margin-top:4px;font-weight:600;color:' + (this.custPhoneEmpty(phCf) ? '#9aa6ba' : phCfErr ? '#c0392b' : '#1f8a5b');
     out.onCustNameFocus = () => { clearTimeout(this._custBlurT); this.setState({ custSugOpen: true, custSugField: 'name' }); };
     out.onCustPhoneFocus = () => { clearTimeout(this._custBlurT); this.setState({ custSugOpen: true, custSugField: 'phone' }); };
     out.onCustBlur = this.closeCustSug;
@@ -30586,29 +30674,29 @@ class Component extends DCLogic {
       const bits = [];
       if (c.car) bits.push(c.car);
       if (c.count) bits.push(c.count + (c.count === 1 ? ' فاتورة' : ' فواتير') + ' • ' + this.money(c.spent));
-      if (c.buyDate) bits.push('آخر شراء ' + c.buyDate);
+      if (c.buyDate) bits.push('آخر شراء ' + this.latn(c.buyDate));
       if (!bits.length && c.city) bits.push(c.city);
       // تقييمو وعلاماتو الحمرا وملاحظتو — قبل ما تختارو من القايمة
       const sr = this.custRate(this.custKey(c.name, c.phone));
       const redTags = sr ? (sr.tags || []).filter(t => Component.CUST_RED_TAGS.indexOf(t) >= 0) : [];
       const sNote = String((sr && sr.note) || '').trim();
-      const warn = redTags.map(t => '⛔ ' + this.custTagLabel(t))
-        .concat(sNote ? ['📌 ' + (sNote.length > 48 ? sNote.slice(0, 47) + '…' : sNote)] : []).join('  ');
+      const warn = redTags.map(t => this.custTagLabel(t))
+        .concat(sNote ? [(sNote.length > 48 ? sNote.slice(0, 47) + '…' : sNote)] : []).join(' • ');
       return {
         brTag: this.custBranchTag(c), hasBr: !!this.custBranchTag(c),
         stars: sr && sr.stars ? this.starStr(sr.stars) : '',
         hasStars: !!(sr && sr.stars),
         warn, hasWarn: !!warn,
-        warnStyle: 'font-size:10.5px;font-weight:600;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:'
+        warnStyle: 'font-size:12px;font-weight:500;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:'
           + (redTags.length ? '#c0392b' : '#8a5a12'),
         name: c.name || 'بدون اسم',
         phone: c.phone || 'بدون رقم',
-        phoneFg: c.phone ? '#5b6a82' : '#c0c9d8',
+        phoneFg: c.phone ? '#4a5769' : '#c0c9d8',
         meta: bits.join(' • '),
         tag: c.manual ? 'محفوظ' : 'عميل سابق',
         tagFg: c.manual ? '#1d6f42' : '#7d8aa0',
-        tagBg: c.manual ? '#eaf6ef' : '#f2f5f9',
-        style: 'display:block;width:100%;text-align:right;border:none;border-bottom:1px solid #f4f7fb;background:#fff;padding:8px 11px;cursor:pointer;font-family:inherit',
+        tagBg: c.manual ? '#eaf6ef' : '#eef2f7',
+        style: 'display:block;width:100%;text-align:right;border:none;border-bottom:1px solid #e3e9f1;background:#fff;padding:8px 12px;cursor:pointer;font-family:inherit',
         pick: this.pickCustomer(c)
       };
     });
@@ -30624,27 +30712,21 @@ class Component extends DCLogic {
     out.sugSnoozeBtns = this.snoozeButtons('suggest');
     out.sellSugs = sug.map(s => {
       const st = (s.p.qty || 0);
-      const tone = { mine: ['#8a5a12', '#fff6e0', '#e6d3a3', '⭐'],
-        together: ['#1f8a5b', '#eaf7f0', '#cfe9dc', '🔗'],
-        usual: ['#1d3a63', '#eef4fd', '#d6e2f5', '🔁'],
-        car: ['#7a5ea8', '#f4f0fb', '#e2daf2', '🚗'],
-        hot: ['#b9822a', '#fff6e6', '#f0e2bf', '🔥'] }[s.kind] || ['#5b6a82', '#f2f5f9', '#e1e7f0', '•'];
+      // السبب نص هادي بس — اقتراحاتي الخاصة بس بتاخد الذهبي عشان تتميّز
       return {
         ar: s.p.ar, pn: s.p.pn, price: this.money(this.salePrice(s.p)),
-        why: tone[3] + ' ' + s.why,
-        whyStyle: 'font-size:10.5px;line-height:1.6;margin-top:4px;padding:3px 7px;border-radius:6px;color:'
-          + tone[0] + ';background:' + tone[1] + ';border:1px solid ' + tone[2],
+        why: s.why,
+        whyStyle: 'font-size:12px;line-height:1.6;margin-top:4px;color:' + (s.kind === 'mine' ? '#8a6a1e' : '#7d8aa0'),
         qty: this.fmt(st),
-        qtyStyle: 'font-size:10.5px;padding:1px 8px;border-radius:7px;font-family:\'IBM Plex Sans\',sans-serif;color:'
-          + (st === 0 ? '#c0392b' : st <= (s.p.min || 0) ? '#b9822a' : '#1f8a5b')
-          + ';background:' + (st === 0 ? '#fbecea' : st <= (s.p.min || 0) ? '#fff4e0' : '#e8f6ee'),
+        qtyStyle: 'font-size:12px;font-family:\'IBM Plex Sans\',sans-serif;font-variant-numeric:tabular-nums;color:'
+          + (st === 0 ? '#c0392b' : st <= (s.p.min || 0) ? '#b9822a' : '#7d8aa0'),
         add: this.addToCart(s.p)
       };
     });
     out.hasSellSugs = sug.length > 0;
     out.sellSugTitle = S.cart.length
-      ? '💡 اعرض عليه كمان — مبني على فواتير المحل'
-      : '💡 الأكتر طلباً — ابدأ بيها';
+      ? 'اقتراحات إضافية — من فواتير المحل'
+      : 'الأكثر طلباً';
 
     // ---- تنبيه الكميات البسيطة ----
     const stw = this.cartStockWarn();
@@ -30655,15 +30737,15 @@ class Component extends DCLogic {
     out.stockWarnSnooze = this.openSnooze('lowstock');
     out.stockSnoozeOpen = S.snoozeFor === 'lowstock';
     out.stockSnoozeBtns = this.snoozeButtons('lowstock');
-    out.stockWarnStyle = 'border-radius:9px;padding:9px 11px;margin:0 12px 10px;line-height:1.75;font-size:11.5px;border:1px solid '
+    out.stockWarnStyle = 'border-radius:8px;padding:8px 12px;margin:0 12px 10px;line-height:1.75;font-size:13px;border:1px solid '
       + (stw.over.length ? '#e6b4ad' : '#f0e2bf') + ';background:' + (stw.over.length ? '#fdf2f0' : '#fff8e9')
       + ';color:' + (stw.over.length ? '#c0392b' : '#8a6d2f');
-    out.stockWarnHead = stw.over.length ? '⛔ كمية أكبر من المتاح' : '⚠ تنبيه المخزون بعد البيعة دي';
+    out.stockWarnHead = stw.over.length ? 'كمية أكبر من المتاح' : 'تنبيه المخزون بعد هذا البيع';
     out.stockWarnRows = []
-      .concat(stw.over.map(x => ({ text: x.ar + ': عندك ' + this.fmt(x.have) + ' وبتبيع ' + this.fmt(x.want)
-        + (x.held ? ' (محجوز منها ' + this.fmt(x.held) + ')' : '') })))
-      .concat(stwMuted ? [] : stw.zero.map(x => ({ text: x.ar + ': حيخلص خالص — يفضل ٠' })))
-      .concat(stwMuted ? [] : stw.low.map(x => ({ text: x.ar + ': حيفضل ' + this.fmt(x.after) + ' بس (الحد الأدنى ' + this.fmt(x.min) + ')' })));
+      .concat(stw.over.map(x => ({ text: x.ar + ': المتاح ' + this.fmt(x.have) + ' والمطلوب ' + this.fmt(x.want)
+        + (x.held ? ' (منها محجوز ' + this.fmt(x.held) + ')' : '') })))
+      .concat(stwMuted ? [] : stw.zero.map(x => ({ text: x.ar + ': سينفد تماماً — يبقى 0' })))
+      .concat(stwMuted ? [] : stw.low.map(x => ({ text: x.ar + ': يبقى ' + this.fmt(x.after) + ' فقط (الحد الأدنى ' + this.fmt(x.min) + ')' })));
     out.goInventoryLow = this.goLowStock;
     out.canSnoozeStock = !stwMuted;
 
@@ -30682,25 +30764,25 @@ class Component extends DCLogic {
     const posNote = String((posRate && posRate.note) || '').trim();
     out.posCustHasNote = !!posNote;
     out.posCustNote = posNote;
-    out.posCustNoteBy = posRate && posNote ? ('كتبها ' + (posRate.by || '—') + (posRate.date ? ' • ' + posRate.date : '')) : '';
+    out.posCustNoteBy = posRate && posNote ? ('كتبها ' + (posRate.by || '—') + (posRate.date ? ' • ' + this.latn(posRate.date) : '')) : '';
     // لون الكرت على حسب الخطورة: علامة حمرا أو خطر عالي = أحمر، ملاحظة/خلي بالك = دهبي
     const posRed = !!(posRate && (posRate.tags || []).some(t => Component.CUST_RED_TAGS.indexOf(t) >= 0))
       || !!(posRisk && posRisk.level === 'high');
     const posAmber = !posRed && (!!posNote || !!(posRisk && posRisk.level === 'watch')
       || !!(posRate && (posRate.tags || []).indexOf('slow') >= 0));
-    out.posCustCardStyle = 'margin-top:9px;border-radius:10px;padding:9px 11px;border:1px solid '
-      + (posRed ? '#e6b4ad;background:#fff7f6;box-shadow:0 0 0 3px rgba(192,57,43,.08)'
-        : posAmber ? '#ecdcb4;background:#fffdf5' : '#e6ebf3;background:#fbfcfe');
-    out.posCustNoteStyle = 'margin-top:7px;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.75;font-weight:600;white-space:pre-line;border:1px solid '
+    out.posCustCardStyle = 'margin-top:8px;border-radius:10px;padding:8px 12px;border:1px solid '
+      + (posRed ? '#e6b4ad;background:#fff7f6'
+        : posAmber ? '#ecdcb4;background:#fffdf5' : '#e3e9f1;background:#fbfcfe');
+    out.posCustNoteStyle = 'margin-top:8px;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.75;font-weight:500;white-space:pre-line;border:1px solid '
       + (posRed ? '#f2d6d1;background:#fbecea;color:#a3301f' : '#f0e2bf;background:#fff8e9;color:#8a5a12');
     out.posCustMeta = posFile
       ? (posFile.count + ' فاتورة • ' + this.money(posFile.spent)
         + (posFile.owed ? ' • عليه ' + this.money(posFile.owed) : '')
-        + (posFile.held ? ' • أمانة ليهو ' + this.money(posFile.held) : '')
+        + (posFile.held ? ' • أمانة له ' + this.money(posFile.held) : '')
         + (posFile.sinceDays == null ? ''
-          : posFile.sinceDays === 0 ? ' • اشترى النهارده'
+          : posFile.sinceDays === 0 ? ' • اشترى اليوم'
           : posFile.sinceDays === 1 ? ' • آخر شراء أمس'
-          : ' • آخر شراء من ' + posFile.sinceDays + ' يوم'))
+          : ' • آخر شراء منذ ' + posFile.sinceDays + ' يوم'))
       : '';
     // العلامات = اللي انت كتبته + «زبون جملة» لو النظام شايفها من فواتيره
     const posBeh = posKey ? this.custBehaviour(posKey) : null;
@@ -30708,7 +30790,7 @@ class Component extends DCLogic {
     if (posBeh && posBeh.bulk && posTagKeys.indexOf('bulk') < 0) posTagKeys.push('bulk');
     out.posCustTags = posTagKeys.map(t => {
       const mt = this.custTagMeta(t);
-      return { label: mt[1], style: 'display:inline-block;font-size:10px;font-weight:700;padding:1px 8px;border-radius:20px;margin-left:4px;color:'
+      return { label: mt[1], style: 'display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:20px;margin-left:4px;color:'
         + mt[2] + ';background:' + mt[3] + ';border:1px solid ' + mt[4] };
     });
     out.hasPosCustTags = posTagKeys.length > 0;
@@ -30721,9 +30803,9 @@ class Component extends DCLogic {
     out.posRiskSnoozeBtns = this.snoozeButtons('custrisk');
     out.canSnoozeRisk = !riskMuted;
     out.posRiskMutedNote = riskMuted && posRisk && posRisk.level === 'high'
-      ? 'التحذيرات متزحّة، لكن دي «خطر عالي» فبتفضل ظاهرة.' : '';
+      ? 'التحذيرات مؤجّلة، لكن هذه حالة «خطر عالٍ» فتبقى ظاهرة' : '';
     out.posRiskText = posRisk ? this.custRiskText(posRisk) : '';
-    out.posRiskStyle = 'border-radius:9px;padding:9px 11px;margin-top:8px;font-size:11.5px;line-height:1.75;border:1px solid '
+    out.posRiskStyle = 'border-radius:8px;padding:8px 12px;margin-top:8px;font-size:13px;line-height:1.75;border:1px solid '
       + (posRisk && posRisk.level === 'high' ? '#e6b4ad' : '#f0e2bf')
       + ';background:' + (posRisk && posRisk.level === 'high' ? '#fdf2f0' : '#fff8e9')
       + ';color:' + (posRisk && posRisk.level === 'high' ? '#c0392b' : '#8a6d2f');
@@ -30739,20 +30821,20 @@ class Component extends DCLogic {
     const posAdvHits = this.advForCustomer(S.customerName, S.customerPhone).filter(a => a.id !== S.posAdvId);
     out.posAdvOn = posAdvOn;
     out.posAdvHas = !posAdvOn && posAdvHits.length > 0;
-    out.posAdvHint = 'اضغط عليها عشان تتخصم من الفاتورة دي وتتعبّى في خانة «المبلغ المدفوع».';
+    out.posAdvHint = 'اضغط على الدفعة لخصمها من هذه الفاتورة وتعبئة خانة «المبلغ المدفوع»';
     out.posAdvList = posAdvHits.map(a => ({
-      label: this.advLabel(a) + ' — ' + (a.date || '') + (a.note ? ' — ' + a.note.slice(0, 30) : ''),
+      label: this.advLabel(a) + ' — ' + this.latn(a.date || '') + (a.note ? ' — ' + a.note.slice(0, 30) : ''),
       amount: this.money(this.advHeld(a)),
       use: () => {
         this.pickPosAdvance(a.id)();
         const take = Math.min(this.advHeld(a), finalTotal);
         this.setState({ paid: String(take) });
       },
-      style: 'display:flex;align-items:center;gap:9px;width:100%;text-align:right;border:1px solid #ecdcb4;background:#fff;border-radius:8px;padding:8px 11px;cursor:pointer;font-family:inherit;font-size:11.5px;color:#8a6a1e;margin-bottom:5px'
+      style: 'display:flex;align-items:center;gap:8px;width:100%;text-align:right;border:1px solid #ecdcb4;background:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;font-family:inherit;font-size:13px;color:#8a6a1e;margin-bottom:4px'
     }));
     if (posAdvOn) {
       const takeNow = Math.min(this.advHeld(posAdvPick), finalTotal);
-      out.posAdvChosen = '◎ حيتخصم ' + this.money(takeNow) + ' من ' + this.advLabel(posAdvPick)
+      out.posAdvChosen = 'سيُخصم ' + this.money(takeNow) + ' من ' + this.advLabel(posAdvPick)
         + ' (أمانة ' + this.money(this.advHeld(posAdvPick)) + ') عند اعتماد الفاتورة';
     } else { out.posAdvChosen = ''; }
     out.canManageAdvances = this.can('manageAdvances');
@@ -35273,7 +35355,7 @@ class Component extends DCLogic {
         employee: E.employee == null ? '' : String(E.employee),
         note: E.note == null ? '' : String(E.note),
         // ---- مواعيد سداد جاهزة زي شاشة البيع ----
-        duePresets: [[0, 'اليوم'], [7, 'بعد أسبوع'], [15, 'بعد ١٥ يوم'], [30, 'بعد شهر']].map(([d, label]) => {
+        duePresets: [[0, 'اليوم'], [7, 'بعد أسبوع'], [15, 'بعد 15 يوماً'], [30, 'بعد شهر']].map(([d, label]) => {
           const iso = this.isoInDays(d), on = this.cleanIso(E.dueDate) === iso;
           return { label, set: this.editDueIn(d),
             style: 'border:1px solid ' + (on ? '#c8a24a' : '#e3e9f2') + ';background:' + (on ? '#fff6e0' : '#fff')
