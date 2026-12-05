@@ -2421,6 +2421,93 @@
           </sc-for>
         </div>
 
+        <!-- 📋 النواقص وتوصيات الطلب -->
+        <div style="background:#fff;border:1px solid #ecdcb4;border-right:4px solid #c8a24a;border-radius:12px;padding:13px 16px;margin-bottom:14px">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <div style="flex:1;min-width:200px">
+              <div style="font-weight:700;font-size:14px;color:#152a4a">النواقص وتوصيات الطلب</div>
+              <div style="font-size:12px;color:#5a6577;margin-top:3px">{{ roSumText }}</div>
+            </div>
+            <button sc-camel-on-click="{{ roToggle }}" style="{{ roToggleStyle }}">{{ roToggleLabel }}</button>
+          </div>
+          <sc-if value="{{ roOpen }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:9px;margin-top:12px;border-top:1px solid #f0e6cc;padding-top:12px">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <span style="font-size:12px;color:#7d8aa0;font-weight:700;min-width:84px">أيام التغطية:</span>
+                <sc-for list="{{ roCovers }}" as="c" hint-placeholder-count="5"><button sc-camel-on-click="{{ c.set }}" style="{{ c.style }}">{{ c.label }}</button></sc-for>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <span style="font-size:12px;color:#7d8aa0;font-weight:700;min-width:84px">السبب:</span>
+                <sc-for list="{{ roWhys }}" as="c" hint-placeholder-count="5"><button sc-camel-on-click="{{ c.set }}" style="{{ c.style }}">{{ c.label }}</button></sc-for>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <sc-raw-select value="{{ roSup }}" sc-camel-on-change="{{ onRoSup }}" title="آخر مورّد اشتُري منه الصنف" style="padding:9px 11px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:inherit;outline:none;background:#fff;min-width:170px">
+                  <sc-for list="{{ roSupOpts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.t }}</option></sc-for>
+                </sc-raw-select>
+                <input value="{{ roQ }}" sc-camel-on-input="{{ onRoQ }}" placeholder="بحث بالاسم أو رقم القطعة" style="flex:1;min-width:180px;padding:9px 11px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:inherit;outline:none">
+              </div>
+              <div style="font-size:11.5px;color:#8592a6;line-height:1.7">{{ roHint }}</div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fbf8ef;border:1px solid #efe3c4;border-radius:10px;padding:9px 12px">
+                <div style="flex:1;min-width:200px;font-size:12.5px;font-weight:700;color:#5c4813">{{ roPickText }}</div>
+                <sc-if value="{{ roCanPo }}" hint-placeholder-val="{{ true }}">
+                  <button sc-camel-on-click="{{ roMakePo }}" title="تفتح فاتورة شراء «مطلوبة — في الطريق» بالأصناف المحددة لتراجعها وتحفظها" style="border:none;background:#152a4a;color:#fff;border-radius:8px;padding:8px 14px;font-size:12.5px;font-family:inherit;font-weight:700;cursor:pointer">طلبية شراء</button>
+                </sc-if>
+                <button sc-camel-on-click="{{ roCopy }}" title="نسخ القائمة نصاً للصقها في واتساب" style="border:1px solid #cfd8e6;background:#fff;color:#1d3a63;border-radius:8px;padding:8px 12px;font-size:12.5px;font-family:inherit;font-weight:600;cursor:pointer">نسخ للواتساب</button>
+                <button sc-camel-on-click="{{ roPrint }}" title="ورقة طلبية للمورّد: الأصناف والكميات فقط" style="border:1px solid #cfd8e6;background:#fff;color:#1d3a63;border-radius:8px;padding:8px 12px;font-size:12.5px;font-family:inherit;font-weight:600;cursor:pointer">طباعة</button>
+                <button sc-camel-on-click="{{ roCsv }}" title="تنزيل القائمة في ملف يفتح في إكسل" style="border:1px solid #cfd8e6;background:#fff;color:#1d3a63;border-radius:8px;padding:8px 12px;font-size:12.5px;font-family:inherit;font-weight:600;cursor:pointer">تنزيل إكسل</button>
+                <sc-if value="{{ roMulti }}" hint-placeholder-val="{{ false }}">
+                  <button sc-camel-on-click="{{ roToReq }}" title="يضيف المحدد المتوفر في فرع آخر إلى «طلب بضاعة من فرع آخر»" style="border:none;background:#0f7a8a;color:#fff;border-radius:8px;padding:8px 12px;font-size:12.5px;font-family:inherit;font-weight:700;cursor:pointer">📥 اطلب من فرع آخر</button>
+                </sc-if>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button sc-camel-on-click="{{ roAllOn }}" style="border:1px solid #dbe2ec;background:#fff;color:#3a4a63;border-radius:7px;padding:5px 10px;font-size:11.5px;font-family:inherit;cursor:pointer">تحديد الكل</button>
+                <button sc-camel-on-click="{{ roAllOff }}" style="border:1px solid #dbe2ec;background:#fff;color:#3a4a63;border-radius:7px;padding:5px 10px;font-size:11.5px;font-family:inherit;cursor:pointer">إلغاء التحديد</button>
+                <button sc-camel-on-click="{{ roReset }}" title="إرجاع كل الكميات إلى المقترح وتحديد كل الأصناف" style="border:1px solid #dbe2ec;background:#fff;color:#3a4a63;border-radius:7px;padding:5px 10px;font-size:11.5px;font-family:inherit;cursor:pointer">إرجاع المقترح</button>
+              </div>
+              <sc-if value="{{ roHasRows }}" hint-placeholder-val="{{ true }}">
+                <div style="overflow:auto;max-height:62vh;border:1px solid #eef2f7;border-radius:10px">
+                  <sc-raw-table style="border-collapse:collapse;width:100%;font-size:12.5px;min-width:980px">
+                    <sc-raw-thead><sc-raw-tr>
+                      <sc-raw-th style="background:#152a4a;color:#fff;padding:10px 6px;position:sticky;top:0;width:34px"></sc-raw-th>
+                      <sc-raw-th style="background:#152a4a;color:#fff;padding:10px;text-align:right;position:sticky;top:0">الصنف</sc-raw-th>
+                      <sc-raw-th style="background:#152a4a;color:#fff;padding:10px 8px;text-align:center;position:sticky;top:0">السبب</sc-raw-th>
+                      <sc-raw-th style="background:#152a4a;color:#fff;padding:10px 8px;text-align:center;position:sticky;top:0" title="المحل ومخازن الفرع">الموجود</sc-raw-th>
+                      <sc-raw-th style="background:#152a4a;color:#fff;padding:10px 8px;text-align:center;position:sticky;top:0" title="مشتريات مطلوبة وأذونات تحويل لم يُؤكَّد استلامها">في الطريق</sc-raw-th>
+                      <sc-raw-th style="background:#152a4a;color:#fff;padding:10px 8px;text-align:center;position:sticky;top:0">حد الطلب</sc-raw-th>
+                      <sc-raw-th style="background:#152a4a;color:#fff;padding:10px 8px;text-align:center;position:sticky;top:0" title="المباع في هذا الفرع آخر 30 يوماً / آخر 90 يوماً">مباع 30 / 90 يوماً</sc-raw-th>
+                      <sc-raw-th style="background:#152a4a;color:#fff;padding:10px 8px;text-align:center;position:sticky;top:0" title="كم يوماً يكفي الموجود بمعدل البيع الحالي">يكفي</sc-raw-th>
+                      <sc-if value="{{ roMulti }}" hint-placeholder-val="{{ false }}"><sc-raw-th style="background:#0f6470;color:#fff;padding:10px 8px;text-align:center;position:sticky;top:0">في الفروع الأخرى</sc-raw-th></sc-if>
+                      <sc-raw-th style="background:#152a4a;color:#fff;padding:10px 8px;text-align:right;position:sticky;top:0">آخر مورّد وسعر</sc-raw-th>
+                      <sc-raw-th style="background:#8a6a1e;color:#fff;padding:10px 8px;text-align:center;position:sticky;top:0">الكمية المطلوبة</sc-raw-th>
+                      <sc-if value="{{ roSeeCost }}" hint-placeholder-val="{{ false }}"><sc-raw-th style="background:#152a4a;color:#fff;padding:10px 8px;text-align:center;position:sticky;top:0" title="الكمية × آخر تكلفة وصول">التكلفة التقديرية</sc-raw-th></sc-if>
+                    </sc-raw-tr></sc-raw-thead>
+                    <sc-raw-tbody>
+                      <sc-for list="{{ roRows }}" as="r" hint-placeholder-count="6">
+                        <sc-raw-tr style="{{ r.rowStyle }}">
+                          <sc-raw-td style="padding:8px 6px;text-align:center"><button sc-camel-on-click="{{ r.flip }}" title="تضمين الصنف في الطلبية أو استبعاده" style="{{ r.markStyle }}">{{ r.mark }}</button></sc-raw-td>
+                          <sc-raw-td style="padding:8px 10px"><div style="font-weight:600">{{ r.ar }}</div><div style="font-size:11px;color:#8592a6;font-family:'IBM Plex Sans',sans-serif">{{ r.pn }}</div></sc-raw-td>
+                          <sc-raw-td style="padding:8px;text-align:center"><span style="{{ r.whyStyle }}">{{ r.why }}</span></sc-raw-td>
+                          <sc-raw-td style="padding:8px;text-align:center;font-family:'IBM Plex Sans',sans-serif;font-weight:700">{{ r.have }}</sc-raw-td>
+                          <sc-raw-td style="padding:8px;text-align:center;font-family:'IBM Plex Sans',sans-serif;color:#b9822a">{{ r.inc }}</sc-raw-td>
+                          <sc-raw-td style="padding:8px;text-align:center;font-family:'IBM Plex Sans',sans-serif">{{ r.min }}</sc-raw-td>
+                          <sc-raw-td style="padding:8px;text-align:center;font-family:'IBM Plex Sans',sans-serif;white-space:nowrap">{{ r.sold }}</sc-raw-td>
+                          <sc-raw-td style="padding:8px;text-align:center;white-space:nowrap;font-size:12px">{{ r.days }}</sc-raw-td>
+                          <sc-if value="{{ roMulti }}" hint-placeholder-val="{{ false }}"><sc-raw-td style="padding:8px;text-align:center"><span style="{{ r.othersStyle }}">{{ r.others }}</span></sc-raw-td></sc-if>
+                          <sc-raw-td style="padding:8px"><div style="font-weight:600;font-size:12px">{{ r.sup }}</div><div style="font-size:11px;color:#8592a6;font-family:'IBM Plex Sans',sans-serif;white-space:nowrap">{{ r.supSub }}</div></sc-raw-td>
+                          <sc-raw-td style="padding:8px;text-align:center"><input value="{{ r.qty }}" sc-camel-on-input="{{ r.onQty }}" inputmode="numeric" style="{{ r.qtyStyle }}"><div style="font-size:10.5px;color:#9aa6ba;margin-top:2px">{{ r.sug }}</div></sc-raw-td>
+                          <sc-if value="{{ roSeeCost }}" hint-placeholder-val="{{ false }}"><sc-raw-td style="padding:8px;text-align:center;font-family:'IBM Plex Sans',sans-serif;white-space:nowrap">{{ r.cost }}</sc-raw-td></sc-if>
+                        </sc-raw-tr>
+                      </sc-for>
+                    </sc-raw-tbody>
+                  </sc-raw-table>
+                </div>
+              </sc-if>
+              <sc-if value="{{ roMoreOn }}" hint-placeholder-val="{{ false }}"><div style="font-size:11.5px;color:#8592a6">{{ roMore }}</div></sc-if>
+              <sc-if value="{{ roNoRows }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#7d8aa0;padding:14px;text-align:center;background:#f8fafc;border-radius:10px">{{ roNoRowsText }}</div></sc-if>
+            </div>
+          </sc-if>
+        </div>
+
         <sc-if value="{{ canTransfer }}" hint-placeholder-val="{{ true }}">
           <div style="display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e6ebf3;border-radius:12px;padding:13px 16px;margin-bottom:14px;flex-wrap:wrap">
             <div style="flex:1;min-width:180px">
@@ -12054,6 +12141,8 @@ class Component extends DCLogic {
     stockPnDraft: '', stockQuery: '',
     vinQuery: '',              // رقم شاسيه للبحث في كتالوج بارت سوق
     stockFilter: 'all',        // فلتر شاشة المخزون: all | low | out | reserved | fast
+    // 📋 النواقص وتوصيات الطلب: أيام التغطية + الفلاتر + كميات معدّلة يدوياً وأصناف مستبعدة (للجلسة)
+    roOpen: false, roCover: 30, roSup: '', roWhy: '', roQ: '', roQty: {}, roOff: {},
     // --- تنظيم الرفوف: مكان كل صنف جوه المحل (للموظفين بس — ما بيطلع للعميل) ---
     shelfTab: 'shelf',         // shelf = حسب الرف | item = حسب الصنف
     shelfLoc: '',              // '' = المحل (الفرع الحالي) | معرّف مخزن تابع ليهو
@@ -12170,7 +12259,7 @@ class Component extends DCLogic {
         'staffTab', 'attendDay', 'attendForm', 'noteForm',
         'puForm', 'expForm', 'puQuery', 'puStatus', 'puScope', 'puOpenId',
         'profitPeriod', 'profitDay', 'profitScope', 'profitView',
-        'intelTab', 'intelPeriod', 'intelDay', 'intelScope', 'intelCover', 'intelStockF', 'intelRepKind']]
+        'intelTab', 'intelPeriod', 'intelDay', 'intelScope', 'intelCover', 'intelStockF', 'intelRepKind', 'roCover']]
     ];
   }
 
@@ -14420,6 +14509,204 @@ class Component extends DCLogic {
     if (!add.length) return this.toast('ما في صنف ناقص عندك وموجود في ' + this.branchName(F.toId) + ' (غير اللي في الطلب)', 'err');
     this.setState(s => (s.reqForm ? { reqForm: { ...s.reqForm, lines: (s.reqForm.lines || []).concat(add) } } : null));
     this.toast('📥 اتضاف ' + add.length + ' صنف ناقص من ' + this.branchName(F.toId) + ' — راجع الكميات قبل ما ترسل');
+  };
+
+  // =====================================================================
+  //  📋 النواقص وتوصيات الطلب (2026-12-05): «قسم للنواقص عشان أسهّل الطلب، وتكون توصيات الطلب»
+  //  لكل صنف في الفرع ده (المحل + مخازنو):
+  //    معدل البيع = ٦٠٪ آخر ٣٠ يوم + ٤٠٪ آخر ٩٠ يوم (حبة/يوم) — نفس معادلة شاشة الذكاء
+  //    المقترح = معدل البيع × أيام التغطية − الموجود − الجاي (مشتريات مطلوبة + أذونات تحويل)
+  //    ولو الموجود + الجاي ≤ حد الطلب: على الأقل لحد ما يعدّي حد الطلب
+  //  آخر مورّد وآخر سعر من فواتير الشراء. القسم ما بيكتب في المخزون ولا الحسابات:
+  //  «طلبية شراء» بتفتح فاتورة شراء «مطلوبة — في الطريق» تراجعها وتحفظها إنت.
+  // =====================================================================
+  static get RO_WHY() {
+    return [['out', 'نفد', '#c0392b', '#fbecea'], ['soon', 'ينفد خلال 14 يوماً', '#b9822a', '#fff6e6'],
+      ['low', 'تحت حد الطلب', '#8a6a1e', '#fbf5e6'], ['cover', 'لا يكفي مدة التغطية', '#1d4f91', '#e8f0fb']];
+  }
+  roBook() {
+    const S = this.state, bid = S.branchId, cover = Math.max(1, Math.round(Number(S.roCover) || 30)), today = this.localIso();
+    const key = [S.invoices, S.products, S.stock, S.purchases, S.transfers, S.settings, bid, cover, today];
+    const m = this._roMemo;
+    if (m && m.key.every((v, i) => v === key[i])) return m.val;
+    const d30 = this.isoShift(today, -29), d90 = this.isoShift(today, -89);
+    const u30 = {}, u90 = {}, last = {};
+    this.finals('current').forEach(v => {
+      const d = this.invDay(v);
+      (v.rows || []).forEach(r => {
+        if (!r || !r.pn) return;
+        if (!last[r.pn] || d > last[r.pn]) last[r.pn] = d;
+        if (d < d90) return;
+        const q = this.qnum(r.qty);
+        u90[r.pn] = (u90[r.pn] || 0) + q;
+        if (d >= d30) u30[r.pn] = (u30[r.pn] || 0) + q;
+      });
+    });
+    // الجاي للفرع: مشتريات «مطلوبة — في الطريق» + أذونات تحويل لسه ما اتأكّد استلامها
+    const coming = {};
+    this.incomingDocs().forEach(doc => (doc.lines || []).forEach(l => { coming[l.pn] = (coming[l.pn] || 0) + (Number(l.qty) || 0); }));
+    // آخر مورّد وآخر سعر لكل صنف (واصلة أو مطلوبة)، وآخر سعر لكل نوع (محلي / استيراد)
+    const sup = {}, unitBy = { local: {}, import: {} }, supInfo = {};
+    (S.purchases || []).filter(p => p && (p.status === 'received' || p.status === 'ordered'))
+      .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || ((Number(a.ts) || 0) - (Number(b.ts) || 0)))
+      .forEach(p => {
+        const name = String(p.supplier || '').trim(), kind = p.kind === 'local' ? 'local' : 'import';
+        if (name) supInfo[name] = { phone: p.supplierPhone || (supInfo[name] && supInfo[name].phone) || '', kind };
+        (p.rows || []).forEach(r => {
+          if (!r || !r.pn) return;
+          const u = this.numOf(r.unit);
+          sup[r.pn] = { name, kind, cur: p.currency || '', unit: u, date: p.date || '' };
+          if (u > 0) unitBy[kind][r.pn] = u;
+        });
+      });
+    const rank = { out: 0, soon: 1, low: 2, cover: 3 }, rows = [];
+    (S.products || []).forEach(p => {
+      if (!p || !p.pn) return;
+      const min = Number(p.min) || 0, a30 = u30[p.pn] || 0, a90 = u90[p.pn] || 0;
+      if (!(a90 > 0 || min > 0)) return;
+      const have = this.branchTotalQty(bid, p.pn), inc = coming[p.pn] || 0, net = have + inc;
+      // عليه حد طلب بس عمرو ما اتباع هنا ولا اتشرى ولا عندك منو: صنف كتالوج ما بتشيلو — ما بنعدّو ناقص
+      if (!(a90 > 0) && !(have > 0 || inc > 0 || last[p.pn] || sup[p.pn])) return;
+      const vel = a90 > 0 ? (a30 / 30) * 0.6 + (a90 / 90) * 0.4 : 0;
+      let sug = vel > 0 ? Math.max(0, Math.ceil(vel * cover - net - 1e-9)) : 0;
+      if (min > 0 && net <= min) sug = Math.max(sug, min - net + 1);
+      if (sug <= 0) return;
+      const days = vel > 0 ? Math.max(0, have) / vel : null;
+      const why = have <= 0 ? 'out' : days != null && days <= 14 ? 'soon' : min > 0 && have <= min ? 'low' : 'cover';
+      const s = sup[p.pn] || null;
+      rows.push({ pn: p.pn, ar: p.ar || p.pn, have, inc, min, a30, a90, vel, days, sug, why,
+        sup: s ? s.name : '', supKind: s ? s.kind : '', supCur: s ? s.cur : '', supUnit: s ? s.unit : 0, supDate: s ? s.date : '',
+        last: last[p.pn] || '', lc: Math.round(this.landedCostOf(p.pn) || 0) });
+    });
+    rows.sort((a, b) => (rank[a.why] - rank[b.why]) || (b.vel - a.vel) || (b.sug - a.sug));
+    const cnt = { out: 0, soon: 0, low: 0, cover: 0 }, sups = {};
+    rows.forEach(r => { cnt[r.why]++; if (r.sup) sups[r.sup] = 1; });
+    const val = { rows, cnt, cover, unitBy, supInfo, sups: Object.keys(sups).sort((a, b) => a.localeCompare(b, 'ar')) };
+    this._roMemo = { key, val };
+    return val;
+  }
+  roShown() {
+    const S = this.state, q = this.aiNorm(String(S.roQ || '').trim());
+    return this.roBook().rows.filter(r => (!S.roWhy || r.why === S.roWhy)
+      && (!S.roSup || (S.roSup === '—' ? !r.sup : r.sup === S.roSup))
+      && (!q || this.aiNorm(r.ar + ' ' + r.pn).includes(q)));
+  }
+  roQtyOf(r) { const o = (this.state.roQty || {})[r.pn]; return o == null ? r.sug : Math.max(0, Math.round(Number(o) || 0)); }
+  roPicked() { const off = this.state.roOff || {}; return this.roShown().filter(r => !off[r.pn]).map(r => ({ ...r, q: this.roQtyOf(r) })).filter(r => r.q > 0); }
+  roToggle = () => this.setState(s => ({ roOpen: !s.roOpen }));
+  roSet = (k) => (e) => { const v = e.target.value; this.setState({ [k]: v }); };
+  roPick = (k, v) => () => this.setState(s => ({ [k]: k !== 'roCover' && s[k] === v ? '' : v }));
+  roSetQty = (pn) => (e) => { const v = String(e.target.value || '').replace(/[^0-9]/g, ''); this.setState(s => ({ roQty: { ...(s.roQty || {}), [pn]: v } })); };
+  roFlip = (pn) => () => this.setState(s => { const o = { ...(s.roOff || {}) }; if (o[pn]) delete o[pn]; else o[pn] = true; return { roOff: o }; });
+  roAll = (on) => () => {
+    const pns = this.roShown().map(r => r.pn);
+    this.setState(s => { const o = { ...(s.roOff || {}) }; pns.forEach(pn => { if (on) delete o[pn]; else o[pn] = true; }); return { roOff: o }; });
+  };
+  roReset = () => this.setState({ roQty: {}, roOff: {} });
+  roSupName() { const s = this.state.roSup; return s && s !== '—' ? s : ''; }
+  // طلبية شراء: فاتورة شراء «مطلوبة — في الطريق» بالأصناف المحددة — بتتراجع وتتحفظ من نافذة الشراء
+  roMakePo = () => {
+    if (!this.can('managePurchases')) return this.toast('إنشاء طلبية الشراء يحتاج صلاحية «المشتريات»', 'err');
+    const list = this.roPicked();
+    if (!list.length) return this.toast('لا توجد أصناف محددة بكمية أكبر من صفر', 'err');
+    const B = this.roBook(), sups = {};
+    list.forEach(r => { if (r.sup) sups[r.sup] = 1; });
+    const nSup = Object.keys(sups).length;
+    let name = this.roSupName();
+    if (!name && nSup > 1 && !confirm('الأصناف المحددة من ' + nSup + ' موردين، وستُنشأ طلبية واحدة بدون اسم مورّد.\nلطلبية لكل مورّد اختر المورّد من القائمة أولاً.\n\nمتابعة؟')) return;
+    if (!name && nSup === 1) name = Object.keys(sups)[0];
+    const info = name ? B.supInfo[name] : null, kinds = { local: 0, import: 0 };
+    list.forEach(r => { kinds[r.supKind === 'import' ? 'import' : 'local']++; });
+    const kind = info ? info.kind : (kinds.import > kinds.local ? 'import' : 'local');
+    const pm = {}; (this.state.products || []).forEach(p => { pm[p.pn] = p; });
+    const rows = list.map(r => {
+      const p = pm[r.pn] || {};
+      const u = B.unitBy[kind][r.pn] || (kind === 'local' ? r.lc : (Number(p.price) || 0));
+      return { pn: r.pn, ar: r.ar, en: p.en || '', qty: String(r.q), unit: u ? String(Math.round(u * 100) / 100) : '' };
+    });
+    this.newPurchase(kind)();
+    this.setState(s => (s.puForm ? { puForm: { ...s.puForm, status: 'ordered', supplier: name, supplierPhone: info ? info.phone : '', rows,
+      note: 'من «النواقص وتوصيات الطلب» — ' + rows.length + ' صنف' } } : null));
+    this.audit('طلبية من النواقص', rows.length + ' صنف' + (name ? ' — ' + name : ''));
+    this.toast('فُتحت فاتورة شراء «مطلوبة — في الطريق» بـ ' + rows.length + ' صنف. راجع الأسعار ثم احفظ');
+  };
+  roText(list) {
+    const st = this.state.settings || {}, name = this.roSupName();
+    const L = ['طلبية' + (name ? ' — ' + name : '') + (st.companyName ? ' — ' + st.companyName : ''), 'التاريخ: ' + this.localIso(), ''];
+    list.forEach((r, i) => L.push((i + 1) + ') ' + r.ar + (/^new:/.test(r.pn) ? '' : ' — ' + r.pn) + ' — الكمية: ' + r.q));
+    L.push('', 'عدد الأصناف: ' + list.length + ' — إجمالي القطع: ' + list.reduce((s, r) => s + r.q, 0));
+    return this.shareClean(L.join('\n'));
+  }
+  roCopy = () => {
+    const list = this.roPicked();
+    if (!list.length) return this.toast('لا توجد أصناف محددة', 'err');
+    const t = this.roText(list);
+    if (this.copySync(t)) return this.toast('نُسخت الطلبية (' + list.length + ' صنف). الصقها في واتساب');
+    try { navigator.clipboard.writeText(t).then(() => this.toast('نُسخت الطلبية'), () => this.toast('تعذّر النسخ', 'err')); } catch (e) { this.toast('تعذّر النسخ', 'err'); }
+  };
+  // ورقة الطلبية للمورّد: الأصناف والكميات بس — من غير الموجود ولا التكلفة
+  roPrint = () => {
+    const list = this.roPicked();
+    if (!list.length) return this.toast('لا توجد أصناف محددة', 'err');
+    const st = this.state.settings || {}, e = v => this.htmlEsc(v), name = this.roSupName();
+    const css = '@page{size:A4;margin:12mm 10mm}*{box-sizing:border-box}body{margin:0;font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;color:#1a2233;direction:rtl}'
+      + '.hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #152a4a;padding-bottom:8px;margin-bottom:10px}.ttl{font-size:20px;font-weight:700;color:#152a4a}.co{font-size:13px;color:#5a6577}'
+      + 'table{width:100%;border-collapse:collapse;font-size:12.5px}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th{background:#152a4a;color:#fff;padding:7px 5px;font-weight:600}'
+      + 'td{border:1px solid #b9c3d3;padding:8px 5px}td.n{text-align:center;color:#7d8aa0;width:28px}td.pn{direction:ltr;text-align:left;font-family:Consolas,"Courier New",monospace;font-size:11.5px;white-space:nowrap}'
+      + 'td.q{text-align:center;font-weight:700;font-size:14px;width:70px}td.nt{width:130px}tfoot td{font-weight:700;background:#f3f6fa}';
+    const body = '<div class="hd"><div><div class="ttl">طلبية' + (name ? ' — ' + e(name) : '') + '</div><div class="co">' + e(st.companyName || '') + ' — ' + e(this.currentBranch()) + '</div></div>'
+      + '<div class="co" style="text-align:left">' + e(this.localIso()) + '</div></div>'
+      + '<table><thead><tr><th>#</th><th>رقم القطعة</th><th>الصنف</th><th>الكمية</th><th>ملاحظة</th></tr></thead><tbody>'
+      + list.map((r, i) => '<tr><td class="n">' + (i + 1) + '</td><td class="pn">' + e(/^new:/.test(r.pn) ? '' : r.pn) + '</td><td>' + e(r.ar) + '</td><td class="q">' + r.q + '</td><td class="nt"></td></tr>').join('')
+      + '</tbody><tfoot><tr><td colspan="3">' + list.length + ' صنف</td><td class="q">' + list.reduce((s, r) => s + r.q, 0) + '</td><td></td></tr></tfoot></table>';
+    const html = '<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>طلبية</title><style>' + css + '</style></head><body>' + body + '</body></html>';
+    try {
+      const old = document.getElementById('ro-print-frame'); if (old) old.remove();
+      const fr = document.createElement('iframe'); fr.id = 'ro-print-frame'; fr.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px';
+      document.body.appendChild(fr); const d = fr.contentDocument; d.open(); d.write(html); d.close();
+      setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (x) { this.toast('تعذّرت الطباعة', 'err'); } }, 300);
+    } catch (x) { this.toast('تعذّرت الطباعة', 'err'); }
+  };
+  roCsv = () => {
+    const B = this.roBook(), list = this.roPicked(), seeCost = this.can('editPrices');
+    if (!list.length) return this.toast('لا توجد أصناف محددة', 'err');
+    const W = {}; Component.RO_WHY.forEach(w => { W[w[0]] = w[1]; });
+    const head = ['الصنف', 'رقم القطعة', 'السبب', 'الموجود', 'في الطريق', 'حد الطلب', 'مباع 30 يوماً', 'مباع 90 يوماً', 'يكفي (يوم)', 'آخر مورّد', 'آخر سعر', 'العملة', 'الكمية المطلوبة'];
+    if (seeCost) head.push('التكلفة التقديرية');
+    const rows = [['النواقص وتوصيات الطلب — ' + this.currentBranch() + ' — ' + this.localIso() + ' — تغطية ' + B.cover + ' يوماً'], head];
+    list.forEach(r => {
+      const x = [r.ar, /^new:/.test(r.pn) ? '' : r.pn, W[r.why], r.have, r.inc, r.min, r.a30, r.a90, r.days == null ? '' : Math.floor(r.days), r.sup, r.supUnit || '', r.supCur, r.q];
+      if (seeCost) x.push(r.lc * r.q);
+      rows.push(x);
+    });
+    this.downloadCsv(rows, 'النواقص-' + this.localIso() + '.csv');
+    this.toast('تم تنزيل الملف (' + list.length + ' صنف)');
+  };
+  // الموجود في فرع تاني: بيتضاف لمسودة «طلب بضاعة من فرع تاني» — من الفرع اللي عندو أكتر أصناف
+  roToReq = () => {
+    if (this.branches().length < 2) return this.toast('الطلب من فرع آخر يحتاج فرعين على الأقل', 'err');
+    const list = this.roPicked();
+    if (!list.length) return this.toast('لا توجد أصناف محددة', 'err');
+    const F = this.state.reqForm || this.reqBlank();
+    let toId = F.toId;
+    if (!toId) {
+      const score = {};
+      list.forEach(r => this.othersStock(r.pn).forEach(o => { score[o.id] = (score[o.id] || 0) + 1; }));
+      toId = Object.keys(score).sort((a, b) => score[b] - score[a])[0] || '';
+    }
+    if (!toId) return this.toast('لا يوجد صنف من المحدد متوفر في فرع آخر', 'err');
+    const lines = (F.lines || []).slice(), had = {};
+    lines.forEach(l => { had[l.pn] = true; });
+    let n = 0;
+    list.forEach(r => {
+      if (had[r.pn]) return;
+      const there = this.branchTotalQty(toId, r.pn);
+      if (there <= 0) return;
+      lines.push({ pn: r.pn, ar: r.ar, qty: Math.min(there, r.q) }); n++;
+    });
+    if (!n) return this.toast('لا يوجد صنف جديد من المحدد متوفر في ' + this.branchName(toId), 'err');
+    this.setState({ reqForm: { ...F, toId, lines, open: true } });
+    this.toast('أُضيف ' + n + ' صنف إلى طلب البضاعة من ' + this.branchName(toId) + '. راجع الكميات ثم أرسل');
   };
 
   // ---- مستند التحويل: عرض وطباعة ومشاركة ----
@@ -32112,6 +32399,73 @@ class Component extends DCLogic {
       ...(Object.keys(xfComing).length ? [statCard('transit', 'جاية في الطريق', this.fmt(Object.keys(xfComing).length),
         '#b9822a', 'أصناف جاية ليك بإذن تحويل — بتدخل الكمية لمن تأكّد الاستلام', '● معروض الآن')] : [])
     ];
+    // ---- 📋 النواقص وتوصيات الطلب (بيتحسب في شاشة المخزون بس) ----
+    {
+      const live = S.screen === 'inventory', RB = live ? this.roBook() : null;
+      const open = live && !!S.roOpen, seeCost = this.can('editPrices'), multi = this.branches().length > 1;
+      const tot = RB ? RB.rows.length : 0, c = RB ? RB.cnt : {};
+      out.roOpen = open;
+      out.roSumText = !RB ? '' : tot
+        ? tot + ' صنف يحتاج طلباً: ' + [c.out ? c.out + ' نفد' : '', c.soon ? c.soon + ' ينفد خلال 14 يوماً' : '', c.low ? c.low + ' تحت حد الطلب' : '',
+          c.cover ? c.cover + ' لا يكفي ' + RB.cover + ' يوماً' : ''].filter(Boolean).join('، ') + '.'
+        : 'لا يوجد صنف يحتاج طلباً الآن حسب المبيعات وحد الطلب والكميات القادمة.';
+      out.roToggle = this.roToggle;
+      out.roToggleLabel = open ? 'إخفاء القائمة' : 'افتح قائمة الطلب';
+      out.roToggleStyle = 'padding:10px 16px;border-radius:9px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;'
+        + (open ? 'border:1px solid #cfd8e6;background:#fff;color:#1d3a63' : 'border:none;background:#c8a24a;color:#fff');
+      if (open) {
+        const W = {}; Component.RO_WHY.forEach(w => { W[w[0]] = w; });
+        const chip = (on, col) => 'border-radius:20px;padding:6px 12px;font-size:12px;font-family:inherit;font-weight:700;cursor:pointer;white-space:nowrap;border:1px solid '
+          + (on ? col : '#dbe2ec') + ';background:' + (on ? col : '#fff') + ';color:' + (on ? '#fff' : '#3a4a63');
+        out.roCovers = [15, 30, 45, 60, 90].map(d => ({ label: d + ' يوماً', set: this.roPick('roCover', d), style: chip(RB.cover === d, '#152a4a') }));
+        out.roWhys = [['', 'الكل', tot, '#152a4a']].concat(Component.RO_WHY.map(w => [w[0], w[1], c[w[0]], w[2]]))
+          .map(([k, l, n, col]) => ({ label: l + ' (' + n + ')', set: this.roPick('roWhy', k), style: chip((S.roWhy || '') === k, col) }));
+        out.roSup = S.roSup || '';
+        out.roSupOpts = [{ v: '', t: 'كل الموردين' }].concat(RB.sups.map(s => ({ v: s, t: s })), [{ v: '—', t: 'بدون مورّد سابق' }]);
+        out.onRoSup = this.roSet('roSup');
+        out.roQ = S.roQ || ''; out.onRoQ = this.roSet('roQ');
+        const shown = this.roShown(), off = S.roOff || {}, ovr = S.roQty || {};
+        let pk = 0, pq = 0, pc = 0;
+        shown.forEach(r => { const q = this.roQtyOf(r); if (!off[r.pn] && q > 0) { pk++; pq += q; pc += r.lc * q; } });
+        out.roRows = shown.slice(0, 300).map(r => {
+          const on = !off[r.pn], q = this.roQtyOf(r), w = W[r.why], os = multi ? this.othersStock(r.pn) : [];
+          return { ar: r.ar, pn: /^new:/.test(r.pn) ? '' : r.pn,
+            why: w[1], whyStyle: 'display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap;color:' + w[2] + ';background:' + w[3],
+            have: this.fmt(r.have), inc: r.inc ? this.fmt(r.inc) : '—', min: r.min ? this.fmt(r.min) : '—',
+            sold: this.fmt(r.a30) + ' / ' + this.fmt(r.a90),
+            days: r.days == null ? '—' : r.days < 1 ? 'أقل من يوم' : this.fmt(Math.floor(r.days)) + ' يوم',
+            others: os.length ? os.slice(0, 2).map(o => o.name + ' ' + this.fmt(o.total)).join('، ') : '—',
+            othersStyle: 'font-size:11.5px;white-space:nowrap;color:' + (os.length ? '#0f6470;font-weight:700' : '#b0b9c6'),
+            sup: r.sup || '—', supSub: r.supUnit ? this.fmt(r.supUnit) + ' ' + (r.supCur || '') + (r.supDate ? ' — ' + r.supDate : '') : '',
+            qty: ovr[r.pn] == null ? String(r.sug) : ovr[r.pn], sug: 'المقترح ' + this.fmt(r.sug),
+            qtyStyle: 'width:64px;text-align:center;border-radius:7px;padding:6px 4px;font-family:\'IBM Plex Sans\',sans-serif;font-weight:700;outline:none;border:1px solid '
+              + (ovr[r.pn] != null && String(ovr[r.pn]) !== String(r.sug) ? '#c8a24a;background:#fffaf0;color:#5c4813' : '#cfd8e6;color:#152a4a'),
+            onQty: this.roSetQty(r.pn), flip: this.roFlip(r.pn),
+            mark: on ? '✓' : '',
+            markStyle: 'width:24px;height:24px;border-radius:6px;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;line-height:1;padding:0;'
+              + (on ? 'border:1px solid #1f8a5b;background:#1f8a5b;color:#fff' : 'border:1px solid #cfd8e6;background:#fff;color:#fff'),
+            rowStyle: 'border-bottom:1px solid #eef2f7;' + (on ? '' : 'opacity:.45'),
+            cost: r.lc ? this.money(r.lc * q) : '—' };
+        });
+        out.roMoreOn = shown.length > 300;
+        out.roMore = 'ظاهر أول 300 من ' + this.fmt(shown.length) + ' صنف. استخدم البحث أو الفلاتر.';
+        out.roHasRows = shown.length > 0; out.roNoRows = !shown.length;
+        out.roNoRowsText = tot ? 'لا توجد أصناف بهذا الفلتر.' : 'لا يوجد صنف يحتاج طلباً الآن.';
+        out.roSeeCost = seeCost; out.roMulti = multi;
+        out.roPickText = 'المحدد: ' + this.fmt(pk) + ' صنف — ' + this.fmt(pq) + ' قطعة' + (seeCost ? ' — التكلفة التقديرية ' + this.money(pc) : '');
+        out.roCanPo = this.can('managePurchases');
+        out.roMakePo = this.roMakePo; out.roCopy = this.roCopy; out.roPrint = this.roPrint; out.roCsv = this.roCsv; out.roToReq = this.roToReq;
+        out.roAllOn = this.roAll(true); out.roAllOff = this.roAll(false); out.roReset = this.roReset;
+        out.roHint = 'الكمية المقترحة = معدل البيع اليومي في هذا الفرع (60% من آخر 30 يوماً + 40% من آخر 90 يوماً) × ' + RB.cover
+          + ' يوماً، ناقص الموجود والقادم في الطريق، وعلى الأقل ما يتجاوز حد الطلب. عدّل أي كمية قبل الطلب.';
+      } else {
+        out.roCovers = []; out.roWhys = []; out.roSup = ''; out.roSupOpts = []; out.onRoSup = this.noop; out.roQ = ''; out.onRoQ = this.noop;
+        out.roRows = []; out.roMoreOn = false; out.roMore = ''; out.roHasRows = false; out.roNoRows = false; out.roNoRowsText = '';
+        out.roSeeCost = false; out.roMulti = false; out.roPickText = ''; out.roCanPo = false;
+        out.roMakePo = this.noop; out.roCopy = this.noop; out.roPrint = this.noop; out.roCsv = this.noop; out.roToReq = this.noop;
+        out.roAllOn = this.noop; out.roAllOff = this.noop; out.roReset = this.noop; out.roHint = '';
+      }
+    }
     // ---- المخازن التابعة للفرع ----
     out.whOn = myWh.length > 0;
     out.whNone = myWh.length === 0;
