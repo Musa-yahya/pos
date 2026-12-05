@@ -1064,6 +1064,9 @@
                     <sc-if value="{{ canEditPrices }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ c.toggleEdit }}" title="تعديل السعر" style="{{ c.editBtnStyle }}"><span class="ic ic-pencil" style="width:14px;height:14px"></span></button></sc-if>
                     <button sc-camel-on-click="{{ c.rm }}" title="حذف من السلة" style="width:24px;height:24px;border:none;background:transparent;color:#c0392b;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0" style-hover="background:#fbecea"><span class="ic ic-x" style="width:14px;height:14px"></span></button>
                   </div>
+                  <sc-if value="{{ c.hasRv }}" hint-placeholder-val="{{ false }}">
+                    <div title="{{ c.rvTip }}" style="{{ c.rvStyle }}"><span class="ic ic-scale" style="width:14px;height:14px;flex:none;margin-top:2px;color:#7d8aa0"></span><span>{{ c.rvText }}</span></div>
+                  </sc-if>
                   <sc-if value="{{ c.hasShelf }}" hint-placeholder-val="{{ false }}">
                     <div title="مكان الصنف في المحل — يظهر لك فقط ولا يُطبع في الفاتورة" style="margin-top:4px;font-size:12px;color:#4a5769;display:flex;align-items:center;gap:4px"><span class="ic ic-pin" style="width:14px;height:14px;color:#7d8aa0"></span>{{ c.shelf }}</div>
                   </sc-if>
@@ -1155,6 +1158,13 @@
                 </div>
               </div>
               <sc-if value="{{ never }}" hint-placeholder-val="{{ false }}"><label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#4a5769;margin-bottom:10px;cursor:pointer"><input type="checkbox" checked="{{ taxOn }}" sc-camel-on-change="{{ onTax }}" style="width:15px;height:15px;accent-color:#152a4a"> إضافة ضريبة {{ taxRate }}%</label></sc-if>
+              <!-- ⚖ السلة مقابل أسعار المنافسين: للمحل بس، ما بتتطبع في الفاتورة -->
+              <sc-if value="{{ posRvOn }}" hint-placeholder-val="{{ false }}">
+                <div title="من كشوف «أسعار المنافسين» — لا تظهر في الفاتورة" style="margin-bottom:10px;padding:8px 10px;border:1px solid #e3e9f1;border-radius:8px;background:#fbfcfe;font-size:12px;color:#4a5769;line-height:1.7">
+                  <div style="display:flex;align-items:center;gap:4px;font-weight:600;color:#152a4a"><span class="ic ic-scale" style="width:14px;height:14px;flex:none"></span>{{ posRvHead }}</div>
+                  <div>{{ posRvText }} — <span style="{{ posRvDiffStyle }}">{{ posRvDiff }}</span></div>
+                </div>
+              </sc-if>
               <sc-if value="{{ showSubLine }}" hint-placeholder-val="{{ true }}">
                 <div style="font-size:13px;display:flex;justify-content:space-between;color:#7d8aa0;margin-bottom:4px"><span>الإجمالي الفرعي</span><span style="font-family:'IBM Plex Sans',sans-serif">{{ posSubtotal }}</span></div>
               </sc-if>
@@ -6416,6 +6426,7 @@
           <div style="display:flex;gap:9px;justify-content:center;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid #e6ebf3;border-radius:12px;padding:12px 14px;margin-bottom:14px">
             <div style="flex:1;min-width:180px;font-size:12px;color:#7d8aa0;line-height:1.7">مستند مبدئي — بعد موافقة العميل اضغط الاعتماد ليتم خصم المخزون وتسجيل البيع وإعطاء رقم فاتورة نهائي.</div>
             <button sc-camel-on-click="{{ approveInvoice }}" style="padding:11px 20px;border:none;border-radius:9px;background:#1f8a5b;color:#fff;font-weight:700;font-family:inherit;font-size:13.5px;cursor:pointer" style-hover="background:#18734a">✔ اعتماد وتحويل إلى فاتورة نهائية</button>
+            <sc-if value="{{ invRvCan }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ toggleInvRv }}" title="قارن أسعار هذه الفاتورة بأسعار المنافسين — للمحل فقط، لا تُطبع ولا تتغيّر الفاتورة" style="padding:10px 15px;border:1px solid #cfd8e6;border-radius:9px;background:#fff;color:#1d3a63;font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><span class="ic ic-scale" style="width:15px;height:15px"></span>{{ invRvLabel }}</button></sc-if>
             <sc-if value="{{ invCanReprice }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ openReprice }}" title="قارن أسعار هذا المستند بأسعار اليوم واطبع للعميل كشفاً — لا تتغيّر الفاتورة" style="padding:10px 15px;border:1px solid #e6d3a3;border-radius:9px;background:#fffaf0;color:#8a6a1e;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><span class="ic ic-reprice"></span>كشف تغيّر الأسعار</button></sc-if>
             <sc-if value="{{ canDeleteDoc }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ deleteActiveInvoice }}" style="padding:11px 15px;border:1px solid #e6b4ad;border-radius:9px;background:#fff;color:#c0392b;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer">🗑 حذف</button></sc-if>
           </div>
@@ -6428,9 +6439,44 @@
             <!-- قيّم العميل بعد ما البيعة تخلص — بيظهر بس لو العميل ليه اسم أو رقم -->
             <sc-if value="{{ invCanRate }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ invRateCust }}" title="{{ invRateTitle }}" style="padding:10px 15px;border:1px solid #e6d3a3;border-radius:9px;background:#fffdf7;color:#b9822a;font-family:inherit;font-weight:700;font-size:12.5px;cursor:pointer" style-hover="border-color:#c8a24a">★ {{ invRateLabel }}</button></sc-if>
             <sc-if value="{{ invCanReturn }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ openReturn }}" title="العميل رجّع صنف أو أكتر" style="padding:10px 15px;border:1px solid #cfd8e6;border-radius:9px;background:#fff;color:#1d3a63;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer">↩ مرتجع</button></sc-if>
+            <sc-if value="{{ invRvCan }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ toggleInvRv }}" title="قارن أسعار هذه الفاتورة بأسعار المنافسين — للمحل فقط، لا تُطبع ولا تتغيّر الفاتورة" style="padding:10px 15px;border:1px solid #cfd8e6;border-radius:9px;background:#fff;color:#1d3a63;font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><span class="ic ic-scale" style="width:15px;height:15px"></span>{{ invRvLabel }}</button></sc-if>
             <sc-if value="{{ invCanReprice }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ openReprice }}" title="قارن أسعار هذا المستند بأسعار اليوم واطبع للعميل كشفاً — لا تتغيّر الفاتورة" style="padding:10px 15px;border:1px solid #e6d3a3;border-radius:9px;background:#fffaf0;color:#8a6a1e;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px"><span class="ic ic-reprice"></span>كشف تغيّر الأسعار</button></sc-if>
             <sc-if value="{{ canRevert }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ revertInvoice }}" title="صلاحيات المدير — يُسجَّل في سجل النشاط" style="padding:10px 15px;border:1px solid #e6d3a3;border-radius:9px;background:#fffaf0;color:#b9822a;font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer">↩ إرجاع إلى عرض سعر (مدير)</button></sc-if>
             <sc-if value="{{ canDeleteDoc }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ deleteActiveInvoice }}" style="padding:10px 15px;border:1px solid #e6b4ad;border-radius:9px;background:#fff;color:#c0392b;font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer">🗑 حذف</button></sc-if>
+          </div>
+        </sc-if>
+
+        <!-- ⚖ مقارنة الفاتورة بأسعار المنافسين (2026-12-05): بره منطقة الطباعة — للمحل بس، ما بتتطبع وما بتتبعت للعميل -->
+        <sc-if value="{{ invRvOn }}" hint-placeholder-val="{{ false }}">
+          <div style="background:#fff;border:1px solid #e3e9f1;border-radius:12px;padding:12px 14px;margin-bottom:14px">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <div style="font-weight:700;font-size:13px;color:#152a4a;flex:1;min-width:170px;display:flex;align-items:center;gap:6px"><span class="ic ic-scale" style="width:16px;height:16px;color:#c8a24a;flex:none"></span>مقارنة بأسعار المنافسين — {{ invRvSub }}</div>
+              <span style="font-size:11px;color:#7d8aa0">للمحل فقط — لا تُطبع ولا تُرسل للعميل</span>
+            </div>
+            <sc-if value="{{ invRvAny }}" hint-placeholder-val="{{ false }}">
+              <div style="overflow-x:auto">
+                <div style="min-width:620px">
+                  <div style="display:grid;grid-template-columns:minmax(150px,2.4fr) 52px 1fr 1.3fr 1fr 1fr;gap:8px;padding:0 2px 6px;font-size:11.5px;color:#7d8aa0;font-weight:600">
+                    <span>الصنف</span><span>الكمية</span><span>سعرك</span><span>أقل سعر عندهم</span><span>الفرق للقطعة</span><span>الفرق × الكمية</span>
+                  </div>
+                  <sc-for list="{{ invRvRows }}" as="r" hint-placeholder-count="0">
+                    <div style="display:grid;grid-template-columns:minmax(150px,2.4fr) 52px 1fr 1.3fr 1fr 1fr;gap:8px;align-items:center;padding:7px 2px;border-top:1px solid #eef2f7;font-size:12.5px;color:#1a2233">
+                      <div style="min-width:0"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.ar }}</div><div style="font-size:11px;color:#7d8aa0;font-family:'IBM Plex Sans',sans-serif;line-height:1.6">{{ r.sub }}</div></div>
+                      <span style="font-family:'IBM Plex Sans',sans-serif;color:#4a5769">{{ r.qty }}</span>
+                      <span style="font-family:'IBM Plex Sans',sans-serif;font-weight:600;color:#152a4a;font-variant-numeric:tabular-nums">{{ r.mine }}</span>
+                      <div><div style="font-family:'IBM Plex Sans',sans-serif;font-weight:600;color:#152a4a;font-variant-numeric:tabular-nums">{{ r.theirs }}</div><div style="font-size:11px;color:#7d8aa0">{{ r.who }}</div></div>
+                      <span style="{{ r.dStyle }}">{{ r.dUnit }}</span>
+                      <span style="{{ r.dStyle }}">{{ r.dLine }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="margin-top:6px;padding-top:8px;border-top:1px dashed #d8e0eb;font-size:12.5px;color:#4a5769;line-height:1.8">{{ invRvSum }} — <span style="{{ invRvDiffStyle }}">{{ invRvDiff }}</span></div>
+            </sc-if>
+            <sc-if value="{{ invRvHasMiss }}" hint-placeholder-val="{{ false }}">
+              <div style="margin-top:6px;font-size:12px;color:#7d8aa0;line-height:1.7">{{ invRvMiss }}</div>
+            </sc-if>
+            <div style="margin-top:6px;font-size:11.5px;color:#9aa6ba;line-height:1.7">الأسعار من كشوف شاشة «أسعار المنافسين»، والمطابقة برقم القطعة أولاً ثم بالاسم. الفاتورة نفسها لا تتغيّر.</div>
           </div>
         </sc-if>
 
@@ -8910,6 +8956,7 @@
                   <div style="flex:1;min-width:0">
                     <div style="font-size:14px;font-weight:600;color:#152a4a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.ar }}</div>
                     <div style="font-size:12px;color:#7d8aa0;font-family:'IBM Plex Sans',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.fullSub }}</div>
+                    <sc-if value="{{ c.hasRv }}" hint-placeholder-val="{{ false }}"><div title="{{ c.rvTip }}" style="{{ c.rvStyle }}"><span class="ic ic-scale" style="width:14px;height:14px;flex:none;margin-top:2px;color:#7d8aa0"></span><span>{{ c.rvText }}</span></div></sc-if>
                   </div>
                   <sc-if value="{{ canEditPrices }}" hint-placeholder-val="{{ true }}">
                     <input value="{{ c.unitRaw }}" sc-camel-on-input="{{ c.onUnitPrice }}" inputmode="numeric" title="سعر بيع القطعة — لهذه الفاتورة وحدها" style="{{ c.bigPriceStyle }}">
@@ -8938,6 +8985,11 @@
               </div>
             </sc-for>
           </div>
+          <sc-if value="{{ posRvOn }}" hint-placeholder-val="{{ false }}">
+            <div title="من كشوف «أسعار المنافسين» — لا تظهر في الفاتورة" style="margin-top:12px;padding:8px 12px;border:1px solid #e3e9f1;border-radius:8px;background:#fbfcfe;font-size:12.5px;color:#4a5769;line-height:1.7;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span class="ic ic-scale" style="width:14px;height:14px;flex:none"></span><b style="color:#152a4a;font-weight:600">{{ posRvHead }}</b><span>— {{ posRvText }} —</span><span style="{{ posRvDiffStyle }}">{{ posRvDiff }}</span>
+            </div>
+          </sc-if>
           <div style="display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px dashed #d8e0eb;flex-wrap:wrap">
             <span style="font-weight:600;font-size:14px;color:#4a5769">الإجمالي الفرعي</span>
             <span style="font-size:22px;font-weight:600;color:#152a4a;font-family:'IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums">{{ cartFullTotal }}</span>
@@ -26029,6 +26081,44 @@ class Component extends DCLogic {
       label: diff === 0 ? 'نفس السعر بالظبط'
         : (diff > 0 ? 'أغلى بـ ' : 'أرخص بـ ') + this.money(Math.abs(diff)) + ' (' + pct + '%)' };
   }
+  // ⚖ مقارنة صنف بأسعار المنافسين (للسلة والفاتورة — 2026-12-05): برقم القطعة لو
+  // لقيناه، وإلا بالاسم، وأقل سعر لكل منافس. للعرض بس — ما بتغيّر أي سعر.
+  // محفوظة لحدي ما الكشوف تتغيّر (rivalBook بيرجع نفس الكائن لو ما اتغيّرت).
+  rivalCmp(p) {
+    if (!p || !(p.pn || p.ar)) return null;
+    const book = this.rivalBook();
+    if (this._rvCmpBook !== book) { this._rvCmpBook = book; this._rvCmpMemo = {}; }
+    const k = (p.pn || '') + '|' + (p.ar || '');
+    if (Object.prototype.hasOwnProperty.call(this._rvCmpMemo, k)) return this._rvCmpMemo[k];
+    const m = this.rivalForProduct(p).filter(x => x.price > 0);
+    const byPn = m.filter(x => x.how === 'رقم القطعة'), use = byPn.length ? byPn : m;
+    let res = null;
+    if (use.length) {
+      const by = {};
+      use.forEach(r => { if (!by[r.sup] || r.price < by[r.sup].price) by[r.sup] = r; });
+      const sups = Object.keys(by).map(s => by[s]).sort((a, b) => a.price - b.price);
+      res = { min: sups[0], sups: sups, how: byPn.length ? 'رقم القطعة' : 'الاسم' };
+    }
+    this._rvCmpMemo[k] = res;
+    return res;
+  }
+  // نفس المقارنة لمجموعة أسطر (سلة أو فاتورة): [{pn, ar, qty, unit}]
+  rivalLinesCmp(lines) {
+    const R = { rows: [], n: 0, all: 0, mine: 0, theirs: 0, miss: [] };
+    (lines || []).forEach(l => {
+      if (!l) return;
+      R.all++;
+      const rv = this.rivalCmp(l), q = this.qnum(l.qty), u = Number(l.unit) || 0;
+      if (!rv) { R.miss.push(l.ar || l.pn || ''); R.rows.push({ l: l, rv: null, g: null, q: q, u: u }); return; }
+      R.n++; R.mine += u * q; R.theirs += rv.min.price * q;
+      R.rows.push({ l: l, rv: rv, g: this.rivalGap(u, rv.min.price), q: q, u: u });
+    });
+    R.diff = R.mine - R.theirs;
+    return R;
+  }
+  rivalDiffText(d) { return Math.abs(d) < 0.5 ? 'نفس السعر' : (d > 0 ? 'أعلى بـ ' : 'أقل بـ ') + this.money(Math.abs(d)); }
+  toggleInvRv = () => { const ai = this.state.activeInvoice; if (ai) this.setState(s => ({ invRvFor: s.invRvFor === ai.id ? '' : ai.id })); };
+
   // سطر جاهز يتلزق في كرت المنتج للمساعد
   rivalLineFor(p) {
     const rows = this.rivalForProduct(p);
@@ -30942,7 +31032,13 @@ class Component extends DCLogic {
       const over = n > avail;
       const catPrice = prod ? this.salePrice(prod) : unit;   // سعر الكتالوج قبل تعديل السطر
       const edited = unit !== catPrice;
+      // ⚖ أقل سعر عند المنافسين لنفس القطعة — للمحل بس، ما بيدخل الفاتورة
+      const rv = this.rivalCmp(c), rvG = rv ? this.rivalGap(unit, rv.min.price) : null;
       return {
+        hasRv: !!rv,
+        rvText: rv ? ('أقل سعر عند المنافسين: ' + rv.min.supName + ' ' + this.money(rv.min.price) + (rvG ? ' — سعرك ' + this.rivalDiffText(rvG.diff) : '')) : '',
+        rvTip: rv ? ('أسعار المنافسين (المطابقة ب' + rv.how + '): ' + rv.sups.map(s => s.supName + ' ' + this.money(s.price)).join(' • ')) : '',
+        rvStyle: 'margin-top:4px;font-size:12px;line-height:1.6;display:flex;align-items:flex-start;gap:4px;color:' + (rvG && rvG.higher && rvG.pct >= 10 ? '#a5671a' : '#4a5769'),
         rowId: this.cartRowId(c.pn),
         rowStyle: 'padding:' + (cartBig ? '6px' : '8px 6px') + ';border-bottom:1px solid #e3e9f1;border-radius:8px;transition:background .35s'
           + (S.cartFlash === c.pn ? ';background:#fff7e6;box-shadow:inset 0 0 0 1.5px #ecdcb4' : ''),
@@ -30989,6 +31085,16 @@ class Component extends DCLogic {
     const tax = S.taxOn ? Math.round((sub - disc) * this.taxRate / 100) : 0;
     out.posSubtotal = this.money(sub); out.posDiscount = this.money(disc); out.posTax = this.money(tax); out.posTotal = this.money(sub - disc + tax);
     out.showDiscLine = disc > 0;                // سطر الخصم ما ليه لزمة لما يكون صفر
+    // ⚖ السلة كلها مقابل أسعار المنافسين — للمحل بس، ما بتظهر في الفاتورة
+    {
+      const R = S.cart.length && this.rivalHas()
+        ? this.rivalLinesCmp(S.cart.map(c => ({ pn: c.pn, ar: c.ar, qty: c.qty, unit: Math.round(c.krw * this.mnum(c.mult, 1)) }))) : null;
+      out.posRvOn = !!(R && R.n);
+      out.posRvHead = out.posRvOn ? ('مقارنة بالمنافسين: ' + R.n + ' من ' + R.all + ' صنف لها سعر عندهم') : '';
+      out.posRvText = out.posRvOn ? ('سعرك لهذه الأصناف ' + this.money(R.mine) + '، وأقل سعر عندهم ' + this.money(R.theirs)) : '';
+      out.posRvDiff = out.posRvOn ? ('سعرك ' + this.rivalDiffText(R.diff)) : '';
+      out.posRvDiffStyle = 'font-weight:600;color:' + (R && R.diff >= 0.5 ? '#a5671a' : '#1f8a5b');
+    }
     const finalTotal = sub - disc + tax;
     // «آجل» = العميل ما دفع؛ الخانة الفاضية معناها صفر مش المبلغ كامل
     const isCredit = S.payment === 'آجل';
@@ -35303,6 +35409,41 @@ class Component extends DCLogic {
       // ⟲ كشف تغيّر الأسعار: زرار في الفاتورة بيفتح المقارنة (ما بيغيّر الفاتورة)
       out.invCanReprice = !!(ai && !ai.deleted && (ai.rows || []).length && this.canSee('reprice'));
       out.openReprice = this.rpOpenActive;
+      // ⚖ مقارنة الفاتورة بأسعار المنافسين: لوحة بره منطقة الطباعة — للمحل بس، ما بتتطبع
+      // وما بتتبعت للعميل، وما بتغيّر الفاتورة. الكاشير والمدير الاتنين بيشوفوها.
+      out.invRvCan = !!(ai && !ai.deleted && (ai.rows || []).length && this.rivalHas());
+      out.toggleInvRv = this.toggleInvRv;
+      out.invRvOn = !!(out.invRvCan && S.invRvFor === ai.id);
+      out.invRvLabel = out.invRvOn ? 'إخفاء المقارنة' : 'مقارنة بالمنافسين';
+      out.invRvRows = []; out.invRvAny = false; out.invRvSub = ''; out.invRvSum = ''; out.invRvDiff = ''; out.invRvDiffStyle = '';
+      out.invRvHasMiss = false; out.invRvMiss = '';
+      if (out.invRvOn) {
+        const R = this.rivalLinesCmp((ai.rows || []).map(r => ({ pn: r.pn, ar: r.ar, qty: r.qty, unit: Number(r.price) || 0 })));
+        const dc = d => 'font-weight:600;color:' + (d >= 0.5 ? '#a5671a' : d <= -0.5 ? '#1f8a5b' : '#4a5769');
+        out.invRvAny = R.n > 0;
+        out.invRvSub = R.n + ' من ' + R.all + ' صنف لها سعر عندهم';
+        out.invRvRows = R.rows.filter(x => x.rv).map(x => {
+          const du = x.g ? x.g.diff : 0;
+          return {
+            ar: x.l.ar || x.l.pn || '',
+            sub: (x.l.pn && !this.rivalGenerated(x.l.pn) ? x.l.pn + ' • ' : '') + 'المطابقة ب' + x.rv.how
+              + (x.rv.sups.length > 1 ? ' • ' + x.rv.sups.map(s => s.supName + ' ' + this.money(s.price)).join(' • ') : ''),
+            qty: '× ' + x.q,
+            mine: this.money(x.u),
+            theirs: this.money(x.rv.min.price), who: x.rv.min.supName,
+            dUnit: x.g ? this.rivalDiffText(du) : '—',
+            dLine: x.g ? this.rivalDiffText(du * x.q) : '—',
+            dStyle: dc(du)
+          };
+        });
+        out.invRvSum = 'سعرك لهذه الأصناف ' + this.money(R.mine) + '، وأقل سعر عندهم ' + this.money(R.theirs);
+        out.invRvDiff = 'سعرك ' + this.rivalDiffText(R.diff);
+        out.invRvDiffStyle = dc(R.diff);
+        out.invRvHasMiss = R.miss.length > 0;
+        out.invRvMiss = R.n ? ('لا توجد أسعار عندهم لـ: ' + R.miss.join('، '))
+          : 'لا يوجد أي صنف من هذه الفاتورة في كشوف المنافسين.';
+        if (!R.n) out.invRvHasMiss = true;
+      }
       const rts = ai ? this.invReturns(ai) : [];
       out.invHasRets = rts.length > 0;
       out.invRets = rts.map(r => ({ no: 'مرتجع #' + r.no, when: (r.date || '') + (r.time ? ' ' + r.time : ''),
@@ -37419,11 +37560,15 @@ function zExpect(bid, o) {
   o = o || {}; const LL = o.L || L(), s = o.s || st(), at = o.at || Date.now(), ca = cashAcc(bid);
   const live = zList(s, bid).filter(z => !z.voidTs && num(z.ts) <= at).sort((x, y) => num(x.ts) - num(y.ts)), last = live.length ? live[live.length - 1] : null;
   const since = last ? num(last.ts) : pd(today()).getTime();
-  let exp = 0, mv = 0; const g = {};
-  (LL.byAcc[ca] || []).forEach(p => { const t = num(p.ts); if (t > at) return; exp += p.a; if (t > since) { g[p.ty] = (g[p.ty] || 0) + p.a; mv += p.a; } });
+  // h = تفصيل «رصيد الدرج قبل اليوم» في أول إقفال: كم دخل وكم خرج من كل نوع مستند منذ بداية النظام
+  let exp = 0, mv = 0; const g = {}, h = {};
+  (LL.byAcc[ca] || []).forEach(p => { const t = num(p.ts); if (t > at) return; exp += p.a;
+    if (t > since) { g[p.ty] = (g[p.ty] || 0) + p.a; mv += p.a; }
+    else if (!last) { const o = h[p.ty] || (h[p.ty] = { ty: p.ty, inn: 0, out: 0, d: {} }); if (p.a >= 0) o.inn += p.a; else o.out -= p.a; o.d[p.k] = 1; } });
   exp = r2(exp); mv = r2(mv);
   const open = last ? r2(num(last.float)) : r2(exp - mv);
-  return { bid, acc: ca, exp, open, mv, other: r2(exp - open - mv), groups: Object.keys(g).map(k => ({ ty: k, a: r2(g[k]) })).filter(x => Math.abs(x.a) >= 0.005).sort((x, y) => y.a - x.a), last, first: !last, since, at };
+  const hist = Object.keys(h).map(k => ({ ty: k, inn: r2(h[k].inn), out: r2(h[k].out), n: Object.keys(h[k].d).length })).filter(x => x.inn >= 0.005 || x.out >= 0.005).sort((x, y) => Math.abs(y.inn - y.out) - Math.abs(x.inn - x.out));
+  return { bid, acc: ca, exp, open, mv, other: r2(exp - open - mv), groups: Object.keys(g).map(k => ({ ty: k, a: r2(g[k]) })).filter(x => Math.abs(x.a) >= 0.005).sort((x, y) => y.a - x.a), hist, last, first: !last, since, at };
 }
 ACC.zList = bid => zList(null, bid); ACC.zExpect = zExpect;
 // المرحلة 5 (N12): تثبيت تكلفة الوحدة لكل صنف في المخزون الافتتاحي (cfg.openCost.u) بنفس القيمة
@@ -38434,6 +38579,12 @@ PAGES.zclose = () => {
   <div class="grid g2" style="margin-bottom:12px">
    <div class="card"><h3>النقدية المتوقعة في درج ${esc(A.bName(bid))}</h3>
     ${brk.map(([l, v]) => `<div class="kv"><span>${esc(l)}</span><b class="an ${v < 0 ? 'red' : ''}">${fmt(v)}</b></div>`).join('')}
+    ${X.first && (X.hist || []).length ? `<details style="margin:6px 0 2px"><summary class="lk sm" style="cursor:pointer">كيف حُسب رصيد ما قبل اليوم؟</summary>
+     <div class="tw" style="margin-top:6px"><table class="t"><thead><tr><th>نوع المستند</th><th class="n">العدد</th><th class="n">دخل الدرج</th><th class="n">خرج من الدرج</th></tr></thead><tbody>
+     ${X.hist.map(hh => `<tr><td>${esc(TY[hh.ty] || hh.ty)}</td><td class="n an">${fmt(hh.n)}</td><td class="n an grn">${hh.inn >= 0.005 ? fmt(hh.inn) : ''}</td><td class="n an red">${hh.out >= 0.005 ? fmt(hh.out) : ''}</td></tr>`).join('')}
+     <tr><td><b>الصافي قبل اليوم</b></td><td></td><td colspan="2" class="n an"><b class="${X.open < 0 ? 'red' : ''}">${fmt(X.open)}</b></td></tr></tbody></table></div></details>` : ''}
+    ${X.exp < -0.005 || (X.first && X.open < -0.005) ? `<div class="warn zc-neg" style="margin:8px 0 2px;line-height:1.8">الرقم بالسالب لأن ما خرج من درج هذا الفرع في الدفاتر أكثر مما دخله. كل سداد لمورّد أو راتب أو مصروف أو سلفة يُسجَّل «نقدي» في هذا الفرع يُخصم من الدرج، فإذا دُفع من نقود لم تُسجَّل في النظام (نقدية كانت موجودة قبل بدء النظام، أو من المالك، أو من الخزنة الرئيسية دون تحويل) يصير الرصيد في الدفاتر سالباً، والدرج نفسه ليس فيه سالب.
+     ${X.first ? 'اكتب المبلغ المعدود فعلاً، ويُقيَّد الفرق في هذا الإقفال على الحساب الذي تختاره، فيبدأ الدرج بعده من رقم صحيح.' : 'إذا دخل الدرج اليوم مبلغ من الخزنة الرئيسية أو من المالك، يسجّله المدير من «الخزنة والبنوك» (تحويل بين حسابين أو إيداع) قبل الإقفال.'}</div>` : ''}
     <div class="kv" style="border-top:2px solid #152a4a;margin-top:6px;padding-top:9px"><b>المتوقع في الدرج الآن</b><b class="an" style="font-size:17px">${fmt(X.exp)}</b></div>
     <p class="sm mut" style="margin:8px 0 0;line-height:1.8">محسوب من الدفاتر: كل حركة نقدية مسجّلة على خزنة الفرع، من مبيعات نقدية وتحصيل ودفعات مقدمة، ومرتجعات ومصروفات وسداد موردين ورواتب وسلف. التحويلات البنكية لا تدخل الدرج.</p>
    </div>
