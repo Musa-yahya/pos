@@ -4832,6 +4832,10 @@
       <sc-if value="{{ isAcct }}" hint-placeholder-val="{{ false }}">
         <div id="pos-acc-root"></div>
       </sc-if>
+      <!-- 🔒 إقفال اليوم (المرحلة 6): نفس جزيرة الحسابات، صفحة واحدة من غير تبويبات -->
+      <sc-if value="{{ isZclose }}" hint-placeholder-val="{{ false }}">
+        <div id="pos-acc-root" data-view="zclose" data-only="1"></div>
+      </sc-if>
 
       <!-- ================= PURCHASES — المشتريات والمصاريف ================= -->
       <sc-if value="{{ isPurchases }}" hint-placeholder-val="{{ false }}">
@@ -13416,7 +13420,7 @@ class Component extends DCLogic {
     return [
       ['pos', 'نقطة البيع'], ['quotes', 'عروض الأسعار'], ['invoices', 'الفواتير'], ['returns', 'المرتجعات'], ['reprice', 'إعادة التسعير (كشف تغيّر الأسعار)'], ['items', 'الأصناف المباعة'], ['products', 'المنتجات'],
       ['inventory', 'المخزون'], ['swaps', 'البدل مع الجيران'], ['shelves', 'الرفوف وأماكن الأصناف'], ['customers', 'العملاء'], ['debts', 'الديون'],
-      ['advances', 'الدفعات المقدمة'],
+      ['advances', 'الدفعات المقدمة'], ['zclose', 'إقفال اليوم (عدّ الدرج وتسليم النقدية)'],
       ['dashboard', 'لوحة التحكم'], ['intel', 'Business Intelligence — ذكاء الأعمال (للإدارة)'], ['pricing', 'إدارة الأسعار'], ['rivals', 'أسعار المنافسين'],
       ['reports', 'التقارير'], ['profit', 'قائمة الدخل (الأرباح)'], ['acct', 'الحسابات والمالية'], ['purchases', 'المشتريات والمصاريف'], ['staff', 'الموظفين'],
       ['branches', 'مقارنة الفروع'], ['ai', 'المساعد الذكي'], ['audit', 'سجل النشاط'],
@@ -13465,7 +13469,8 @@ class Component extends DCLogic {
       // a cashier sells and prints — nothing else, and no Settings at all
       Component.SCREEN_PERMS.forEach(([k]) => { screens[k] = false; });
       // الرفوف: اللي في الكاونتر هو اللي بيجيب القطعة من مكانها — لازم يشوف هي وين
-      ['pos', 'quotes', 'products', 'inventory', 'swaps', 'shelves', 'customers', 'advances'].forEach(k => { screens[k] = true; });
+      // إقفال اليوم (المرحلة 6): الكاشير هو اللي بيعدّ الدرج آخر اليوم ويسلّم النقدية
+      ['pos', 'quotes', 'products', 'inventory', 'swaps', 'shelves', 'customers', 'advances', 'zclose'].forEach(k => { screens[k] = true; });
       Component.ACTION_PERMS.forEach(([k]) => { actions[k] = false; });
       actions.approve = true;
       actions.editInvoice = true;
@@ -16955,6 +16960,7 @@ class Component extends DCLogic {
     if (v.status === 'void') return this.toast('الفاتورة دي ملغية — ما بتتعدّل', 'err');
     if (v.status !== 'quote' && !this.can('editFinal')) return this.toast('تعديل الفاتورة النهائية للمدير بس — صلاحية «تعديل الفواتير النهائية»', 'err');
     if (v.status !== 'quote' && this.periodClosed(this.invDay(v))) return this.toast(this.closedMsg('الفاتورة #' + v.no), 'err');
+    if (v.status !== 'quote' && !this.zGuard(this.zDocTs(v), v.branchId, 'الفاتورة #' + v.no)) return;
     const c = JSON.parse(JSON.stringify(v));
     c._orig = JSON.parse(JSON.stringify(v));
     c.query = ''; c.lineQuery = ''; c.advPickId = '';
@@ -17312,7 +17318,7 @@ class Component extends DCLogic {
         no: this.docNext(this.allReturns('all'), 'no', 0, o.branchId || this.state.branchId),
         ts: nowR.getTime(), date: nowR.toLocaleDateString('ar-EG'), time: nowR.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
         rows: retPlan.picked, value: retPlan.value, debtCut: retPlan.debtCut, refund: retPlan.refund, method: retPlan.refund ? retPlan.method : '',
-        restock: retPlan.restock, note: 'من تعديل الفاتورة', fromEdit: true, user: this.currentUser(), device: this.deviceLabel() };
+        restock: retPlan.restock, note: 'من تعديل الفاتورة', fromEdit: true, user: this.currentUser(), bid: this.state.branchId, device: this.deviceLabel() };
       ch.push('↩ مرتجع #' + retRec.no + ': ' + retPlan.picked.map(r => r.ar + ' ×' + r.qty).join('، ') + ' — ' + this.money(retPlan.value));
     }
     const entry = { user: this.currentUser(), time: new Date().toLocaleString('ar-EG'), text: ch.length ? ch.join('، ') : 'إعادة حفظ دون تغيير' };
@@ -17825,6 +17831,25 @@ class Component extends DCLogic {
   closeDateIso() { return (((this.state.settings || {}).acct) || {}).closeDate || ''; }
   periodClosed(iso) { const c = this.closeDateIso(); return !!(iso && c && String(iso) <= c); }
   closedMsg(what) { return what + ' في فترة مقفولة (الدفاتر مقفولة لحدي ' + this.closeDateIso() + ') — ما بيتعدّل. اعمل مستند تصحيح بتاريخ اليوم.'; }
+  // 🔒 المرحلة 6: إقفال اليوم بيقفل مستندات الفرع اللي اتسجّلت قبلو. التعديل أو الإلغاء أو الحذف
+  // بعد الإقفال للمدير بس (بتأكيد، وبيتسجّل في سجل النشاط)، وأثره على النقدية بيظهر في الإقفال الجاي.
+  // المستند الجديد بعد الإقفال (بيعة، تحصيل، مرتجع) عادي وبيدخل الإقفال الجاي.
+  zLast(bid) {
+    let z = null;
+    (this.state.writeoffs || []).forEach(w => { if (w && w.kind === 'zclose' && !w.voidTs && (w.branchId || '') === (bid || '') && (!z || (Number(w.ts) || 0) > (Number(z.ts) || 0))) z = w; });
+    return z;
+  }
+  zDocTs(v) { return Math.max(Number(v && v.approvedTs) || 0, Number(v && v.ts) || 0); }
+  zLocked(ts, bid) { const z = this.zLast(bid == null || bid === '' ? this.state.branchId : bid); return !!(z && Number(ts) > 0 && Number(ts) <= (Number(z.ts) || 0)); }
+  zGuard(ts, bid, what) {
+    const b = bid == null || bid === '' ? this.state.branchId : bid;
+    if (!this.zLocked(ts, b)) return true;
+    const z = this.zLast(b), at = 'إقفال اليوم #' + (z.zno || '') + ' (' + (z.date || '') + (z.time ? ' ' + z.time : '') + ')';
+    if (this.state.role !== 'manager') { this.toast(what + ' مسجّل قبل ' + at + ' — تعديله أو إلغاؤه يحتاج إلى المدير', 'err'); return false; }
+    if (!confirm(what + ' مسجّل قبل ' + at + ' في ' + this.branchName(b) + '.\nأي تعديل الآن يغيّر النقدية بعد الإقفال، ويظهر فرقه في الإقفال القادم.\nهل تريد المتابعة؟')) return false;
+    this.audit('تعديل بعد إقفال اليوم', what + ' — ' + at + ' — ' + this.branchName(b));
+    return true;
+  }
   quotes(scope) { return this.branchInvoices(scope).filter(v => v.status === 'quote'); }
   nextFinalNo(bid) { return this.docNext(this.state.invoices, 'no', 0, bid); }
   nextQuoteNo(bid) { return this.docNext(this.state.invoices, 'qno', 1000, bid); }
@@ -17959,6 +17984,7 @@ class Component extends DCLogic {
     if (!this.can('revert')) return this.toast('إرجاع الفاتورة إلى مبدئية غير مسموح بصلاحياتك', 'err');
     const inv = this.invById(id);
     if (!inv || inv.status !== 'final') return;
+    if (!this.zGuard(this.zDocTs(inv), inv.branchId, 'الفاتورة #' + inv.no)) return;
     if (this.offsetBlocks(inv, 'ترجّع الفاتورة #' + inv.no + ' عرض سعر')) return;
     // لو اتحصّل عليها فلوس بعد البيع، لازم يعرف إن السجل ده هيتخبّى مع العرض
     const rvPays = this.payList(inv);
@@ -18033,6 +18059,7 @@ class Component extends DCLogic {
     if (!this.can('deleteInvoice')) return this.toast('إلغاء الفواتير النهائية غير مسموح بصلاحياتك', 'err');
     const label = 'الفاتورة النهائية #' + inv.no;
     if (this.periodClosed(this.invDay(inv))) return this.toast(this.closedMsg(label), 'err');
+    if (!this.zGuard(this.zDocTs(inv), inv.branchId, label)) return;
     if ((inv.returns || []).length) return this.toast('الفاتورة دي عليها مرتجع — رجّع الباقي بمرتجع بدل الإلغاء', 'err');
     if (this.offsetBlocks(inv, 'تلغي ' + label)) return;
     const rel = this.releaseAdvancesOf(inv);
@@ -18453,7 +18480,7 @@ class Component extends DCLogic {
       no: this.docNext(this.allReturns('all'), 'no', 0, inv.branchId),
       ts: now.getTime(), date: now.toLocaleDateString('ar-EG'), time: now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
       rows: c.picked, value: c.value, debtCut: c.debtCut, refund: c.refund, method: c.refund ? f.method : '',
-      restock: !!f.restock, note: String(f.note || '').trim(), user: this.currentUser(), device: this.deviceLabel() };
+      restock: !!f.restock, note: String(f.note || '').trim(), user: this.currentUser(), bid: this.state.branchId, device: this.deviceLabel() };
     const paid = Math.max(0, (Number(inv.paid) || 0) - c.refund);
     const upd = { ...inv, rows: c.newRows, subtotal: c.sub, discount: c.disc, tax: c.tax, total: c.total, paid,
       remaining: Math.max(0, c.total - paid), returns: this.invReturns(inv).concat([rec]) };
@@ -18508,7 +18535,7 @@ class Component extends DCLogic {
       amount: amt, method,
       txnRef: method === 'تحويل' ? lines.join('\n') : '',
       note: String(f.note || '').trim(),
-      user: this.currentUser(), branchName: this.currentBranch(), device: this.deviceLabel()
+      user: this.currentUser(), branchName: this.currentBranch(), bid: this.state.branchId, device: this.deviceLabel()
     });
     // التوزيع: الأقدم أولاً. في الفاتورة الواحدة ده نفس السلوك القديم بالظبط.
     // «نقدي + تحويل» على أكتر من فاتورة: جزء التحويل بيتصرف الأول والباقي كاش.
@@ -18840,6 +18867,7 @@ class Component extends DCLogic {
   deleteAdvance = (id) => () => {
     if (!this.can('refundAdvances')) return this.toast('حذف الدفعات المقدمة غير مسموح بصلاحياتك — دي صلاحية المدير', 'err');
     const a = this.advById(id); if (!a) return;
+    if (!this.zGuard(a.ts, a.branchId, this.advLabel(a))) return;
     if (this.advUsed(a) > 0) return this.toast('الدفعة دي اتخصم منها ' + this.money(this.advUsed(a)) + ' على فاتورة — ما بتتحذف', 'err');
     if (!confirm('حذف ' + this.advLabel(a) + ' — ' + a.customer + ' — ' + this.money(this.advAmount(a)) + ' نهائياً؟\n\nلو الفلوس رجعت للعميل استخدم «استرداد» بدل الحذف عشان يفضل ليها أثر.')) return;
     this.setState(s => ({ advances: s.advances.filter(x => x.id !== id), advApply: null }), this.save);
@@ -22318,7 +22346,7 @@ class Component extends DCLogic {
         if (!r) return p;
         const a = r.book;
         // دفعة بعملة أجنبية: amount = اللي نقص من الذمّة بسعر الشراء، cash = المدفوع فعلاً بالجنيه
-        const pay = { id: batch + '_' + String(p.id).slice(-5), batch, ts: now, date, amount: a, method, txnRef, note, user: me,
+        const pay = { id: batch + '_' + String(p.id).slice(-5), batch, ts: now, date, amount: a, method, txnRef, note, user: me, bid: s.branchId,
           ...(r.fx ? { cash: r.cash, rate: plan.rate, fxAmt: Math.round(r.fxAmt * 100) / 100, cur: p.currency || '₩' } : {}) };
         const paid = (Number(p.paid) || 0) + a;
         return { ...p, payments: [...(p.payments || []), pay], paid, remaining: Math.max(0, this.puSupTotal(p) - paid) };
@@ -22336,6 +22364,7 @@ class Component extends DCLogic {
     const p = this.puById(pid);
     const pay = p && (p.payments || []).find(x => x.id === payId);
     if (!pay) return this.toast('الدفعة دي ما لقيتها', 'err');
+    if (!this.zGuard(pay.ts, pay.bid || p.branchId, 'دفعة المورّد')) return;
     // دفعة مقاصة ليها طرف تاني في فواتير العميل — بتتلغي من الطرفين مع بعض
     if (pay.offsetId) return this.undoOffset(pay.offsetId)();
     const fxp = pay.fxAmt != null && pay.cash != null;
@@ -25278,6 +25307,7 @@ class Component extends DCLogic {
     if (amount <= 0) return this.toast('اكتب مبلغ المصروف الأول', 'err');
     const date = this.cleanIso(f.date) || this.localIso();
     { const old = f.id ? (this.state.expenses || []).find(x => x.id === f.id) : null; if ((old && this.periodClosed(old.date)) || this.periodClosed(date)) return this.toast(this.closedMsg('المصروف ده'), 'err'); }
+    { const old = f.id ? (this.state.expenses || []).find(x => x.id === f.id) : null; if (old && !this.zGuard(old.ts, old.branchId, 'المصروف')) return; }
     const d = this.isoDate(date) || new Date();
     const rec = { id: f.id, kind: f.kind || 'other', amount, date, ts: d.getTime(),
       note: (f.note || '').trim(), user: this.currentUser(),
@@ -25303,7 +25333,7 @@ class Component extends DCLogic {
   };
   deleteExpense = () => {
     const f = this.state.expForm;
-    { const old = f && f.id ? (this.state.expenses || []).find(x => x.id === f.id) : null; if (old && this.periodClosed(old.date)) return this.toast(this.closedMsg('المصروف ده'), 'err'); }
+    { const old = f && f.id ? (this.state.expenses || []).find(x => x.id === f.id) : null; if (old && this.periodClosed(old.date)) return this.toast(this.closedMsg('المصروف ده'), 'err'); if (old && !this.zGuard(old.ts, old.branchId, 'المصروف')) return; }
     if (!f) return;
     if (f._new) return this.setState({ expForm: null });
     if (!this.can('manageExpenses')) return this.toast('حذف المصاريف غير مسموح بصلاحياتك', 'err');
@@ -25338,7 +25368,8 @@ class Component extends DCLogic {
   woKindLabel(k) { const f = Component.WO_KINDS.find(x => x[0] === k); return f ? f[1] : k; }
   branchWriteoffs(scope) {
     // مستندات الجرد وتسويات الكمية (المرحلة 4) محفوظة هنا برضو — بس دي مش صرف
-    const list = (this.state.writeoffs || []).filter(w => w && w.kind !== 'count' && w.kind !== 'qadj');
+    // وإقفال اليوم (المرحلة 6) كمان
+    const list = (this.state.writeoffs || []).filter(w => w && w.kind !== 'count' && w.kind !== 'qadj' && w.kind !== 'zclose');
     const sc = scope || 'current';
     if (sc === 'all') return list;
     const bid = sc === 'current' ? this.state.branchId : sc;
@@ -25431,6 +25462,7 @@ class Component extends DCLogic {
     const w = (this.state.writeoffs || []).find(x => x.id === id);
     if (!w) return this.toast('المستند ده ما لقيتو', 'err');
     if (w.cancelled) return this.toast('الصرف #' + w.no + ' ملغي من قبل', 'err');
+    if (!this.zGuard(w.ts, w.branchId, 'الصرف #' + w.no)) return;
     // المخزن اتحذف؟ الكمية بترجع للفرع نفسو
     const loc = this.branchById(w.locId) || this.whById(w.locId) ? w.locId : (w.branchId || this.state.branchId);
     if (!confirm('إلغاء الصرف #' + w.no + ' (' + this.woKindLabel(w.kind) + (w.to ? ' — ' + w.to : '') + ')؟\n'
@@ -27898,8 +27930,11 @@ class Component extends DCLogic {
     // والمقاصة مع مشترياتنا من العميل سداد دفتري — الدين نزل لكن ما في قروش
     // دخلت الدرج، فبرضو برّه «المحصّل».
     let settled = 0, settledCount = 0, fromAdv = 0, fromOffset = 0;
-    allFin.forEach(v => this.payList(v).forEach(p => {
+    // المرحلة 6: الدفعة بتتحسب لدرج الفرع اللي استلمها (p.bid) — الدفعات القديمة لفرع الفاتورة
+    const scB = (scope || 'current') === 'all' ? '' : ((scope || 'current') === 'current' ? this.state.branchId : scope);
+    (scB ? this.finals('all') : allFin).forEach(v => this.payList(v).forEach(p => {
       if (this.localIso(p.ts) !== day) return;
+      if (scB && (p.bid || v.branchId) !== scB) return;
       if (p.advanceId) { fromAdv += Number(p.amount) || 0; return; }
       if (p.offsetId) { fromOffset += Number(p.amount) || 0; return; }
       settled += Number(p.amount) || 0; settledCount++;
@@ -27913,9 +27948,10 @@ class Component extends DCLogic {
     const advOpen = advAll.filter(a => this.advIsOpen(a)).reduce((s, a) => s + this.advHeld(a), 0);
     // ↩ مرتجعات اليوم: قيمتها، والفلوس اللي رجعت للعملاء من درج اليوم
     let retOut = 0, retValue = 0, retCount = 0;
-    allFin.forEach(v => this.invReturns(v).forEach(r => {
+    (scB ? this.finals('all') : allFin).forEach(v => this.invReturns(v).forEach(r => {
       if (this.localIso(r.ts) !== day) return;
-      retOut += Number(r.refund) || 0; retValue += Number(r.value) || 0; retCount++;
+      if (!scB || (r.bid || v.branchId) === scB) retOut += Number(r.refund) || 0;   // الاسترداد طلع من درج الفرع اللي عمل المرتجع
+      if (!scB || v.branchId === scB) { retValue += Number(r.value) || 0; retCount++; }
     }));
     const items = {};
     fin.forEach(v => (v.rows || []).forEach(r => {
@@ -30557,7 +30593,7 @@ class Component extends DCLogic {
       ['dashboard', 'لوحة التحكم', '▦'], ['intel', 'Business Intelligence', '✦'], ['pos', 'نقطة البيع', '▤'], ['quotes', 'عروض الأسعار', '◈'],
       ['invoices', 'الفواتير', '▧'], ['returns', 'المرتجعات', '↩'], ['reprice', 'إعادة التسعير', '⟲'], ['items', 'الأصناف المباعة', '▨'], ['products', 'المنتجات', '▣'],
       ['inventory', 'المخزون', '◫'], ['swaps', 'البدل', '⇄'], ['shelves', 'الرفوف', '⊞'], ['customers', 'العملاء', '◐'], ['debts', 'الديون', '₪'],
-      ['advances', 'الدفعات المقدمة', '◎'],
+      ['advances', 'الدفعات المقدمة', '◎'], ['zclose', 'إقفال اليوم', '⊟'],
       ['staff', 'الموظفين', '☺'],
       ['pricing', 'إدارة الأسعار', '◇'], ['rivals', 'أسعار المنافسين', '⚖'],
       ['reports', 'التقارير', '▥'], ['profit', 'قائمة الدخل', '％'], ['acct', 'الحسابات والمالية', '💼'], ['purchases', 'المشتريات', '⇩'],
@@ -30585,7 +30621,7 @@ class Component extends DCLogic {
     // أيقونة خطية لكل شاشة (مجموعة واحدة — unslop 2026-12-04)؛ glyph فضل لشريط التلفون القديم
     const navIc = { dashboard: 'grid', intel: 'trend', pos: 'barcode', quotes: 'file', invoices: 'receipt', returns: 'return',
       reprice: 'reprice', items: 'clipboard', products: 'package', inventory: 'warehouse', swaps: 'swap', shelves: 'shelves',
-      customers: 'users', debts: 'wallet', advances: 'safe', staff: 'idcard', pricing: 'tag', rivals: 'scale', reports: 'bars',
+      customers: 'users', debts: 'wallet', advances: 'safe', zclose: 'cash', staff: 'idcard', pricing: 'tag', rivals: 'scale', reports: 'bars',
       profit: 'percent', acct: 'briefcase', purchases: 'truck', branches: 'store', ai: 'chat', audit: 'history', settings: 'sliders' };
     const nav = navDef.map(([id, label, glyph]) => {
       const on = screen === id;
@@ -30597,7 +30633,7 @@ class Component extends DCLogic {
       };
     });
 
-    const titles = { swaps: ['البدل مع الجيران', 'اللي شلتو من جيرانك أو شالوه منك — لحد ما يرجع'], returns: ['المرتجعات', 'كل اللي رجع من الفواتير المعتمدة'], reprice: ['إعادة التسعير', 'قارن أسعار أي فاتورة بأسعار اليوم واطبع للعميل كشفاً — الفاتورة وحساب العميل لا يتغيّران'], intel: ['BUSINESS INTELLIGENCE', 'ذكاء الأعمال — تحليل من بيانات المحل الحقيقية'], dashboard: ['لوحة التحكم', 'نظرة عامة على أداء المحل'], pos: ['نقطة البيع', 'إنشاء عرض سعر ثم اعتماده كفاتورة'], invoices: ['الفواتير', 'كل الفواتير — مراجعة وتفاصيل وأرقام اليوم'], items: ['الأصناف المباعة', 'كل صنف اتباع منو كم — والأكثر مبيعاً'], products: ['المنتجات', 'كتالوج قطع الغيار'], inventory: ['المخزون', 'متابعة الكميات والحالة'], shelves: ['الرفوف', 'كل صنف محطوط وين — ظاهر ليك وللموظفين بس، ما بيطلع في فاتورة العميل'], customers: ['العملاء', 'إدارة قاعدة العملاء'], debts: ['الديون', 'متابعة مديونيات العملاء ومواعيد السداد'], advances: ['الدفعات المقدمة', 'فلوس وصلت والبضاعة لسه ما خرجت — أمانة عند المحل'], reports: ['التقارير', 'تحليل المبيعات'], ai: ['المساعد الذكي', 'تحليل ذكي لبياناتك'], pricing: ['إدارة الأسعار', 'اضرب سعر الوون لكل منتج'], quotes: ['عروض الأسعار', 'الفواتير المبدئية بانتظار اعتماد العميل'], audit: ['سجل النشاط', 'كل عملية تمت داخل النظام — من، متى، وأين'], branches: ['مقارنة الفروع', 'أداء كل فرع جنباً إلى جنب'], staff: ['الموظفين', 'ملفات الموظفين — الرواتب والتقييم'], rivals: ['أسعار المنافسين', 'كشوف أسعار الموردين — قارن سعرك بسعر السوق'], profit: ['قائمة الدخل', 'الأرباح والخسائر من القيود — المبيعات ناقص التكلفة والمصاريف والرواتب'], acct: ['الحسابات والمالية', 'دليل الحسابات، القيود، الخزنة والبنوك، القوائم المالية — بتتولّد من مستنداتك'], purchases: ['المشتريات والمصاريف', 'فواتير الشراء من بره + المصاريف التشغيلية'], settings: ['الإعدادات', 'بيانات الشركة والنظام والنسخ الاحتياطي'] };
+    const titles = { swaps: ['البدل مع الجيران', 'اللي شلتو من جيرانك أو شالوه منك — لحد ما يرجع'], returns: ['المرتجعات', 'كل اللي رجع من الفواتير المعتمدة'], reprice: ['إعادة التسعير', 'قارن أسعار أي فاتورة بأسعار اليوم واطبع للعميل كشفاً — الفاتورة وحساب العميل لا يتغيّران'], intel: ['BUSINESS INTELLIGENCE', 'ذكاء الأعمال — تحليل من بيانات المحل الحقيقية'], dashboard: ['لوحة التحكم', 'نظرة عامة على أداء المحل'], pos: ['نقطة البيع', 'إنشاء عرض سعر ثم اعتماده كفاتورة'], invoices: ['الفواتير', 'كل الفواتير — مراجعة وتفاصيل وأرقام اليوم'], items: ['الأصناف المباعة', 'كل صنف اتباع منو كم — والأكثر مبيعاً'], products: ['المنتجات', 'كتالوج قطع الغيار'], inventory: ['المخزون', 'متابعة الكميات والحالة'], shelves: ['الرفوف', 'كل صنف محطوط وين — ظاهر ليك وللموظفين بس، ما بيطلع في فاتورة العميل'], customers: ['العملاء', 'إدارة قاعدة العملاء'], debts: ['الديون', 'متابعة مديونيات العملاء ومواعيد السداد'], advances: ['الدفعات المقدمة', 'فلوس وصلت والبضاعة لسه ما خرجت — أمانة عند المحل'], zclose: ['إقفال اليوم', 'عدّ النقدية في الدرج آخر اليوم وتسليمها — ويراجع المدير كل إقفال'], reports: ['التقارير', 'تحليل المبيعات'], ai: ['المساعد الذكي', 'تحليل ذكي لبياناتك'], pricing: ['إدارة الأسعار', 'اضرب سعر الوون لكل منتج'], quotes: ['عروض الأسعار', 'الفواتير المبدئية بانتظار اعتماد العميل'], audit: ['سجل النشاط', 'كل عملية تمت داخل النظام — من، متى، وأين'], branches: ['مقارنة الفروع', 'أداء كل فرع جنباً إلى جنب'], staff: ['الموظفين', 'ملفات الموظفين — الرواتب والتقييم'], rivals: ['أسعار المنافسين', 'كشوف أسعار الموردين — قارن سعرك بسعر السوق'], profit: ['قائمة الدخل', 'الأرباح والخسائر من القيود — المبيعات ناقص التكلفة والمصاريف والرواتب'], acct: ['الحسابات والمالية', 'دليل الحسابات، القيود، الخزنة والبنوك، القوائم المالية — بتتولّد من مستنداتك'], purchases: ['المشتريات والمصاريف', 'فواتير الشراء من بره + المصاريف التشغيلية'], settings: ['الإعدادات', 'بيانات الشركة والنظام والنسخ الاحتياطي'] };
     const now = new Date();
     // شاشة مش في القايمة (صلاحية اتشالت مثلاً) ما تكسّرش الرسمة
     const tt = titles[screen] || ['نظام نقطة البيع', ''];
@@ -30627,7 +30663,7 @@ class Component extends DCLogic {
       isQuotes: screen === 'quotes', isAudit: screen === 'audit', isBranches: screen === 'branches',
       isInvoices: screen === 'invoices', isReturns: screen === 'returns', isReprice: screen === 'reprice', isSwaps: screen === 'swaps', isItems: screen === 'items', isStaff: screen === 'staff',
       isRivals: screen === 'rivals', isAdvances: screen === 'advances',
-      isProfit: screen === 'profit', isProfitOld: false, isAcct: screen === 'acct', isPurchases: screen === 'purchases', isShelves: screen === 'shelves',
+      isProfit: screen === 'profit', isProfitOld: false, isAcct: screen === 'acct', isZclose: screen === 'zclose', isPurchases: screen === 'purchases', isShelves: screen === 'shelves',
       co: S.settings, employeeName: S.settings.employee,
       isManager, notManager: !this.can('discount'),
       canEditPrices: this.can('editPrices'), notEditPrices: !this.can('editPrices'),
@@ -36811,6 +36847,7 @@ function defaultChart() {
     A(1200, 'المخزون', 'oca', 'inv', 'بتكلفة الوصول — متوسط مرجّح'), A(1250, 'ضريبة المدخلات', 'oca', 'taxin'),
     A(1210, 'بضاعة في الطريق', 'oca', 'transit', 'قيمة البضاعة التي خرجت من فرع ولم يستلمها الفرع الآخر بعد، بتكلفة المرسل'),
     A(1220, 'بضاعة لدى الجيران (بدل)', 'oca', 'swapout', 'قطع أخذها جار ولم تُرجع بعد، بتكلفتها'),
+    A(1900, 'حسابات جارية بين الفروع', 'oca', 'ib', 'لكل فرع: ما له على الفروع الأخرى (مدين) أو ما عليه لها (دائن). ينشأ تلقائياً عندما يمس مستند واحد فرعين، ومجموعه في الشركة كلها صفر'),
     A(1500, 'الأصول الثابتة (أثاث، رفوف، عربات)', 'fa'), A(1590, 'مجمع الإهلاك', 'fa', '', 'حساب مقابل (رصيده دائن)'),
     A(2100, 'ذمم الموردين', 'ap', 'ap'), A(2200, 'أمانات العملاء (الدفعات المقدمة)', 'ocl', 'custadv'),
     A(2110, 'مستحقات الشحن والتخليص (جهات أخرى)', 'ap', 'apx', 'مصاريف فواتير الشراء المستحقة لجهة غير المورّد: شركة شحن، مخلّص جمركي…'),
@@ -36824,7 +36861,8 @@ function defaultChart() {
     A(6100, 'الرواتب والأجور', 'exp', 'wages'), A(6200, 'الإيجار', 'exp', 'exp:rent'), A(6300, 'الكهرباء والمياه', 'exp', 'exp:power'),
     A(6400, 'المواصلات والترحيل', 'exp', 'exp:transport'), A(6450, 'الأدوات والمستلزمات', 'exp', 'exp:supplies'), A(6500, 'الرسوم الحكومية والضرائب', 'exp', 'exp:gov'),
     A(6550, 'الصيانة', 'exp', 'exp:maint'), A(6600, 'الصرف الداخلي والهدايا', 'exp', 'writeoff'), A(6900, 'مصروفات أخرى', 'exp', 'exp:other'),
-    A(7100, 'فروق العملة', 'oi', 'fx'), A(7200, 'إيرادات أخرى', 'oi'), A(8100, 'مصروفات أخرى غير تشغيلية', 'oe'));
+    A(6950, 'عجز وزيادة الخزنة', 'exp', 'cashos', 'فرق عدّ الدرج عند إقفال اليوم: العجز مدين والزيادة دائن'),
+    A(7100, 'فروق العملة', 'oi', 'fx'), A(7200, 'إيرادات أخرى', 'oi', 'oinc'), A(8100, 'مصروفات أخرى غير تشغيلية', 'oe'));
   return out;
 }
 function freshCfg() {
@@ -36843,8 +36881,13 @@ function ensureCfg() {
   // فرع جديد اتضاف بعد كده → خزنته بتتضاف لوحدها
   const have = new Set(c.accounts.map(a => a.sys).filter(Boolean)), add = [];
   branchesAll().forEach((b, i) => { if (!have.has('cash:' + b.id)) add.push({ id: 'ac1010_' + b.id, code: '10' + (10 + c.accounts.filter(a => (a.sys || '').startsWith('cash:')).length + add.length + 1), name: 'خزنة ' + b.name, type: 'bank', sys: 'cash:' + b.id, desc: 'الكاش في درج الفرع', parent: '', active: true }); });
-  freshCfg().accounts.forEach(a => { if (a.sys && !have.has(a.sys) && !a.sys.startsWith('cash:')) add.push(a); });
-  if (add.length) { c = { ...c, accounts: c.accounts.concat(add) }; put(c); }
+  // المرحلة 6: «إيرادات أخرى» (7200) بقى ليها مفتاح نظام — زيادة الدرج عند الإقفال ممكن تتقيّد فيها
+  let mig = false;
+  if (!have.has('oinc')) { const o7 = c.accounts.find(a => a.id === 'ac7200' && !a.sys); if (o7) { c = { ...c, accounts: c.accounts.map(a => a === o7 ? { ...a, sys: 'oinc' } : a) }; have.add('oinc'); mig = true; } }
+  // حساب نظام جديد رقمه مستخدم في دليلك؟ بياخد الرقم الفاضي البعده
+  const codes = new Set(c.accounts.map(a => String(a.code)));
+  freshCfg().accounts.forEach(a => { if (a.sys && !have.has(a.sys) && !a.sys.startsWith('cash:')) { let cd = String(a.code); while (codes.has(cd)) cd = String(+cd + 1); codes.add(cd); add.push(cd === String(a.code) ? a : { ...a, code: cd }); } });
+  if (add.length || mig) { c = { ...c, accounts: c.accounts.concat(add) }; put(c); }
   return c;
 }
 // كتابة: بتمشي عبر setState بتاع النظام، فالحفظ التلقائي والنسخ الاحتياطي والمزامنة بيشتغلوا براهم
@@ -36889,7 +36932,7 @@ Object.assign(ACC, { M, S, acc, accName, accSort, cashAcc, bankAcc, payAcc, expA
 /* =====================================================================
    المحرك: بيحوّل مستندات النظام لقيود مزدوجة متوازنة
    ===================================================================== */
-const PRIO = { open: 0, je: 1, pu: 2, sr: 3, sale: 4, rp: 5, ret: 5, sd: 6, pay: 7, adv: 7, advr: 8, pupay: 8, exp: 9, sal: 9, loan: 9, loanr: 9, wo: 9, wor: 9, fix: 6, del: 9, xf: 2, xfr: 3, xfc: 3, sw: 4, swb: 5, sws: 6, swd: 9, qadj: 8, cnt: 9, xpay: 8, adj: 99 };
+const PRIO = { open: 0, je: 1, pu: 2, sr: 3, sale: 4, rp: 5, ret: 5, sd: 6, pay: 7, adv: 7, advr: 8, pupay: 8, exp: 9, sal: 9, loan: 9, loanr: 9, wo: 9, wor: 9, fix: 6, del: 9, xf: 2, xfr: 3, xfc: 3, sw: 4, swb: 5, sws: 6, swd: 9, qadj: 8, cnt: 9, xpay: 8, zc: 60, zcv: 61, adj: 99 };
 function safe(fn, d) { try { return fn(); } catch (e) { return d; } }
 // صورة قيد البيع لنسخة من الفاتورة (المرحلة 3): المبالغ يوم البيع قبل أي مرتجع
 // أو خصم سداد أو إعادة تسعير جا بعدها، والمحصّل يوم البيع، والكميات، والسداد اللاحق.
@@ -36906,7 +36949,7 @@ function saleEq(v, app) {
   const qty = {}; (v.rows || []).forEach(r => { if (r && r.pn) qty[r.pn] = (qty[r.pn] || 0) + num(r.qty); });
   rs.forEach(r => (r.rows || []).forEach(x => { if (x && x.pn) qty[x.pn] = (qty[x.pn] || 0) + num(x.qty); }));
   const pays = {};
-  (safe(() => a.payList(v), []) || []).forEach(p => { pays[String(p.id || p.ts)] = { a: num(p.amount), m: p.method || '', via: p.advanceId || p.method === 'دفعة مقدمة' ? 'adv' : p.offsetId || p.method === 'مقاصة' ? 'off' : '', ts: num(p.ts) }; });
+  (safe(() => a.payList(v), []) || []).forEach(p => { pays[String(p.id || p.ts)] = { a: num(p.amount), m: p.method || '', via: p.advanceId || p.method === 'دفعة مقدمة' ? 'adv' : p.offsetId || p.method === 'مقاصة' ? 'off' : '', ts: num(p.ts), b: p.bid || '' }; });
   return { bid: v.branchId || '', cust: v.customer || '', total, tax, disc, cash: num(split.cash), xfer: num(split.xfer), qty, pays };
 }
 ACC.saleEq = v => saleEq(v, ACC.app());
@@ -36935,7 +36978,7 @@ function build(X) {
   // مصاريف الشراء المستحقة لغير المورّد (N7): جهة تانية، أو اتدفعت كاش/تحويل وقتها
   const puOff = p => (Array.isArray(p.extras) ? p.extras : []).filter(x => x && x.pay && x.pay !== 'sup' && num(x.amount) > 0).map(x => ({ a: r2(num(x.amount)), pay: x.pay, payee: String(x.payee || '').trim(), label: x.label || '' }));
   const label = { sale: 'فاتورة', void: 'إلغاء فاتورة', rp: 'إعادة تسعير', pay: 'سداد دين', ret: 'مرتجع', sd: 'خصم سداد', adv: 'دفعة مقدمة', advr: 'استرداد دفعة مقدمة', pu: 'فاتورة شراء', pupay: 'سداد مورّد', exp: 'مصروف', sal: 'راتب', loan: 'سلفة موظف', loanr: 'سداد سلفة', wo: 'صرف داخلي', je: 'قيد يومية', sr: 'مرتجع لمورّد', open: 'مخزون افتتاحي', adj: 'تسوية المخزون', fix: 'تصحيح بعد القيد', del: 'عكس مستند محذوف', wor: 'إلغاء صرف داخلي',
-    xf: 'تحويل مخزون', xfr: 'استلام تحويل', xfc: 'إلغاء تحويل', sw: 'بدل مع جار', swb: 'إرجاع بدل', sws: 'تسوية بدل', swd: 'حذف بدل', cnt: 'جرد', qadj: 'تسوية كمية', xpay: 'سداد شحن وتخليص' };
+    xf: 'تحويل مخزون', xfr: 'استلام تحويل', xfc: 'إلغاء تحويل', sw: 'بدل مع جار', swb: 'إرجاع بدل', sws: 'تسوية بدل', swd: 'حذف بدل', cnt: 'جرد', qadj: 'تسوية كمية', xpay: 'سداد شحن وتخليص', zc: 'إقفال اليوم', zcv: 'إلغاء إقفال اليوم' };
   const E = (ty, d, ts, sid, no, bid, memo, party, fn) => ev.push({ ty, d: isoOk(d) ? d : isoOf(ts), ts: ts || pd(d).getTime(), sid, no: no == null ? '' : String(no), bid: bid || '', memo: memo || '', party: party || '', fn, lbl: label[ty] || ty });
 
   // ---- الفواتير اللي رجعت «عرض سعر» بعد ما اتقيّدت (المرحلة 3) ----
@@ -36975,7 +37018,7 @@ function build(X) {
     });
     N.go();
     P(S('taxout'), -(num(b.tax) - num(A0.tax)), { tx: 'out', txb: (num(b.total) - num(b.tax)) - (num(A0.total) - num(A0.tax)) });
-    if (a) Object.keys(a.pays || {}).forEach(k => { const f = a.pays[k], g = (b.pays || {})[k], d = r2((g ? num(g.a) : 0) - num(f.a)); if (d) { P(S('ar'), -d, { party: b.cust || '' }); P(payTo(f, bid), d); } });
+    if (a) Object.keys(a.pays || {}).forEach(k => { const f = a.pays[k], g = (b.pays || {})[k], d = r2((g ? num(g.a) : 0) - num(f.a)); if (d) { P(S('ar'), -d, { party: b.cust || '' }); P(payTo(f, f.b || bid), d, { bid: f.b || bid }); } });
     new Set([...Object.keys(b.qty || {}), ...Object.keys(A0.qty || {})]).forEach(pn => {
       const dq = num((b.qty || {})[pn]) - num((A0.qty || {})[pn]);
       if (dq > 1e-9) { const cost = I.out(pn, dq); P(S('cogs'), cost, { pn }); P(S('inv'), -cost, { pn }); }
@@ -37000,8 +37043,9 @@ function build(X) {
     const pFirst = {}; vers.forEach(q => Object.keys(q.pays || {}).forEach(k => { if (!pFirst[k]) pFirst[k] = q.pays[k]; }));
     Object.keys(pFirst).forEach(k => {
       const f = pFirst[k], p = pNow[k];
-      E('pay', '', FL((p && p.ts) || f.ts), v.id + ':' + k, no, bid, 'تحصيل من ' + cust + (f.via === 'adv' ? ' (من الأمانة)' : f.via === 'off' ? ' (مقاصة)' : ''), cust, P => {
-        P(S('ar'), -num(f.a), { party: cust }); P(payTo(f, bid), num(f.a));
+      // المرحلة 6: الفلوس بتدخل درج الفرع اللي استلمها (f.b)، والدين بينقص في فرع الفاتورة
+      E('pay', '', FL((p && p.ts) || f.ts), v.id + ':' + k, no, bid, 'تحصيل من ' + cust + (f.via === 'adv' ? ' (من الأمانة)' : f.via === 'off' ? ' (مقاصة)' : '') + (f.b && f.b !== bid ? ' — استلمها ' + bNm(f.b) : ''), cust, P => {
+        P(S('ar'), -num(f.a), { party: cust }); P(payTo(f, f.b || bid), num(f.a), { bid: f.b || bid });
       });
     });
     sds.forEach((x, i) => E('sd', '', FL(x.ts), v.id + ':sd' + i, no, bid, 'خصم عند السداد — ' + cust, cust, P => { P(S('disc'), num(x.amount)); P(S('ar'), -num(x.amount), { party: cust }); }));
@@ -37011,7 +37055,7 @@ function build(X) {
     }));
     rs.forEach(r => E('ret', '', FL(r.ts), v.id + ':' + r.id, (r.no ? 'مرتجع #' + r.no + ' — ' : '') + no, bid, 'مرتجع من ' + cust, cust, (P, I) => {
       const val = num(r.value), cut = num(r.debtCut), ref = num(r.refund);
-      P(S('ret'), val); P(S('ar'), -cut, { party: cust }); P(payAcc(r.method, bid), -ref); P(S('custadv'), -(val - cut - ref));
+      P(S('ret'), val); P(S('ar'), -cut, { party: cust }); P(payAcc(r.method, r.bid || bid), -ref, { bid: r.bid || bid }); P(S('custadv'), -(val - cut - ref));
       if (r.restock) (r.rows || []).forEach(x => { const q = num(x.qty); if (x.pn && q > 0) { const cost = I.in(x.pn, q); P(S('inv'), cost, { pn: x.pn }); P(S('cogs'), -cost, { pn: x.pn }); } });
     }));
   });
@@ -37075,7 +37119,7 @@ function build(X) {
       // فعلاً بسعر يوم الدفع (cash)، والفرق ربح أو خسارة في «فروق العملة» (7100). مافي إعادة تقييم آخر الشهر.
       const xa = num(x.amount), xc = x.fxAmt != null && x.cash != null ? num(x.cash) : xa, xd = r2(xc - xa);
       E('pupay', isoOk(x.date) ? x.date : '', x.ts, p.id + ':' + (x.id || x.ts), no, bid, 'سداد للمورّد ' + who + (x.fxAmt != null ? ' — ' + (x.cur || p.currency || '₩') + fmt(x.fxAmt) + ' بسعر ' + num(x.rate) : ''), who, P => {
-        P(S('ap'), xa, { party: who }); P(payAcc(x.method, bid), -xc);
+        P(S('ap'), xa, { party: who }); P(payAcc(x.method, x.bid || bid), -xc, { bid: x.bid || bid });
         if (Math.abs(xd) >= 0.005) P(S('fx') || S('susp'), xd, { party: who, memo: (xd > 0 ? 'خسارة' : 'ربح') + ' فرق عملة — سعر الشراء ' + num(p.fx) + '، سعر الدفع ' + num(x.rate) });
       });
     });
@@ -37130,7 +37174,7 @@ function build(X) {
   // المرحلة 3: الصرف الملغي بيفضل بقيده يوم الصرف، وبيتعكس يوم الإلغاء (قبل كدا
   // كان بيختفي من الدفاتر كأنو ما حصل). إلغاء قديم من غير تاريخ: زي ما كان.
   (s.writeoffs || []).forEach(w => {
-    if (!w || !w.id || w.kind === 'count' || w.kind === 'qadj' || (w.cancelled && !w.cancelTs)) return;
+    if (!w || !w.id || w.kind === 'count' || w.kind === 'qadj' || w.kind === 'zclose' || (w.cancelled && !w.cancelTs)) return;
     const ac = w.kind === 'damaged' || w.kind === 'damage' ? S('invadj') : S('writeoff'), wb = own(w.locId || w.branchId);
     E('wo', w.date, w.ts, w.id, w.no ? 'صرف #' + w.no : '', wb, 'صرف داخلي' + (w.note ? ' — ' + w.note : ''), '', (P, I) => {
       (w.lines || []).forEach(l => { const q = num(l.qty); if (l.pn && q > 0) { const cost = I.out(l.pn, q); P(ac, cost, { pn: l.pn }); P(S('inv'), -cost, { pn: l.pn }); } });
@@ -37248,6 +37292,28 @@ function build(X) {
     if (!x || !x.id || x.void || !(num(x.amount) > 0)) return;
     E('xpay', x.date, x.ts, x.id, x.no ? 'سداد #' + x.no : '', x.bid, 'سداد لـ' + (x.payee || '') + (x.note ? ' — ' + x.note : ''), x.payee || '', P => { P(S('apx'), num(x.amount), { party: x.payee || '' }); P(payAcc(x.method, x.bid), -num(x.amount)); });
   });
+  // ---- المرحلة 6: إقفال اليوم (عدّ الدرج) ----
+  // الفرق بين المعدود والمتوقع: عجز (مصروف «عجز وزيادة الخزنة»، أو سلفة على موظف — والسلفة
+  // بتتقيّد من مستندها هي) أو زيادة («عجز وزيادة الخزنة» أو «إيرادات أخرى»). أول إقفال للفرع:
+  // الفرق فلوس طلعت من الدرج أو دخلته من غير مستند قبل ما الإقفال يبدأ — بيمشي للحساب اللي
+  // اختاروه. المسلَّم بيطلع من خزنة الفرع للخزنة الرئيسية أو البنك أو مسحوبات المالك.
+  // الإلغاء (للمدير) بيعكس قيد الإقفال بتاريخ يوم الإلغاء.
+  const zTo = k => k === 'bank' ? bankAcc() : k === 'owner' ? S('draw') : k === 'susp' ? S('susp') : S('cash');
+  (s.writeoffs || []).forEach(z => {
+    if (!z || !z.id || z.kind !== 'zclose') return;
+    const b = z.branchId || '', ca = cashAcc(b), no = 'إقفال #' + (z.zno || ''), df = r2(num(z.diff)), h = z.hand || {}, ha = r2(num(h.amount));
+    E('zc', z.date, z.ts, z.id, no, b, 'إقفال اليوم — ' + bNm(b) + (z.user ? ' — ' + z.user : ''), '', P => {
+      if (Math.abs(df) >= 0.005 && z.diffTo !== 'loan') {
+        const to = z.first ? zTo(z.openTo || 'susp') : df > 0 && z.diffTo === 'oi' ? (S('oinc') || S('cashos')) : S('cashos');
+        P(ca, df, { memo: z.first ? 'رصيد الدرج قبل أول إقفال' : df < 0 ? 'عجز في الدرج' : 'زيادة في الدرج' });
+        P(to || S('susp'), -df, { memo: (z.first ? 'فرق أول إقفال' : df < 0 ? 'عجز' : 'زيادة') + ' — درج ' + bNm(b) });
+      }
+      if (ha > 0) { P(ca, -ha, { memo: 'تسليم نقدية' + (h.note ? ' — ' + h.note : '') }); P(zTo(h.to) || S('cash'), ha, { memo: 'استلام من درج ' + bNm(b) + (h.note ? ' — ' + h.note : '') }); }
+    });
+    if (z.voidTs) E('zcv', '', Math.max(num(z.voidTs), num(z.ts) + 1), z.id + ':v', no, b, 'إلغاء إقفال اليوم' + (z.voidBy ? ' — ' + z.voidBy : '') + (z.voidReason ? ' — ' + z.voidReason : ''), '', P => {
+      posts.forEach(p => { if (p.sid === z.id) P(p.acc, -p.a, { bid: p.bid, party: p.party, memo: 'عكس: ' + (p.memo || '') }); });
+    });
+  });
   // ---- القيود اليدوية ----
   (c.journals || []).forEach(j => {
     if (!j || j.void) return;
@@ -37297,11 +37363,11 @@ function build(X) {
     out(pn, q, val, b) { const x = stI(pn, b); let v = val != null ? val : (Math.abs(x.q - q) < 1e-9 && x.q > 0 ? x.v : r2(q * avg(pn, b))); v = r2(v); x.q -= q; x.v = r2(x.v - v); if (Math.abs(x.q) < 1e-9) x.q = 0; return v; },
     avg
   };
-  const posts = [], docs = [];
+  const posts = [], docs = [], sIb = S('ib');
   ev.forEach(e => {
     curB = own(e.bid);
     const mine = [];
-    const P = (a, amt, x = {}) => { amt = r2(amt); if (!amt || !a) return; mine.push({ d: e.d, ty: e.ty, sid: e.sid, no: e.no, lbl: e.lbl, acc: a, a: amt, bid: x.bid ?? e.bid, memo: x.memo || e.memo, party: x.party ?? e.party, pn: x.pn || '', tx: x.tx || '', txb: x.txb || 0 }); };
+    const P = (a, amt, x = {}) => { amt = r2(amt); if (!amt || !a) return; mine.push({ d: e.d, ty: e.ty, sid: e.sid, no: e.no, lbl: e.lbl, acc: a, a: amt, bid: x.bid ?? e.bid, memo: x.memo || e.memo, party: x.party ?? e.party, pn: x.pn || '', tx: x.tx || '', txb: x.txb || 0, ts: e.ts }); };
     // مستند المحرك ما قدر يقيّدو: ما بيختفي ساكت — بيظهر في «سلامة الحسابات»
     try { e.fn(P, I); } catch (err) { console.warn('ACC entry', e.ty, e.sid, err); diffs.push({ k: 'err', ty: e.ty, sid: e.sid, no: e.no, d: e.d, bid: e.bid, memo: e.memo, msg: String((err && err.message) || err) }); return; }
     // قيد ما متوازن: الفرق بيمشي لـ«فروقات تحت المراجعة» (مش الأرصدة الافتتاحية) ويتسجّل،
@@ -37309,10 +37375,18 @@ function build(X) {
     // المرحلة 3: الموازنة بالقروش (أعداد صحيحة) — ما في كسور عشرية بتتراكم
     const balC = mine.reduce((t, p) => t + Math.round(p.a * 100), 0), bal = balC / 100;
     let dk = null;
-    if (Math.abs(balC) > 2) { mine.push({ d: e.d, ty: e.ty, sid: e.sid, no: e.no, lbl: e.lbl, acc: S('susp') || S('obe'), a: -bal, bid: e.bid, memo: 'فرق موازنة — تحت المراجعة', party: '' }); dk = 'unbal'; }
+    if (Math.abs(balC) > 2) { mine.push({ d: e.d, ty: e.ty, sid: e.sid, no: e.no, lbl: e.lbl, acc: S('susp') || S('obe'), a: -bal, bid: e.bid, memo: 'فرق موازنة — تحت المراجعة', party: '', ts: e.ts }); dk = 'unbal'; }
     else if (balC) { mine[mine.length - 1].a = r2(mine[mine.length - 1].a - bal); dk = 'round'; }
+    // المرحلة 6: القيد متوازن جوّه كل فرع براهو. مستند بيلمس فرعين (تحويل بضاعة، تحصيل أو مرتجع
+    // أو سداد مورّد في فرع لمستند فرع تاني، قيد يدوي بسطور لفروع مختلفة) فرق كل فرع بيمشي لـ
+    // «حسابات جارية بين الفروع» — الفرع اللي اتصرف من عندو ليه على التاني. مجموعها صفر دايماً.
+    if (sIb && mine.length > 1) {
+      const bc = {}; mine.forEach(p => { const b = p.bid || ''; bc[b] = (bc[b] || 0) + Math.round(p.a * 100); });
+      const ks = Object.keys(bc).filter(b => bc[b]);
+      if (ks.length > 1) ks.forEach(b => { const o = ks.filter(x => x !== b); mine.push({ d: e.d, ty: e.ty, sid: e.sid, no: e.no, lbl: e.lbl, acc: sIb, a: r2(-bc[b] / 100), bid: b, memo: 'حساب جاري بين الفروع', party: o.length === 1 ? (o[0] ? bNm(o[0]) : 'بدون فرع') : 'عدة فروع', pn: '', tx: '', txb: 0, ts: e.ts }); });
+    }
     if (!mine.length) return;
-    const k = docs.length; docs.push({ ty: e.ty, lbl: e.lbl, sid: e.sid, no: e.no, d: e.d, bid: e.bid, memo: e.memo, party: e.party, amt: sum(mine.filter(p => p.a > 0), p => p.a), k });
+    const k = docs.length; docs.push({ ty: e.ty, lbl: e.lbl, sid: e.sid, no: e.no, d: e.d, bid: e.bid, memo: e.memo, party: e.party, amt: sum(mine.filter(p => p.a > 0 && p.acc !== sIb), p => p.a), k });
     mine.forEach(p => { p.k = k; posts.push(p); });
     if (dk) diffs.push({ k: dk, ty: e.ty, sid: e.sid, no: e.no, d: e.d, bid: e.bid, memo: e.memo, amt: bal, doc: k });
   });
@@ -37337,6 +37411,21 @@ function build(X) {
 let _L = null, _sig = null;
 function sig() { const s = st(); return [s.invoices, s.purchases, s.expenses, s.payroll, s.loans, s.advances, s.writeoffs, s.stock, s.products, s.transfers, s.swaps, cfg()]; }
 function L() { const g = sig(); if (_L && _sig && g.every((x, i) => x === _sig[i])) return _L; _L = build(); _sig = g; return _L; }
+// المرحلة 6: إقفال اليوم — النقدية المتوقعة في درج الفرع = رصيد خزنة الفرع في الدفاتر من كل حركة
+// اتسجّلت لحدي اللحظة at. التفصيل: الباقي بعد آخر إقفال + الحركات اللي اتسجّلت بعدو حسب النوع،
+// و«other» = أثر تعديل أو حذف مستند من قبل الإقفال السابق (بيظهر هنا عشان ما يضيع).
+function zList(s, bid) { return ((s || st()).writeoffs || []).filter(w => w && w.kind === 'zclose' && (bid == null || (w.branchId || '') === bid)); }
+function zExpect(bid, o) {
+  o = o || {}; const LL = o.L || L(), s = o.s || st(), at = o.at || Date.now(), ca = cashAcc(bid);
+  const live = zList(s, bid).filter(z => !z.voidTs && num(z.ts) <= at).sort((x, y) => num(x.ts) - num(y.ts)), last = live.length ? live[live.length - 1] : null;
+  const since = last ? num(last.ts) : pd(today()).getTime();
+  let exp = 0, mv = 0; const g = {};
+  (LL.byAcc[ca] || []).forEach(p => { const t = num(p.ts); if (t > at) return; exp += p.a; if (t > since) { g[p.ty] = (g[p.ty] || 0) + p.a; mv += p.a; } });
+  exp = r2(exp); mv = r2(mv);
+  const open = last ? r2(num(last.float)) : r2(exp - mv);
+  return { bid, acc: ca, exp, open, mv, other: r2(exp - open - mv), groups: Object.keys(g).map(k => ({ ty: k, a: r2(g[k]) })).filter(x => Math.abs(x.a) >= 0.005).sort((x, y) => y.a - x.a), last, first: !last, since, at };
+}
+ACC.zList = bid => zList(null, bid); ACC.zExpect = zExpect;
 // المرحلة 5 (N12): تثبيت تكلفة الوحدة لكل صنف في المخزون الافتتاحي (cfg.openCost.u) بنفس القيمة
 // اللي الدفاتر شايلاها هسه — فما في أي رقم بيتغيّر لحظة التثبيت. بيضيف الأصناف الناقصة بس؛
 // force = إعادة تقدير الكل بالإعدادات الحالية (زر في إعدادات الحسابات).
@@ -37494,7 +37583,7 @@ Object.assign(A, { modal, close, ask, promptBox, toast, canEdit });
 
 /* ---------------- التركيب جوّه النظام ---------------- */
 let ROOT = null;
-function mount(root) { injectCSS(); ROOT = root; UI.only = root.getAttribute('data-only') === '1'; const v = root.getAttribute('data-view'); if (v) { UI.view = v; UI.arg = root.getAttribute('data-arg') || ''; } else if (UI.view === 'report' && UI.wasOnly) { UI.view = 'home'; } UI.wasOnly = UI.only; A.ensureCfg(); render(); }
+function mount(root) { injectCSS(); ROOT = root; UI.only = root.getAttribute('data-only') === '1'; const v = root.getAttribute('data-view'); if (v) { UI.view = v; UI.arg = root.getAttribute('data-arg') || ''; } else if (UI.wasOnly) { UI.view = 'home'; UI.arg = ''; } UI.wasOnly = UI.only; A.ensureCfg(); render(); }
 // لو البيانات اتغيّرت (مزامنة، فاتورة جديدة من جهاز تاني) الشاشة بتتحدّث لوحدها — إلا لو في نافذة مفتوحة أو بتكتب
 let LASTL = null;
 setInterval(() => { try { if (!ROOT || !document.body.contains(ROOT) || MS.length || !A.app()) return; const ae = document.activeElement; if (ae && ROOT.contains(ae) && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)) return; const l = A.L(); if (LASTL && l !== LASTL) render(); LASTL = l; } catch (e) {} }, 2500);
@@ -37513,7 +37602,7 @@ const startObs = () => obs.observe(document.body, { childList: true, subtree: tr
 if (document.body) startObs(); else document.addEventListener('DOMContentLoaded', startObs);
 A.refreshDash = () => { const d = document.getElementById('pos-acc-dash'); if (d && A.dashHTML) d.innerHTML = '<div class="acx">' + A.dashHTML() + '</div>'; };
 
-const TABS = [['home', 'نظرة عامة'], ['health', 'سلامة الحسابات'], ['banks', 'الخزنة والبنوك'], ['stock', 'المخزون والجرد'], ['journal', 'القيود'], ['coa', 'دليل الحسابات'], ['reports', 'التقارير المالية'], ['tax', 'الضرائب'], ['budget', 'الموازنات'], ['recur', 'المتكررة'], ['close', 'إقفال الدفاتر'], ['settings', 'الإعدادات']];
+const TABS = [['home', 'نظرة عامة'], ['health', 'سلامة الحسابات'], ['banks', 'الخزنة والبنوك'], ['zclose', 'إقفال اليوم'], ['stock', 'المخزون والجرد'], ['journal', 'القيود'], ['coa', 'دليل الحسابات'], ['reports', 'التقارير المالية'], ['tax', 'الضرائب'], ['budget', 'الموازنات'], ['recur', 'المتكررة'], ['close', 'إقفال الدفاتر'], ['settings', 'الإعدادات']];
 const PAGES = A.PAGES = {};
 function go(v, arg = '') { UI.view = v; UI.arg = arg; render(); const r = ROOT; if (r && r.scrollIntoView) { try { window.scrollTo({ top: 0 }); } catch (e) {} } }
 A.go = go;
@@ -37581,7 +37670,7 @@ PAGES.home = () => {
    القيود (المولّدة + اليدوية)
    ===================================================================== */
 const TYN = { sale: 'فاتورة بيع', pay: 'تحصيل دين', ret: 'مرتجع مبيعات', sd: 'خصم سداد', adv: 'دفعة مقدمة', advr: 'استرداد أمانة', pu: 'فاتورة شراء', pupay: 'سداد مورّد', exp: 'مصروف', sal: 'راتب', loan: 'سلفة موظف', loanr: 'سداد سلفة', wo: 'صرف داخلي', je: 'قيد يدوي', sr: 'مرتجع لمورّد', open: 'مخزون افتتاحي', adj: 'تسوية مخزون', void: 'إلغاء فاتورة', fix: 'تصحيح بعد القيد', del: 'عكس مستند محذوف', wor: 'إلغاء صرف داخلي',
-  xf: 'تحويل مخزون', xfr: 'استلام تحويل', xfc: 'إلغاء تحويل', sw: 'بدل مع جار', swb: 'إرجاع بدل', sws: 'تسوية بدل', swd: 'حذف بدل', cnt: 'جرد', qadj: 'تسوية كمية', xpay: 'سداد شحن وتخليص' };
+  xf: 'تحويل مخزون', xfr: 'استلام تحويل', xfc: 'إلغاء تحويل', sw: 'بدل مع جار', swb: 'إرجاع بدل', sws: 'تسوية بدل', swd: 'حذف بدل', cnt: 'جرد', qadj: 'تسوية كمية', xpay: 'سداد شحن وتخليص', zc: 'إقفال اليوم', zcv: 'إلغاء إقفال اليوم' };
 A.TYN = TYN;
 function docTable(list) {
   if (!list.length) return '<div class="empty">ما في قيود</div>';
@@ -37854,7 +37943,7 @@ const safe = (fn, d) => { try { return fn(); } catch (e) { return d; } };
 
 /* ---------------- البنية العامة للتقرير ---------------- */
 const REPS = [
-  { g: 'القوائم المالية', items: [['pl', 'قائمة الدخل (الأرباح والخسائر)'], ['plm', 'قائمة الدخل شهر بشهر'], ['plloc', 'قائمة الدخل حسب الفرع'], ['plcmp', 'قائمة الدخل — مقارنة بالسنة الفاتت'], ['bs', 'الميزانية العمومية'], ['bscmp', 'الميزانية العمومية — مقارنة'], ['cf', 'التدفقات النقدية'], ['ratios', 'النسب والمؤشرات المالية']] },
+  { g: 'القوائم المالية', items: [['pl', 'قائمة الدخل (الأرباح والخسائر)'], ['plm', 'قائمة الدخل شهر بشهر'], ['plloc', 'قائمة الدخل حسب الفرع'], ['plcmp', 'قائمة الدخل — مقارنة بالسنة الفاتت'], ['bs', 'الميزانية العمومية'], ['bscmp', 'الميزانية العمومية — مقارنة'], ['ibal', 'الحسابات الجارية بين الفروع'], ['cf', 'التدفقات النقدية'], ['ratios', 'النسب والمؤشرات المالية']] },
   { g: 'الديون', items: [['araging', 'أعمار ديون العملاء'], ['apaging', 'أعمار ديون الموردين'], ['supstmt', 'كشف حساب مورّد'], ['custbal', 'أرصدة العملاء في الدفاتر']] },
   { g: 'المخزون والمبيعات', items: [['invval', 'تقييم المخزون بالتكلفة'], ['salesitem', 'ربحية الأصناف'], ['openpo', 'المشتريات المطلوبة (في الطريق)']] },
   { g: 'تقارير المحاسب', items: [['tb', 'ميزان المراجعة'], ['gl', 'دفتر الأستاذ العام'], ['journal', 'دفتر اليومية'], ['coal', 'دليل الحسابات بالأرصدة']] },
@@ -37862,7 +37951,7 @@ const REPS = [
 ];
 const RN = {}; REPS.forEach(g => g.items.forEach(([k, n]) => { RN[k] = n; }));
 const RDEF = { pl: 'tm', plm: 'ytd', plloc: 'tm', plcmp: 'ytd', cf: 'ytd', ratios: 'ytd', salesitem: 'tm', gl: 'tm', journal: 'tm', tax: 'tq', budget: 'ty', supstmt: 'ytd' };
-const ASOF = ['bs', 'bscmp', 'tb', 'araging', 'apaging', 'invval', 'coal', 'custbal'];
+const ASOF = ['bs', 'bscmp', 'ibal', 'tb', 'araging', 'apaging', 'invval', 'coal', 'custbal'];
 const rst = k => UI.rp[k] || (UI.rp[k] = { p: RDEF[k] || 'ytd', asof: today(), bid: '' });
 const rrange = s => s.p === 'custom' ? [s.from || '', s.to || ''] : A.range(s.p);
 A.openReport = (k, preset) => { UI.rp[k] = { ...rst(k), ...(preset || {}) }; A.go('report', k); };
@@ -37882,7 +37971,7 @@ PAGES.report = k => {
   return `${only ? '' : `<a class="lk sm" onclick="ACC.go('reports')">← التقارير المالية</a>`}
   <div class="flt" style="margin-top:8px">${asof ? `<div><label class="f">حتى تاريخ</label><input type="date" value="${s.asof}" onchange="ACC.rpSet('${k}','asof',this.value)"></div>`
     : `<div><label class="f">الفترة</label><select onchange="ACC.rpSet('${k}','p',this.value)">${A.PRESETS.map(([x, n]) => `<option value="${x}" ${x === s.p ? 'selected' : ''}>${n}</option>`).join('')}</select></div>${s.p === 'custom' ? `<div><label class="f">من</label><input type="date" value="${s.from || ''}" onchange="ACC.rpSet('${k}','from',this.value)"></div><div><label class="f">إلى</label><input type="date" value="${s.to || ''}" onchange="ACC.rpSet('${k}','to',this.value)"></div>` : ''}`}
-   ${['pl', 'plm', 'plcmp', 'tb', 'gl', 'salesitem', 'journal'].includes(k) && A.branchesAll().length > 1 ? `<div><label class="f">الفرع</label><select onchange="ACC.rpSet('${k}','bid',this.value)"><option value="">كل الفروع</option>${A.branchesAll().map(b => `<option value="${b.id}" ${b.id === s.bid ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>` : ''}
+   ${['pl', 'plm', 'plcmp', 'bs', 'bscmp', 'tb', 'gl', 'salesitem', 'journal'].includes(k) && A.branchesAll().length > 1 ? `<div><label class="f">الفرع</label><select onchange="ACC.rpSet('${k}','bid',this.value)"><option value="">كل الفروع</option>${A.branchesAll().map(b => `<option value="${b.id}" ${b.id === s.bid ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>` : ''}
    ${o.extra || ''}<div style="flex:1"></div><button class="ab" onclick="ACC.printRep()">🖨 طباعة / PDF</button><button class="ab" onclick="ACC.repCSV()">⬇ Excel</button></div>
   <div class="rep"><div class="rh"><b>${esc(safe(() => app().state.settings.companyName, '') || safe(() => app().state.settings.company, '') || '')}</b><h2>${RN[k]}</h2><b>${per}${s.bid ? ' · ' + esc(A.bName(s.bid)) : ''}</b></div>${repTable(o)}${o.note ? `<p class="sm mut" style="margin-top:12px">${o.note}</p>` : ''}</div>`;
 };
@@ -37922,8 +38011,9 @@ function plRep(cols) {
   const net = op.map((v, i) => r2(v + oi[i] - oe[i])); R.push({ c: ['صافي الربح', ...net], cls: 'g' });
   return { rows: R.filter((r, i, a) => !(r.cls === 's' && r.c.slice(1).every(v => !v) && a[i - 1] && a[i - 1].cls === 'h')).filter((r, i, a) => !(r.cls === 'h' && a[i + 1] && a[i + 1].cls === 's' && a[i + 1].c.slice(1).every(v => !v))), net, inc };
 }
-function bsRep(dates) {
-  const R = [], cs = dates.map(d => sums('', d)), cols = dates.map(d => ({ from: '', to: d }));
+// المرحلة 6: ميزانية فرع (bid) — كل قيد متوازن جوّه فرعه، والفرق بين الفروع في «حسابات جارية بين الفروع»
+function bsRep(dates, bid) {
+  const R = [], cs = dates.map(d => sums('', d, bid)), cols = dates.map(d => ({ from: '', to: d }));
   const grp = (t, ty, sg) => { const x = treeRows(ty, cols, cs, { sign: sg }); if (x.rows.length) R.push({ c: [t], cls: 'h' }, ...x.rows, { c: ['إجمالي ' + t, ...x.tot], cls: 's' }); return x.tot; };
   R.push({ c: ['الأصول'], cls: 'h' });
   const b = grp('الخزنة والبنوك', ['bank'], 1), ar = grp('ذمم العملاء', ['ar'], 1), oca = grp('أصول متداولة أخرى', ['oca'], 1);
@@ -37933,15 +38023,25 @@ function bsRep(dates) {
   const ap = grp('ذمم الموردين', ['ap'], -1), ocl = grp('خصوم متداولة أخرى', ['ocl'], -1), lt = grp('خصوم طويلة الأجل', ['ltl'], -1);
   const tl = ap.map((v, i) => r2(v + ocl[i] + lt[i])); R.push({ c: ['إجمالي الخصوم', ...tl], cls: 's' });
   R.push({ c: ['حقوق الملكية'], cls: 'h' }); const eq = treeRows(['eq'], cols, cs, { sign: -1 }); R.push(...eq.rows);
-  const re = dates.map(d => { const fy = A.fyStart(d); let s = 0; A.L().posts.forEach(p => { if (p.d < fy && isPL(acc(p.acc))) s += p.a; }); return r2(-s); });
-  const ni = dates.map(d => { const fy = A.fyStart(d); let s = 0; A.L().posts.forEach(p => { if (p.d >= fy && p.d <= d && isPL(acc(p.acc))) s += p.a; }); return r2(-s); });
+  const re = dates.map(d => { const fy = A.fyStart(d); let s = 0; A.L().posts.forEach(p => { if (p.d < fy && (!bid || p.bid === bid) && isPL(acc(p.acc))) s += p.a; }); return r2(-s); });
+  const ni = dates.map(d => { const fy = A.fyStart(d); let s = 0; A.L().posts.forEach(p => { if (p.d >= fy && p.d <= d && (!bid || p.bid === bid) && isPL(acc(p.acc))) s += p.a; }); return r2(-s); });
   if (re.some(x => x)) R.push({ lvl: 1, c: ['أرباح سنين فاتت', ...re] });
-  R.push({ lvl: 1, c: ['صافي ربح السنة دي', ...ni.map((v, i) => ({ n: v, on: `ACC.openReport('pl',{p:'custom',from:'${A.fyStart(dates[i])}',to:'${dates[i]}'})` }))] });
+  R.push({ lvl: 1, c: ['صافي ربح السنة دي', ...ni.map((v, i) => ({ n: v, on: `ACC.openReport('pl',{p:'custom',from:'${A.fyStart(dates[i])}',to:'${dates[i]}',bid:'${bid || ''}'})` }))] });
   const te = eq.tot.map((v, i) => r2(v + re[i] + ni[i])); R.push({ c: ['إجمالي حقوق الملكية', ...te], cls: 's' });
   const tle = tl.map((v, i) => r2(v + te[i])); R.push({ c: ['إجمالي الخصوم وحقوق الملكية', ...tle], cls: 'g' });
-  return { rows: R, note: ta.some((v, i) => Math.abs(v - tle[i]) > 1) ? '<span class="red">⚠ الميزانية مش متوازنة — راجع البيانات</span>' : '✓ الميزانية متوازنة: الأصول = الخصوم + حقوق الملكية' };
+  return { rows: R, note: (ta.some((v, i) => Math.abs(v - tle[i]) > 1) ? '<span class="red">⚠ الميزانية مش متوازنة — راجع البيانات</span>' : '✓ الميزانية متوازنة: الأصول = الخصوم + حقوق الملكية')
+    + (bid ? '<br>ميزانية فرع: «حسابات جارية بين الفروع» هي ما للفرع على الفروع الأخرى (موجب) أو ما عليه لها (سالب)، والقيود اليدوية بلا فرع لا تظهر هنا.' : '') };
 }
 const REP = A.REP = {};
+// المرحلة 6: الحسابات الجارية بين الفروع — لكل فرع: له على مين وعليه لمين
+REP.ibal = s => {
+  const sIb = S('ib'), m = {}; (A.L().byAcc[sIb] || []).forEach(p => { if (p.d > s.asof) return; const b = p.bid || '', k = p.party || '—', x = m[b] || (m[b] = {}); x[k] = r2((x[k] || 0) + p.a); });
+  const R = [], bn = b => b ? A.bName(b) : 'بدون فرع';
+  Object.keys(m).sort().forEach(b => { const ks = Object.keys(m[b]).filter(k => Math.abs(m[b][k]) > 0.5); if (!ks.length) return;
+    R.push({ c: [bn(b), '', ''], cls: 'h' }); ks.forEach(k => R.push({ lvl: 1, c: [k, m[b][k] > 0 ? m[b][k] : '', m[b][k] < 0 ? -m[b][k] : ''] }));
+    const t = r2(ks.reduce((x, k) => x + m[b][k], 0)); R.push({ c: ['صافي ' + bn(b), t > 0 ? t : '', t < 0 ? -t : ''], cls: 's' }); });
+  return { cols: ['الفرع / الطرف', 'له (مدين)', 'عليه (دائن)'], rows: R, note: 'تنشأ هذه الأرصدة تلقائياً عندما يمس مستند واحد فرعين: تحويل بضاعة، أو تحصيل أو مرتجع أو سداد مورّد في فرع لمستند فرع آخر، أو قيد يدوي بسطور لفروع مختلفة. مجموعها في الشركة كلها صفر.' };
+};
 REP.pl = s => { const [f, t] = rrange(s); return { cols: ['الحساب', 'المبلغ'], rows: plRep([{ from: f, to: t, bid: s.bid }]).rows }; };
 REP.plm = s => { let [f, t] = rrange(s); if (!f) { f = A.fyStart(today()); t = today(); } const cols = []; let m = mStart(f); while (m <= t && cols.length < 24) { cols.push({ from: m < f ? f : m, to: mEnd(m) > t ? t : mEnd(m), bid: s.bid, n: mShort(m) + ' ' + m.slice(2, 4) }); m = addMonths(m, 1); }
   return { cols: ['الحساب', ...cols.map(x => x.n), 'الإجمالي'], rows: plRep([...cols, { from: f, to: t, bid: s.bid }]).rows }; };
@@ -37950,8 +38050,8 @@ REP.plloc = s => { const [f, t] = rrange(s), br = A.branchesAll(); const cols = 
 REP.plcmp = s => { const [f, t] = rrange(s); if (!f) return { cols: [], rows: [], note: 'اختر فترة محددة' }; const pf = addMonths(f, -12), pt = addMonths(t, -12); const r = plRep([{ from: f, to: t, bid: s.bid }, { from: pf, to: pt, bid: s.bid }]);
   r.rows.forEach(x => { const a = x.c[1], b = x.c[2], va = typeof a === 'object' && a ? a.n : a, vb = typeof b === 'object' && b ? b.n : b; if (typeof va === 'number') x.c.push(r2(va - vb), vb ? { h: `<span class="an">${fmt((va - vb) / Math.abs(vb) * 100)}٪</span>` } : ''); });
   return { cols: ['الحساب', `${fdt(f)} - ${fdt(t)}`, `${fdt(pf)} - ${fdt(pt)}`, 'التغيّر', '٪'], rows: r.rows }; };
-REP.bs = s => { const r = bsRep([s.asof]); return { cols: ['الحساب', 'المبلغ'], rows: r.rows, note: r.note }; };
-REP.bscmp = s => { const p = addMonths(s.asof, -12), r = bsRep([s.asof, p]); r.rows.forEach(x => { const a = x.c[1], b = x.c[2], va = typeof a === 'object' && a ? a.n : a, vb = typeof b === 'object' && b ? b.n : b; if (typeof va === 'number') x.c.push(r2(va - vb)); }); return { cols: ['الحساب', fdt(s.asof), fdt(p), 'التغيّر'], rows: r.rows, note: r.note }; };
+REP.bs = s => { const r = bsRep([s.asof], s.bid); return { cols: ['الحساب', 'المبلغ'], rows: r.rows, note: r.note }; };
+REP.bscmp = s => { const p = addMonths(s.asof, -12), r = bsRep([s.asof, p], s.bid); r.rows.forEach(x => { const a = x.c[1], b = x.c[2], va = typeof a === 'object' && a ? a.n : a, vb = typeof b === 'object' && b ? b.n : b; if (typeof va === 'number') x.c.push(r2(va - vb)); }); return { cols: ['الحساب', fdt(s.asof), fdt(p), 'التغيّر'], rows: r.rows, note: r.note }; };
 REP.tb = s => { const fy = A.fyStart(s.asof); let D = 0, C = 0, re = 0; const rows = [];
   A.cfg().accounts.slice().sort(accSort).forEach(a => { let v = 0; (A.L().byAcc[a.id] || []).forEach(p => { if (p.d > s.asof || (s.bid && p.bid !== s.bid)) return; if (isPL(a) && p.d < fy) { re += p.a; return; } v += p.a; }); v = r2(v); if (a.sys === 're') { v = r2(v + re); re = 0; } if (Math.abs(v) < 0.5) return;
     rows.push({ c: [{ t: accName(a.id), on: drill(a.id, isPL(a) ? fy : '', s.asof) }, v > 0 ? v : '', v < 0 ? -v : ''] }); if (v > 0) D += v; else C -= v; });
@@ -38299,6 +38399,161 @@ A.supRetDelete = async id => { const r = (A.cfg().supRets || []).find(x => x.id 
     return { stock, purchases, products: safe(() => a.applyBranchStock(s.products, stock, s.branchId), s.products) }; }, () => { try { a.saveNow('stock', 'products', 'purchases'); } catch (e) {} });
   A.close(true); setTimeout(A.render, 60); };
 
+/* =====================================================================
+   🔒 إقفال اليوم (المرحلة 6): الكاشير يعدّ الدرج آخر اليوم، والنظام يقارن
+   المعدود بالنقدية المتوقعة من الدفاتر (رصيد خزنة الفرع). الفرق عجز أو
+   زيادة يُختار أين يُقيَّد، والمسلَّم ووجهته يُقيَّدان، والباقي في الدرج
+   رصيد اليوم التالي. المستند محفوظ مع الصرف الداخلي (kind: zclose) فيتزامن
+   سجلاً سجلاً. المدير يراجع كل إقفال، والإلغاء له وحده (آخر إقفال للفرع).
+   ===================================================================== */
+const zAll = () => (app().state.writeoffs || []).filter(w => w && w.kind === 'zclose');
+const zToN = k => k === 'bank' ? 'البنك' : k === 'owner' ? 'المالك (مسحوبات)' : k === 'susp' ? 'فروقات تحت المراجعة' : 'الخزنة الرئيسية';
+const zDiffN = z => !(Math.abs(num(z.diff)) >= 0.005) ? 'مطابق' : (num(z.diff) < 0 ? 'عجز ' : 'زيادة ') + fmt(Math.abs(num(z.diff)));
+const zWhere = z => { const d = num(z.diff); if (!(Math.abs(d) >= 0.005)) return ''; if (z.first) return 'فرق أول إقفال: ' + zToN(z.openTo); if (z.diffTo === 'loan') return 'سلفة على ' + (z.empName || 'موظف'); return z.diffTo === 'oi' ? 'إيرادات أخرى' : 'عجز وزيادة الخزنة'; };
+const zWhen = z => fdt(z.date) + (z.time ? ' ' + z.time : '');
+const zLastOf = bid => zAll().filter(z => !z.voidTs && (z.branchId || '') === bid).sort((x, y) => num(y.ts) - num(x.ts))[0] || null;
+const zBrk = x => [[x.first ? 'رصيد الدرج في الدفاتر قبل يوم الإقفال' : 'الباقي في الدرج بعد الإقفال السابق', num(x.open)]].concat((x.brk || []).map(([ty, v]) => [(A.TYN || {})[ty] || ty, num(v)])).concat(Math.abs(num(x.other)) >= 0.5 ? [['تعديل أو حذف مستندات من قبل الإقفال السابق', num(x.other)]] : []);
+let ZF = null;
+const zfNew = () => ({ counted: '', shortTo: 'exp', overTo: 'exp', empId: '', openTo: 'susp', hand: '', handTo: 'main', handNote: '', note: '' });
+const zLive = X => { const has = String(ZF.counted).trim() !== '', cnt = r2(num(ZF.counted)), diff = has ? r2(cnt - X.exp) : 0, hand = r2(num(ZF.hand)); return { has, cnt, diff, hand, float: r2(cnt - hand) }; };
+const zDiffHTML = z => !z.has ? '<span class="mut">اكتب المبلغ المعدود</span>' : Math.abs(z.diff) < 0.005 ? '<b class="grn">مطابق</b>' : z.diff < 0 ? `<b class="red">عجز <span class="an">${fmt(-z.diff)}</span></b>` : `<b class="grn">زيادة <span class="an">${fmt(z.diff)}</span></b>`;
+PAGES.zclose = () => {
+  const a = app(), mgr = isMgr(), bid = a.state.branchId, X = A.zExpect(bid), TY = A.TYN || {}, brs = A.branchesAll();
+  if (!ZF) ZF = zfNew();
+  const z = zLive(X), sel = (k, opts) => opts.map(([v, n]) => `<option value="${v}" ${ZF[k] === v ? 'selected' : ''}>${n}</option>`).join('');
+  const show = on => on ? '' : 'display:none';
+  const emps = (a.state.employees || []).filter(e => e && e.id && e.status !== 'left').sort((x, y) => ((x.branchId === bid ? 0 : 1) - (y.branchId === bid ? 0 : 1)) || String(x.name || '').localeCompare(String(y.name || ''), 'ar'));
+  const brk = [[X.first ? 'رصيد الدرج في الدفاتر قبل اليوم (منذ بداية النظام)' : 'الباقي في الدرج بعد الإقفال #' + (X.last.zno || '') + ' — ' + zWhen(X.last), X.open]]
+    .concat(X.groups.map(g => [TY[g.ty] || g.ty, g.a]))
+    .concat(Math.abs(X.other) >= 0.5 ? [['تعديل أو حذف مستندات من قبل الإقفال السابق', X.other]] : []);
+  const fb = mgr ? fv('b', '') : bid, lim = num(fv('n', 40)) || 40;
+  const all = zAll().filter(x => !fb || (x.branchId || '') === fb).sort((x, y) => num(y.ts) - num(x.ts)), list = all.slice(0, lim);
+  const pend = mgr ? zAll().filter(x => !x.voidTs && !x.review).length : 0;
+  const stB = x => x.voidTs ? '<span class="bdg r">ملغي</span>' : x.review ? '<span class="bdg g">تمت المراجعة</span>' : '<span class="bdg o">بانتظار المراجعة</span>';
+  return `${pend ? `<div class="warn" style="margin-bottom:12px">${fmt(pend)} إقفال بانتظار مراجعتك. افتح الإقفال من السجل واضغط «تمت المراجعة».</div>` : ''}
+  <div class="grid g2" style="margin-bottom:12px">
+   <div class="card"><h3>النقدية المتوقعة في درج ${esc(A.bName(bid))}</h3>
+    ${brk.map(([l, v]) => `<div class="kv"><span>${esc(l)}</span><b class="an ${v < 0 ? 'red' : ''}">${fmt(v)}</b></div>`).join('')}
+    <div class="kv" style="border-top:2px solid #152a4a;margin-top:6px;padding-top:9px"><b>المتوقع في الدرج الآن</b><b class="an" style="font-size:17px">${fmt(X.exp)}</b></div>
+    <p class="sm mut" style="margin:8px 0 0;line-height:1.8">محسوب من الدفاتر: كل حركة نقدية مسجّلة على خزنة الفرع، من مبيعات نقدية وتحصيل ودفعات مقدمة، ومرتجعات ومصروفات وسداد موردين ورواتب وسلف. التحويلات البنكية لا تدخل الدرج.</p>
+   </div>
+   <div class="card"><h3>عدّ الدرج</h3>
+    ${X.first ? `<div class="warn" style="margin-bottom:10px">هذا أول إقفال لهذا الفرع. الدفاتر تجمع النقدية منذ بداية النظام، فالفرق بينها وبين المعدود هو غالباً نقدية خرجت من الدرج أو دخلته دون مستند قبل بدء الإقفال اليومي.</div>` : ''}
+    <label class="f">المبلغ المعدود في الدرج</label>
+    <input type="number" min="0" step="any" inputmode="decimal" id="zc-cnt" value="${esc(ZF.counted)}" oninput="ACC.zcSet('counted',this.value)" placeholder="0">
+    <div class="kv" style="margin-top:6px"><span>الفرق عن المتوقع</span><span id="zc-dif">${zDiffHTML(z)}</span></div>
+    <div id="zc-fi" style="margin-top:8px;${show(X.first && z.has && Math.abs(z.diff) >= 0.005)}"><label class="f">فرق أول إقفال يُقيَّد على</label><select onchange="ACC.zcSet('openTo',this.value)">${sel('openTo', [['susp', 'فروقات تحت المراجعة (يقرر المدير لاحقاً)'], ['owner', 'المالك (مسحوبات)'], ['main', 'الخزنة الرئيسية'], ['bank', 'البنك']])}</select></div>
+    <div id="zc-sh" style="margin-top:8px;${show(!X.first && z.has && z.diff <= -0.005)}"><label class="f">العجز يُقيَّد على</label><select onchange="ACC.zcSet('shortTo',this.value,1)">${sel('shortTo', [['exp', 'مصروف «عجز وزيادة الخزنة»'], ['loan', 'سلفة على موظف (تُخصم من راتبه)']])}</select>
+     ${ZF.shortTo === 'loan' ? `<label class="f" style="margin-top:8px">الموظف</label><select onchange="ACC.zcSet('empId',this.value)"><option value="">اختر الموظف</option>${emps.map(e => `<option value="${esc(e.id)}" ${ZF.empId === e.id ? 'selected' : ''}>${esc(e.name || '')}${e.branchId && e.branchId !== bid ? ' — ' + esc(A.bName(e.branchId)) : ''}</option>`).join('')}</select>` : ''}</div>
+    <div id="zc-ov" style="margin-top:8px;${show(!X.first && z.has && z.diff >= 0.005)}"><label class="f">الزيادة تُقيَّد في</label><select onchange="ACC.zcSet('overTo',this.value)">${sel('overTo', [['exp', '«عجز وزيادة الخزنة» (تقابل عجزاً سابقاً)'], ['oi', 'إيرادات أخرى']])}</select></div>
+    <div class="grid g2" style="margin-top:12px"><div><label class="f">المبلغ المسلَّم من الدرج</label><input type="number" min="0" step="any" inputmode="decimal" id="zc-h" value="${esc(ZF.hand)}" oninput="ACC.zcSet('hand',this.value)" placeholder="0"></div>
+     <div><label class="f">سُلِّم إلى</label><select onchange="ACC.zcSet('handTo',this.value)">${sel('handTo', [['main', 'الخزنة الرئيسية'], ['bank', 'البنك (إيداع)'], ['owner', 'المالك (مسحوبات)']])}</select></div></div>
+    <input id="zc-hn" style="margin-top:8px" value="${esc(ZF.handNote)}" oninput="ACC.zcSet('handNote',this.value)" placeholder="اسم المستلم أو رقم الإيداع (اختياري)">
+    <div class="kv" style="margin-top:6px"><span>يبقى في الدرج لليوم التالي</span><b class="an" id="zc-fl">${z.has ? fmt(z.float) : '—'}</b></div>
+    <textarea id="zc-nt" rows="2" style="margin-top:8px" oninput="ACC.zcSet('note',this.value)" placeholder="ملاحظة (اختيارية)">${esc(ZF.note)}</textarea>
+    <div class="row" style="margin-top:12px"><button class="ab pri" onclick="ACC.zcSave()">اعتماد الإقفال</button><span class="sm mut">بعد الاعتماد تُقفل مستندات الفرع المسجلة قبله، وتعديلها يحتاج إلى المدير.</span></div>
+   </div>
+  </div>
+  <div class="card"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">سجل الإقفالات</h3><span class="sp"></span>
+   ${mgr && brs.length > 1 ? `<div style="width:180px"><select onchange="ACC.setf('b',this.value)"><option value="">كل الفروع</option>${brs.map(b => `<option value="${b.id}" ${b.id === fb ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>` : ''}</div>
+   ${list.length ? `<div class="tw"><table class="t"><thead><tr><th>الرقم</th><th>التاريخ</th>${brs.length > 1 ? '<th>الفرع</th>' : ''}<th class="n">المتوقع</th><th class="n">المعدود</th><th>الفرق</th><th class="n">المسلَّم</th><th class="n">الباقي في الدرج</th><th>بواسطة</th><th>الحالة</th></tr></thead><tbody>
+   ${list.map(x => `<tr class="ck" onclick="ACC.zcShow('${esc(x.id)}')"><td class="an">${esc(x.zno || '')}</td><td>${esc(zWhen(x))}</td>${brs.length > 1 ? `<td>${esc(A.bName(x.branchId))}</td>` : ''}<td class="n an">${fmt(x.expected)}</td><td class="n an">${fmt(x.counted)}</td><td class="${num(x.diff) <= -0.005 ? 'red' : num(x.diff) >= 0.005 ? 'grn' : 'mut'}">${esc(zDiffN(x))}</td><td class="n an">${fmt(num((x.hand || {}).amount))}</td><td class="n an">${fmt(x.float)}</td><td class="sm">${esc(x.user || '')}</td><td>${stB(x)}</td></tr>`).join('')}
+   </tbody></table></div>${all.length > lim ? `<div style="margin-top:10px;text-align:center"><button class="ab" onclick="ACC.setf('n', ${lim + 40})">عرض المزيد</button></div>` : ''}` : '<div class="empty">لا توجد إقفالات بعد.</div>'}
+  </div>`;
+};
+A.zcSet = (k, v, re) => {
+  if (!ZF) ZF = zfNew(); ZF[k] = v;
+  if (re) return A.render();
+  const X = A.zExpect(app().state.branchId), z = zLive(X), el = id => document.getElementById(id);
+  const d = el('zc-dif'); if (d) d.innerHTML = zDiffHTML(z);
+  const f = el('zc-fl'); if (f) f.textContent = z.has ? fmt(z.float) : '—';
+  const vis = (id, on) => { const e = el(id); if (e) e.style.display = on ? '' : 'none'; };
+  vis('zc-fi', X.first && z.has && Math.abs(z.diff) >= 0.005); vis('zc-sh', !X.first && z.has && z.diff <= -0.005); vis('zc-ov', !X.first && z.has && z.diff >= 0.005);
+};
+A.zcSave = async () => {
+  const a = app(), bid = a.state.branchId; if (!ZF) ZF = zfNew();
+  if (String(ZF.counted).trim() === '') { toast('اكتب المبلغ المعدود في الدرج', 'err'); const e = document.getElementById('zc-cnt'); if (e) e.focus(); return; }
+  const td = safe(() => a.localIso(), today());
+  if (safe(() => a.periodClosed(td), false)) return toast(safe(() => a.closedMsg('إقفال اليوم'), 'الفترة مقفولة'), 'err');
+  const X = A.zExpect(bid), z = zLive(X);
+  if (z.cnt < 0) return toast('المبلغ المعدود لا يكون بالسالب', 'err');
+  if (z.hand < 0 || z.hand > z.cnt + 0.004) return toast('المبلغ المسلَّم أكبر من المعدود في الدرج', 'err');
+  const loan = !X.first && z.diff <= -0.005 && ZF.shortTo === 'loan', emp = loan ? (a.state.employees || []).find(e => e.id === ZF.empId) : null;
+  if (loan && !emp) return toast('اختر الموظف الذي يُسجَّل عليه العجز', 'err');
+  const diffTo = X.first || Math.abs(z.diff) < 0.005 ? '' : z.diff < 0 ? (loan ? 'loan' : 'exp') : (ZF.overTo === 'oi' ? 'oi' : 'exp');
+  const msg = ['إقفال درج ' + A.bName(bid) + ' — ' + fdt(td), 'المتوقع: ' + fmt(X.exp) + ' — المعدود: ' + fmt(z.cnt),
+    Math.abs(z.diff) < 0.005 ? 'لا يوجد فرق.' : (z.diff < 0 ? 'عجز ' : 'زيادة ') + fmt(Math.abs(z.diff)) + ' ← ' + (X.first ? 'فرق أول إقفال: ' + zToN(ZF.openTo) : loan ? 'سلفة على ' + (emp.name || '') : diffTo === 'oi' ? 'إيرادات أخرى' : 'عجز وزيادة الخزنة'),
+    z.hand > 0 ? 'المسلَّم: ' + fmt(z.hand) + ' إلى ' + zToN(ZF.handTo) : 'لا يوجد تسليم.', 'يبقى في الدرج: ' + fmt(z.float)];
+  if (!(await A.ask(msg.map(esc).join('\n'), { ok: 'اعتماد الإقفال', title: 'إقفال اليوم' }))) return;
+  const t = Date.now(), X2 = A.zExpect(bid, { at: t });
+  if (((X2.last || {}).id || '') !== ((X.last || {}).id || '') || Math.abs(X2.exp - X.exp) >= 0.005) { toast('تغيّرت النقدية أثناء الإقفال (حركة جديدة أو إقفال من جهاز آخر) — راجع الأرقام واعتمد مرة أخرى', 'err'); return A.render(); }
+  const zno = 1 + zAll().filter(x => (x.branchId || '') === bid).reduce((m, x) => Math.max(m, num(x.zno)), 0);
+  const id = 'zc' + t.toString(36) + Math.random().toString(36).slice(2, 5), user = safe(() => a.currentUser(), ''), lid = loan ? 'loan' + t.toString(36) + 'z' : '';
+  const rec = { id, kind: 'zclose', zno, branchId: bid, locId: bid, branchName: A.bName(bid), date: td, ts: t,
+    time: new Date(t).toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' }), user, device: safe(() => a.deviceLabel(), ''),
+    lines: [], totalQty: 0, expected: X2.exp, counted: z.cnt, diff: z.diff, first: X2.first, prevId: X2.last ? X2.last.id : '', open: X2.open, other: X2.other,
+    brk: X2.groups.map(g => [g.ty, g.a]), diffTo, openTo: X2.first ? (ZF.openTo || 'susp') : '', empId: emp ? emp.id : '', empName: emp ? (emp.name || '') : '', loanId: lid,
+    hand: { amount: z.hand, to: ZF.handTo || 'main', note: String(ZF.handNote || '').trim() }, float: z.float, note: String(ZF.note || '').trim(), review: null };
+  const lrec = loan ? { id: lid, empId: emp.id, date: td, amount: r2(-z.diff), monthly: r2(-z.diff), startMonth: td.slice(0, 7), method: 'نقدي', note: 'عجز في درج ' + A.bName(bid) + ' — إقفال اليوم #' + zno, user, branchId: bid, ts: t, repaid: [], zcId: id } : null;
+  a.setState(s => Object.assign({ writeoffs: [rec].concat(s.writeoffs || []) }, lrec ? { loans: [lrec].concat(s.loans || []) } : {}), () => { try { a.saveNow('writeoffs'); if (lrec) a.saveNow('staff'); } catch (e) {} });
+  try { a.audit('إقفال اليوم', A.bName(bid) + ' — #' + zno + ' — المتوقع ' + fmt(X2.exp) + '، المعدود ' + fmt(z.cnt) + (Math.abs(z.diff) >= 0.005 ? '، ' + (z.diff < 0 ? 'عجز ' : 'زيادة ') + fmt(Math.abs(z.diff)) + ' (' + zWhere(rec) + ')' : '') + (z.hand > 0 ? ' — سُلِّم ' + fmt(z.hand) + ' إلى ' + zToN(rec.hand.to) : '')); } catch (e) {}
+  ZF = zfNew(); toast('تم إقفال اليوم #' + zno + ' — يبقى في الدرج ' + fmt(rec.float)); setTimeout(A.render, 80);
+};
+A.zcShow = id => {
+  const x = zAll().find(z => z.id === id); if (!x) return;
+  const mgr = isMgr(), last = zLastOf(x.branchId || ''), h = x.hand || {}, df = num(x.diff);
+  const body = `<div class="acx"><div class="sm mut" style="margin-bottom:10px">${esc(A.bName(x.branchId))} · ${esc(zWhen(x))} · ${esc(x.user || '')}${x.device ? ' · ' + esc(x.device) : ''}</div>
+   ${x.voidTs ? `<div class="warn" style="margin-bottom:10px">أُلغي هذا الإقفال${x.voidBy ? ' بواسطة ' + esc(x.voidBy) : ''}${x.voidReason ? ' — ' + esc(x.voidReason) : ''}، وعُكست قيوده بتاريخ الإلغاء.</div>` : ''}
+   ${zBrk(x).map(([l, v]) => `<div class="kv"><span>${esc(l)}</span><b class="an ${v < 0 ? 'red' : ''}">${fmt(v)}</b></div>`).join('')}
+   <div class="kv"><b>المتوقع</b><b class="an">${fmt(x.expected)}</b></div>
+   <div class="kv"><b>المعدود</b><b class="an">${fmt(x.counted)}</b></div>
+   <div class="kv"><span>الفرق</span><b class="${df <= -0.005 ? 'red' : df >= 0.005 ? 'grn' : ''}">${esc(zDiffN(x))}${zWhere(x) ? ' — ' + esc(zWhere(x)) : ''}</b></div>
+   <div class="kv"><span>المسلَّم</span><span>${num(h.amount) > 0 ? `<b class="an">${fmt(h.amount)}</b> إلى ${esc(zToN(h.to))}${h.note ? ' — ' + esc(h.note) : ''}` : '—'}</span></div>
+   <div class="kv"><span>يبقى في الدرج</span><b class="an">${fmt(x.float)}</b></div>
+   ${x.note ? `<div class="kv"><span>ملاحظة</span><span>${esc(x.note)}</span></div>` : ''}
+   <div class="kv"><span>المراجعة</span><span>${x.review ? 'تمت بواسطة ' + esc(x.review.by || '') + ' — ' + esc(fdt(isoOf(x.review.ts))) + (x.review.note ? ' — ' + esc(x.review.note) : '') : x.voidTs ? '—' : 'بانتظار مراجعة المدير'}</span></div></div>`;
+  const foot = `<button class="ab" onclick="ACC.zcPrint('${esc(x.id)}')">طباعة</button>${mgr && !x.voidTs && !x.review ? `<button class="ab pri" onclick="ACC.zcReview('${esc(x.id)}')">تمت المراجعة</button>` : ''}${mgr && !x.voidTs && last && last.id === x.id ? `<button class="ab dng" onclick="ACC.zcVoid('${esc(x.id)}')">إلغاء الإقفال</button>` : ''}<button class="ab" onclick="ACC.close()">إغلاق</button>`;
+  A.modal({ title: 'إقفال اليوم #' + esc(x.zno || ''), body, foot });
+};
+A.zcReview = async id => {
+  if (!isMgr()) return toast('مراجعة الإقفال للمدير فقط', 'err');
+  const a = app(), x = zAll().find(z => z.id === id); if (!x || x.voidTs || x.review) return;
+  const note = await A.promptBox('ملاحظة المراجعة (اختيارية)', { title: 'مراجعة الإقفال #' + esc(x.zno || '') });
+  if (note === null) return;
+  const rv = { by: safe(() => a.currentUser(), ''), ts: Date.now(), note: String(note || '').trim() };
+  a.setState(s => ({ writeoffs: (s.writeoffs || []).map(w => w.id === id ? { ...w, review: rv } : w) }), () => { try { a.saveNow('writeoffs'); } catch (e) {} });
+  try { a.audit('مراجعة إقفال اليوم', A.bName(x.branchId) + ' — #' + x.zno + ' — ' + zDiffN(x) + (rv.note ? ' — ' + rv.note : '')); } catch (e) {}
+  A.close(true); toast('تمت مراجعة الإقفال #' + x.zno); setTimeout(A.render, 80);
+};
+A.zcVoid = async id => {
+  if (!isMgr()) return toast('إلغاء الإقفال للمدير فقط', 'err');
+  const a = app(), x = zAll().find(z => z.id === id); if (!x || x.voidTs) return;
+  const last = zLastOf(x.branchId || ''); if (!last || last.id !== id) return toast('يُلغى آخر إقفال للفرع فقط', 'err');
+  const ln = x.loanId ? (a.state.loans || []).find(l => l.id === x.loanId) : null;
+  if (ln && (ln.repaid || []).length) return toast('العجز سُجّل سلفة على ' + (x.empName || 'الموظف') + ' وبدأ سدادها — لا يمكن إلغاء الإقفال', 'err');
+  const why = await A.promptBox('سبب الإلغاء' + (ln ? ' (تُحذف معه سلفة العجز على ' + esc(x.empName || 'الموظف') + ')' : ''), { title: 'إلغاء الإقفال #' + esc(x.zno || '') });
+  if (why === null) return;
+  if (!String(why).trim()) return toast('اكتب سبب الإلغاء', 'err');
+  const v = { voidTs: Date.now(), voidBy: safe(() => a.currentUser(), ''), voidReason: String(why).trim() };
+  a.setState(s => Object.assign({ writeoffs: (s.writeoffs || []).map(w => w.id === id ? { ...w, ...v } : w) }, ln ? { loans: (s.loans || []).filter(l => l.id !== ln.id) } : {}), () => { try { a.saveNow('writeoffs'); if (ln) a.saveNow('staff'); } catch (e) {} });
+  try { a.audit('إلغاء إقفال اليوم', A.bName(x.branchId) + ' — #' + x.zno + ' — ' + v.voidReason + (ln ? ' — حُذفت سلفة العجز' : '')); } catch (e) {}
+  A.close(true); toast('أُلغي الإقفال #' + x.zno + ' — عُكست قيوده بتاريخ اليوم'); setTimeout(A.render, 80);
+};
+A.zcPrint = id => {
+  const a = app(), x = zAll().find(z => z.id === id); if (!x) return; const st = a.state.settings || {}, h = x.hand || {};
+  const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>إقفال اليوم ${esc(x.zno || '')}</title><style>body{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#152a4a;margin:20px;font-size:13px}h1{font-size:17px;margin:4px 0}table{width:100%;border-collapse:collapse;margin:12px 0}td{padding:6px 4px;border-bottom:1px solid #dbe2ec}td.n{text-align:left;font-family:'IBM Plex Sans',sans-serif;direction:ltr}tr.t td{font-weight:700;border-top:2px solid #152a4a}.sg{display:flex;justify-content:space-between;margin-top:42px}</style></head><body>
+  <b>${esc(st.companyName || st.company || '')}</b><h1>إقفال اليوم #${esc(x.zno || '')} — ${esc(A.bName(x.branchId))}</h1><div>${esc(zWhen(x))} · ${esc(x.user || '')}</div>
+  <table>${zBrk(x).map(([l, v]) => `<tr><td>${esc(l)}</td><td class="n">${fmt(v)}</td></tr>`).join('')}
+  <tr class="t"><td>المتوقع في الدرج</td><td class="n">${fmt(x.expected)}</td></tr><tr class="t"><td>المعدود</td><td class="n">${fmt(x.counted)}</td></tr>
+  <tr><td>الفرق${zWhere(x) ? ' (' + esc(zWhere(x)) + ')' : ''}</td><td class="n">${esc(zDiffN(x))}</td></tr>
+  <tr><td>المسلَّم${num(h.amount) > 0 ? ' إلى ' + esc(zToN(h.to)) + (h.note ? ' — ' + esc(h.note) : '') : ''}</td><td class="n">${fmt(num(h.amount))}</td></tr>
+  <tr class="t"><td>يبقى في الدرج</td><td class="n">${fmt(x.float)}</td></tr></table>
+  ${x.note ? `<p>ملاحظة: ${esc(x.note)}</p>` : ''}${x.voidTs ? '<p><b>هذا الإقفال ملغي.</b></p>' : ''}<div class="sg"><span>توقيع الكاشير: ____________</span><span>توقيع المستلم: ____________</span></div></body></html>`;
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0'; document.body.appendChild(f);
+  f.contentDocument.open(); f.contentDocument.write(html); f.contentDocument.close();
+  setTimeout(() => { try { f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 2000); }, 300);
+};
+
 /* ---------------- طباعة أمر شراء (للمطلوبة — في الطريق) ---------------- */
 A.printPO = id => { const a = app(), p = (a.state.purchases || []).find(x => x.id === id); if (!p) return; const st = a.state.settings || {};
   const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>أمر شراء ${esc(p.no || '')}</title><style>body{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#152a4a;margin:24px}h1{color:#1d3a63;margin:0}table{width:100%;border-collapse:collapse;margin-top:16px}th{background:#1d3a63;color:#fff;padding:8px;text-align:right}td{padding:7px 8px;border-bottom:1px solid #dbe2ec}.n{direction:ltr;text-align:right;font-family:'IBM Plex Sans',sans-serif}.hd{display:flex;justify-content:space-between;border-bottom:3px solid #c8a24a;padding-bottom:12px}</style></head><body>
@@ -38455,6 +38710,36 @@ function checks(L) {
     const exp = loansExpected(s), act = A.bal(S('adv'));
     return { st: Math.abs(exp - act) > 1 ? 'bad' : 'ok', exp, act, msg: Math.abs(exp - act) > 1 ? 'قسط اتخصم من راتب وما اتسجّل في السلفة، أو العكس.' : 'متطابقين.' };
   });
+  // المرحلة 6: كل قيد متوازن جوّه كل فرع، والحسابات الجارية بين الفروع مجموعها صفر
+  run('ib', 'الحسابات الجارية بين الفروع', () => {
+    const sIb = S('ib'); if (!sIb) return { st: 'warn', msg: 'حساب «حسابات جارية بين الفروع» غير موجود في الدليل.' };
+    const bb = {}, byB = {};
+    L.posts.forEach(p => { const k2 = p.k + '|' + (p.bid || ''); bb[k2] = (bb[k2] || 0) + Math.round(p.a * 100);
+      if (p.acc === sIb) { const m = byB[p.bid || ''] || (byB[p.bid || ''] = {}), pt = p.party || '—'; m[pt] = r2((m[pt] || 0) + p.a); } });
+    const ub = Object.keys(bb).filter(k2 => bb[k2]), tot = raw(L, sIb), rows = [];
+    Object.keys(byB).forEach(b => Object.keys(byB[b]).forEach(pt => { const v = byB[b][pt]; if (Math.abs(v) > 0.5) rows.push([b ? A.bName(b) : 'بدون فرع', pt, v > 0 ? 'له على ' + pt : 'عليه لـ' + pt, v]); }));
+    return { st: ub.length || Math.abs(tot) > 0.01 ? 'bad' : rows.length ? 'info' : 'ok', exp: 0, act: tot,
+      msg: ub.length ? ub.length + ' قيد غير متوازن داخل فرع.' : Math.abs(tot) > 0.01 ? 'مجموع الحسابات الجارية في الشركة لا يساوي صفراً.' : rows.length ? 'كل قيد متوازن داخل كل فرع. أرصدة الفروع على بعضها في الجدول، ومجموعها صفر.' : 'كل قيد متوازن داخل كل فرع، ولا توجد معاملات بين الفروع.',
+      cols: ['الفرع', 'الطرف', 'الحالة', 'الرصيد'], rows, ks: rows.map(() => null) };
+  });
+  run('zclose', 'إقفال اليوم', () => {
+    const zs = (s.writeoffs || []).filter(w => w && w.kind === 'zclose'), live = zs.filter(z => !z.voidTs);
+    if (!zs.length) return { st: 'info', msg: 'لم يُسجَّل أي إقفال يومي بعد. الكاشير يعدّ الدرج آخر اليوم من شاشة «إقفال اليوم».' };
+    const pend = live.filter(z => !z.review).sort((x, y) => num(y.ts) - num(x.ts)), pdf = pend.filter(z => !z.first && Math.abs(num(z.diff)) >= 0.5);
+    const rows = pend.slice(0, 100).map(z => ['بانتظار المراجعة', A.bName(z.branchId), '#' + (z.zno || ''), fdt(z.date), z.user || '', num(z.diff)]);
+    const ks = pend.slice(0, 100).map(z => docOf['zc:' + z.id] != null ? docOf['zc:' + z.id] : null);
+    // أيام فيها حركة نقدية في درج الفرع من غير إقفال (آخر 14 يوم، بعد أول إقفال للفرع)
+    const from = addDays(td, -14), miss = [];
+    A.branchesAll().forEach(b => {
+      const zb = live.filter(z => (z.branchId || '') === b.id); if (!zb.length) return;
+      const first = zb.reduce((m, z) => (z.date < m ? z.date : m), zb[0].date), done = {}; zb.forEach(z => { done[z.date] = 1; });
+      const days = {}; (L.byAcc[A.cashAcc(b.id)] || []).forEach(p => { if (p.ty === 'zc' || p.ty === 'zcv' || p.d < from || p.d < first || p.d >= td) return; days[p.d] = 1; });
+      Object.keys(days).sort().forEach(d => { if (!done[d]) miss.push(['يوم بلا إقفال', b.name, '', fdt(d), '', '']); });
+    });
+    return { st: pdf.length ? 'warn' : pend.length || miss.length ? 'info' : 'ok', act: r2(sum(pend, z => num(z.diff))),
+      msg: (pend.length ? pend.length + ' إقفال بانتظار مراجعة المدير' + (pdf.length ? '، منها ' + pdf.length + ' فيه عجز أو زيادة. ' : '. ') : 'كل الإقفالات تمت مراجعتها. ') + (miss.length ? miss.length + ' يوم فيه حركة نقدية دون إقفال (آخر 14 يوماً).' : ''),
+      cols: ['الحالة', 'الفرع', 'الإقفال', 'التاريخ', 'بواسطة', 'الفرق'], rows: rows.concat(miss), ks: ks.concat(miss.map(() => null)) };
+  });
   run('unposted', 'مستندات معتمدة ما ليها قيد', () => {
     const rows = [];
     finals.forEach(v => { if (((v.rows || []).length || num(v.total) > 0) && docOf['sale:' + v.id] == null) rows.push(['فاتورة', lbl(v), fdt(A.isoOf(v.ts)), v.customer || '', num(v.total)]); });
@@ -38580,6 +38865,8 @@ function T() {
     const ub = Object.keys(by).filter(k => Math.abs(by[k]) > 0.005); if (ub.length) { r.st = 'fail'; r.msgs.push(ub.length + ' قيد مدينو ≠ دائنو'); }
     const er = L.diffs.filter(d => d.k === 'err'); if (er.length) { r.st = 'fail'; r.msgs.push('مستند ما اتقيّد: ' + er[0].msg); }
     if (!o.allowUnbal && L.diffs.some(d => d.k === 'unbal')) { r.st = 'fail'; r.msgs.push('في فرق موازنة'); }
+    // المرحلة 6: كل قيد متوازن جوّه كل فرع براهو
+    if (S('ib')) { const bb = {}; L.posts.forEach(p => { const k2 = p.k + '|' + (p.bid || ''); bb[k2] = (bb[k2] || 0) + Math.round(p.a * 100); }); const ubb = Object.keys(bb).filter(k2 => bb[k2]); if (ubb.length) { r.st = 'fail'; r.msgs.push(ubb.length + ' قيد غير متوازن داخل فرع'); } }
     if (!o.allowStock && L.diffs.some(d => d.k === 'stock')) { r.st = 'fail'; r.msgs.push('في كمية من غير مستند'); }
     const a = X.app, s = X.s;
     eq(r, 'ذمم العملاء = المتبقي', raw(L, S('ar')), sum(a.finals('all'), v => num(v.remaining)));
@@ -38790,6 +39077,51 @@ function T() {
       invoices: [INV({ id: 'tv44', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 1, price: 0.1 }, { pn: 'TST-1', qty: 1, price: 0.2 }] })], stock: ST({ 'TST-1': 1 }) });
     common(r, X, L, { qty: { 'TST-1': 1 } });
     if (L.diffs.some(d => d.k === 'round' || d.k === 'unbal')) { r.st = 'fail'; r.msgs.push('ظهر فرق تقريب أو موازنة'); }
+  });
+  // ---- المرحلة 6: الفروع وإقفال اليوم ----
+  const ibB = (L, b) => r2(sum((L.byAcc[S('ib')] || []).filter(p => (p.bid || '') === b), p => p.a));
+  t('تحصيل في فرع لفاتورة فرع آخر — حساب جاري بين الفروع (المرحلة 6)', r => {
+    const v = INV({ id: 'tv61', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 2, price: 1500 }], payment: 'آجل', dueDate: '2026-02-01', paid: 1000, payments: [{ id: 'py61', ts: tsOf('2026-01-10'), amount: 1000, method: 'كاش', bid: B2 }] });
+    const [X, L] = go({ purchases: [base(0)], invoices: [v], stock: ST({ 'TST-1': 8 }) });
+    common(r, X, L, { qty: { 'TST-1': 8 } });
+    eq(r, 'خزنة الفرع الثاني', raw(L, A.cashAcc(B2)), 1000); eq(r, 'خزنة الفرع الأول', raw(L, cash()), 0);
+    eq(r, 'الفرع الأول له على الثاني', ibB(L, B1), 1000); eq(r, 'الفرع الثاني عليه للأول', ibB(L, B2), -1000); eq(r, 'مجموع الحسابات الجارية', raw(L, S('ib')), 0);
+    eq(r, 'الدين في دفاتر الفرع الأول', r2(sum((L.byAcc[S('ar')] || []).filter(p => p.bid === B1), p => p.a)), 2000);
+    eq(r, 'تحصيل يوم الفرع الثاني', num(X.app.daySummary('2026-01-10', B2).settled), 1000); eq(r, 'تحصيل يوم الفرع الأول', num(X.app.daySummary('2026-01-10', B1).settled), 0);
+  });
+  t('تحويل بين الفرعين: كل فرع متوازن والحساب الجاري بينهما (المرحلة 6)', r => {
+    const [X, L] = go({ purchases: [base()], transfers: [{ id: 'tx61', no: 5061, fromId: B1, toId: B2, ts: tsOf('2026-01-05'), date: '2026-01-05', status: 'received', recvTs: tsOf('2026-01-06'), lines: [{ pn: 'TST-1', ar: 'صنف', qty: 4, got: 4, price: 0 }] }], stock: { [B1]: { 'TST-1': 6 }, [B2]: { 'TST-1': 4 } } });
+    common(r, X, L, { qty: { 'TST-1': 10 } });
+    eq(r, 'الفرع الأول له على الثاني', ibB(L, B1), 4000); eq(r, 'الفرع الثاني عليه للأول', ibB(L, B2), -4000);
+    [B1, B2].forEach((b, i) => eq(r, 'مجموع قيود الفرع ' + (i + 1), r2(sum(L.posts.filter(p => (p.bid || '') === b), p => p.a)), 0));
+  });
+  t('إقفال اليوم: المتوقع والفرق والتسليم والإلغاء (المرحلة 6)', r => {
+    const sale = (id, d, q) => INV({ id, d, rows: [{ pn: 'TST-1', qty: q, price: 1500 }] });
+    const x1 = { id: 'te61', date: '2026-01-04', ts: tsOf('2026-01-04'), kind: 'other', amount: 500, method: 'كاش', branchId: B1 };
+    const b0 = { purchases: [base(0)], expenses: [x1], stock: ST({ 'TST-1': 7 }) }, s1 = sale('tv62', '2026-01-03', 2), s2 = sale('tv63', '2026-01-06', 1);
+    { const [X0, L0] = go(Object.assign({}, b0, { invoices: [s1], stock: ST({ 'TST-1': 8 }) })); const z = A.zExpect(B1, { L: L0, s: X0.s, at: tsOf('2026-01-05', 20) });
+      eq(r, 'المتوقع قبل أول إقفال', z.exp, 2500); if (!z.first) { r.st = 'fail'; r.msgs.push('أول إقفال ما اتعرف'); } }
+    const z1 = { id: 'tz61', kind: 'zclose', zno: 1, branchId: B1, locId: B1, date: '2026-01-05', ts: tsOf('2026-01-05', 20), lines: [], expected: 2500, counted: 2400, diff: -100, first: true, openTo: 'owner', diffTo: '', hand: { amount: 2000, to: 'main' }, float: 400 };
+    const z2 = { id: 'tz62', kind: 'zclose', zno: 2, branchId: B1, locId: B1, date: '2026-01-06', ts: tsOf('2026-01-06', 20), lines: [], expected: 1900, counted: 1950, diff: 50, first: false, diffTo: 'oi', hand: { amount: 1500, to: 'bank' }, float: 450 };
+    const [X, L] = go(Object.assign({}, b0, { invoices: [s1, s2], writeoffs: [z1, z2] }));
+    common(r, X, L, { qty: { 'TST-1': 7 } });
+    eq(r, 'درج الفرع بعد الإقفال الثاني', raw(L, cash()), 450); eq(r, 'مسحوبات المالك (فرق أول إقفال)', raw(L, S('draw')), 100);
+    eq(r, 'الخزنة الرئيسية', raw(L, S('cash')), 2000); eq(r, 'البنك', raw(L, bank()), 1500); eq(r, 'إيرادات أخرى', raw(L, S('oinc')), -50); eq(r, 'عجز وزيادة الخزنة', raw(L, S('cashos')), 0);
+    const zx = A.zExpect(B1, { L, s: X.s, at: tsOf('2026-01-06', 19) });
+    eq(r, 'المتوقع قبل الإقفال الثاني', zx.exp, 1900); eq(r, 'الباقي بعد الأول', zx.open, 400); eq(r, 'مبيعات بعد الأول', (zx.groups.find(g => g.ty === 'sale') || {}).a, 1500); eq(r, 'بلا تعديلات سابقة', zx.other, 0);
+    const [X2, L2] = go(Object.assign({}, b0, { invoices: [s1, s2], writeoffs: [z1, Object.assign({}, z2, { voidTs: tsOf('2026-01-07'), voidBy: 'اختبار' })] }));
+    common(r, X2, L2, { qty: { 'TST-1': 7 } });
+    eq(r, 'الدرج بعد الإلغاء', raw(L2, cash()), 1900); eq(r, 'البنك بعد الإلغاء', raw(L2, bank()), 0); eq(r, 'البنك يوم 6 كما قُيّد', rawTo(L2, bank(), '2026-01-06'), 1500);
+    eq(r, 'المتوقع بعد الإلغاء', A.zExpect(B1, { L: L2, s: X2.s, at: tsOf('2026-01-07', 20) }).exp, 1900);
+    if (!X.app.zLocked(tsOf('2026-01-05', 10), B1) || X.app.zLocked(tsOf('2026-01-06', 21), B1) || (B2 !== B1 && X.app.zLocked(tsOf('2026-01-05', 10), B2))) { r.st = 'fail'; r.msgs.push('قفل المستندات قبل الإقفال لا يعمل كما يجب'); }
+  });
+  t('إقفال اليوم: العجز سلفة على موظف (المرحلة 6)', r => {
+    const emp = { id: 'tem61', name: 'موظف اختبار', branchId: B1, status: 'active', salary: 50000 };
+    const z1 = { id: 'tz63', kind: 'zclose', zno: 1, branchId: B1, locId: B1, date: '2026-01-05', ts: tsOf('2026-01-05', 20), lines: [], expected: 3000, counted: 2800, diff: -200, first: false, diffTo: 'loan', empId: emp.id, loanId: 'tl63', hand: { amount: 0, to: 'main' }, float: 2800 };
+    const loan = { id: 'tl63', empId: emp.id, date: '2026-01-05', amount: 200, monthly: 200, startMonth: '2026-01', method: 'نقدي', branchId: B1, ts: tsOf('2026-01-05', 20), repaid: [], zcId: 'tz63' };
+    const [X, L] = go({ purchases: [base(0)], invoices: [INV({ id: 'tv64', d: '2026-01-05', rows: [{ pn: 'TST-1', qty: 2, price: 1500 }] })], writeoffs: [z1], loans: [loan], employees: [emp], stock: ST({ 'TST-1': 8 }) });
+    common(r, X, L, { qty: { 'TST-1': 8 } });
+    eq(r, 'سلف الموظفين', raw(L, S('adv')), 200); eq(r, 'الدرج بعد الإقفال', raw(L, cash()), 2800); eq(r, 'عجز وزيادة الخزنة', raw(L, S('cashos')), 0);
   });
   return R;
 }
