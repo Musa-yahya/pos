@@ -4894,6 +4894,27 @@
           </div>
         </div>
 
+        <!-- مواعيد سداد الموردين (المرحلة 7): المتأخرة والمستحقة اليوم وخلال أسبوع -->
+        <sc-if value="{{ supDueOn }}" hint-placeholder-val="{{ false }}">
+          <div style="{{ supDueBoxStyle }}">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <b style="font-size:13.5px;color:#152a4a;flex:1;min-width:180px">{{ supDueHead }}</b>
+              <button sc-camel-on-click="{{ dismissSupDue }}" style="border:1px solid #dbe2ec;background:#fff;color:#5a6577;border-radius:8px;padding:4px 11px;font-size:11.5px;font-family:inherit;cursor:pointer">إخفاء</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <sc-for list="{{ supDueRows }}" as="r" hint-placeholder-count="2">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 10px;border:1px solid #eef2f7;border-radius:9px;background:#fbfcfe;font-size:12.5px">
+                  <span style="font-weight:600;color:#1a2233;flex:1;min-width:120px">{{ r.name }}</span>
+                  <span style="font-family:'IBM Plex Sans',sans-serif;color:#7d8aa0">#{{ r.no }}</span>
+                  <span style="{{ r.whenStyle }}">{{ r.when }}</span>
+                  <span style="font-family:'IBM Plex Sans',sans-serif;font-weight:700;color:#152a4a;white-space:nowrap">{{ r.due }}</span>
+                  <button sc-camel-on-click="{{ r.pay }}" style="border:none;background:#1f8a5b;color:#fff;border-radius:8px;padding:5px 12px;font-size:12px;font-family:inherit;font-weight:600;cursor:pointer">سدّد</button>
+                </div>
+              </sc-for>
+            </div>
+            <sc-if value="{{ supDueHasMore }}" hint-placeholder-val="{{ false }}"><div style="font-size:11.5px;color:#7d8aa0;margin-top:6px">{{ supDueMore }}</div></sc-if>
+          </div>
+        </sc-if>
         <!-- أصناف سعر شرائها اتغيّر — مستنية تختار القديم أو الجديد -->
         <sc-if value="{{ pcBannerOn }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fffaf0;border:1.5px solid #e6d3a3;border-radius:12px;padding:11px 15px;margin-bottom:14px">
@@ -4970,6 +4991,7 @@
                   <span style="font-size:15px;width:24px;text-align:center">{{ x.glyph }}</span>
                   <span style="min-width:120px;font-weight:600;color:#1a2233">{{ x.kind }}</span>
                   <span style="flex:1;min-width:0;color:#7d8aa0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.note }}</span>
+                  <span style="font-size:11px;color:#5a6577;background:#f1f4f8;padding:1px 8px;border-radius:6px;white-space:nowrap">{{ x.src }}</span>
                   <span style="font-size:11px;color:#9aa6ba;font-family:'IBM Plex Sans',sans-serif;white-space:nowrap">{{ x.date }}</span>
                   <span style="font-family:'IBM Plex Sans',sans-serif;font-weight:700;color:#c0392b;white-space:nowrap">{{ x.amount }}</span>
                   <sc-if value="{{ x.canEdit }}" hint-placeholder-val="{{ true }}">
@@ -4993,6 +5015,7 @@
                 <span style="font-weight:600;font-size:13.5px;color:#1a2233">{{ p.supplier }}</span>
                 <span style="{{ p.statusStyle }}">{{ p.status }}</span>
                 <span style="font-size:11.5px;color:#8592a6;font-family:'IBM Plex Sans',sans-serif">{{ p.date }} • {{ p.origin }}</span>
+                <sc-if value="{{ p.hasDueChip }}" hint-placeholder-val="{{ false }}"><span style="{{ p.dueChipStyle }}">{{ p.dueChip }}</span></sc-if>
                 <span style="flex:1"></span>
                 <span style="font-size:13px;font-weight:700;color:#1d3a63;font-family:'IBM Plex Sans',sans-serif">{{ p.total }}</span>
                 <sc-if value="{{ p.canPay }}" hint-placeholder-val="{{ false }}">
@@ -7974,10 +7997,13 @@
             <div style="{{ puPayAfterStyle }};margin-top:6px">{{ puPayAfter }}</div>
           </div>
 
-          <div style="display:flex;gap:8px">
-            <sc-for list="{{ puPayMethods }}" as="m" hint-placeholder-count="2">
-              <button sc-camel-on-click="{{ m.set }}" style="{{ m.style }}">{{ m.label }}</button>
-            </sc-for>
+          <div>
+            <label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:5px">دُفع من</label>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+              <sc-for list="{{ puPayMethods }}" as="m" hint-placeholder-count="4">
+                <button sc-camel-on-click="{{ m.set }}" style="{{ m.style }}">{{ m.label }}</button>
+              </sc-for>
+            </div>
           </div>
           <sc-if value="{{ puPayXfer }}" hint-placeholder-val="{{ false }}">
             <div>
@@ -8052,6 +8078,7 @@
               <div><label style="font-size:11.5px;color:#7d8aa0;display:block;margin-bottom:4px">سعر الصرف (كام ج.س للوحدة) *</label><input value="{{ puF.fx }}" sc-camel-on-input="{{ setPuFx }}" inputmode="decimal" placeholder="4" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:'IBM Plex Sans',sans-serif;outline:none"><sc-if value="{{ fxTodayOn }}" hint-placeholder-val="{{ false }}"><div style="font-size:10.5px;color:#7d8aa0;margin-top:4px;line-height:1.6">{{ fxTodayLine }}</div></sc-if></div>
             </sc-if>
             <div><label style="font-size:11.5px;color:#7d8aa0;display:block;margin-bottom:4px">تاريخ الفاتورة</label><input type="date" value="{{ puF.date }}" sc-camel-on-change="{{ setPuDate }}" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:9px;font-size:12.5px;font-family:'IBM Plex Sans',sans-serif;outline:none"></div>
+            <div><label style="font-size:11.5px;color:#7d8aa0;display:block;margin-bottom:4px" title="يظهر تنبيه قبل الموعد وعند التأخير، زي ديون العملاء">موعد السداد للمورّد (اختياري)</label><input type="date" value="{{ puF.dueDate }}" sc-camel-on-change="{{ setPuDue }}" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:9px;font-size:12.5px;font-family:'IBM Plex Sans',sans-serif;outline:none"></div>
             <sc-if value="{{ puDestOn }}" hint-placeholder-val="{{ false }}">
               <div><label style="font-size:11.5px;color:#1d4f91;font-weight:700;display:block;margin-bottom:4px">🏬 البضاعة تدخل وين؟</label>
                 <sc-raw-select value="{{ puDest }}" sc-camel-on-change="{{ setPuDest }}" style="width:100%;padding:9px 11px;border:1px solid #9db8dd;border-radius:9px;font-size:13px;font-family:inherit;outline:none;background:#f6f9fe">
@@ -8335,8 +8362,12 @@
             <div style="display:flex;justify-content:space-between;font-size:12.5px;color:#b9822a;margin-bottom:5px"><span>+ {{ puExtrasLabel }} ({{ puCalc.extraPct }})</span><span style="font-family:'IBM Plex Sans',sans-serif">{{ puCalc.extrasSdg }}</span></div>
             <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px dashed #d5deea"><span style="font-weight:700;color:#152a4a">{{ puTotalLabel }}</span><span style="font-size:18px;font-weight:700;color:#1d3a63;font-family:'IBM Plex Sans',sans-serif">{{ puCalc.totalSdg }}</span></div>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 2fr;gap:12px">
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:12px">
             <div><label style="font-size:11.5px;color:#7d8aa0;display:block;margin-bottom:4px">المدفوع للمورّد</label><input value="{{ puF.paid }}" sc-camel-on-input="{{ setPuPaid }}" inputmode="decimal" placeholder="0" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:'IBM Plex Sans',sans-serif;outline:none"></div>
+            <div><label style="font-size:11.5px;color:#7d8aa0;display:block;margin-bottom:4px">دُفع من</label>
+              <sc-raw-select value="{{ puPaySrc }}" sc-camel-on-change="{{ setPuPaySrc }}" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:inherit;outline:none;background:#fff">
+                <sc-for list="{{ puPaySrcOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.t }}</option></sc-for>
+              </sc-raw-select></div>
             <div><label style="font-size:11.5px;color:#7d8aa0;display:block;margin-bottom:4px">ملاحظة</label><input value="{{ puF.note }}" sc-camel-on-input="{{ setPuNote }}" placeholder="مثلاً: الشحنة وصلت ناقصة صنفين — اتعوّضوا في الجاية" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:inherit;outline:none"></div>
           </div>
           <div style="font-size:11.5px;color:#5a6577;margin-top:9px;line-height:1.8">{{ puDueLine }}</div>
@@ -8373,6 +8404,13 @@
             <div><label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:5px">المبلغ ({{ currency }}) *</label><input value="{{ expF.amount }}" sc-camel-on-input="{{ setExpAmount }}" inputmode="decimal" style="width:100%;padding:10px 12px;border:1px solid #cfd8e6;border-radius:9px;font-size:14px;font-family:'IBM Plex Sans',sans-serif;font-weight:700;outline:none"></div>
             <div><label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:5px">التاريخ</label><input type="date" value="{{ expF.date }}" sc-camel-on-change="{{ setExpDate }}" style="width:100%;padding:10px 12px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:'IBM Plex Sans',sans-serif;outline:none"></div>
           </div>
+          <label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:6px">دُفع من</label>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px">
+            <sc-for list="{{ expSrcs }}" as="k" hint-placeholder-count="4">
+              <button sc-camel-on-click="{{ k.set }}" style="{{ k.style }}">{{ k.label }}</button>
+            </sc-for>
+          </div>
+          <div style="font-size:11.5px;color:#7d8aa0;margin-bottom:6px">{{ expSrcNote }}</div>
           <label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:5px">ملاحظة</label>
           <input value="{{ expF.note }}" sc-camel-on-input="{{ setExpNote }}" placeholder="مثلاً: إيجار شهر سبتمبر" style="width:100%;padding:10px 12px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:inherit;outline:none">
           <div style="font-size:11.5px;color:#8a6d2f;background:#fff8e9;border:1px solid #f0e2bf;border-radius:9px;padding:8px 11px;margin-top:12px;line-height:1.8">💡 الرواتب ما بتتكتب هنا — بتتحسب لوحدها من دفتر الرواتب في شاشة الموظفين، عشان ما تتحسب مرتين.</div>
@@ -12325,7 +12363,7 @@ class Component extends DCLogic {
 
   componentWillUnmount() {
     this.flushSaves(true);
-    clearInterval(this._hourlyTimer); clearInterval(this._dailyTimer); clearInterval(this._debtTimer); clearInterval(this._fxTimer);
+    clearInterval(this._hourlyTimer); clearInterval(this._dailyTimer); clearInterval(this._debtTimer); clearInterval(this._supDueTimer); clearInterval(this._fxTimer);
     clearTimeout(this._saveTimer); clearTimeout(this._savedFade); clearTimeout(this._toastTimer);
     Object.keys(this._settingsTimers || {}).forEach(k => clearTimeout(this._settingsTimers[k]));
     if (this._onExit) {
@@ -12749,6 +12787,8 @@ class Component extends DCLogic {
     // تنبيه الديون: أول ما النظام يفتح، وبعدها كل نص ساعة لو استجدّ دين مستحق
     this._debtTimer = setInterval(() => this.debtWatch(), 1800000);
     setTimeout(() => this.debtWatch(true), 1400);
+    this._supDueTimer = setInterval(() => this.supDueWatch(), 1800000);
+    setTimeout(() => this.supDueWatch(true), 4500);
     // 🗒 تقارير Business Intelligence التلقائية: أمس / الأسبوع الفات / الشهر الفات — مرة لكل فترة
     setTimeout(() => this.intelAutoReports(), 4000);
     this._intelRepTimer = setInterval(() => this.intelAutoReports(), 3600000);
@@ -19287,6 +19327,39 @@ class Component extends DCLogic {
     this.toast('🔔 ' + this.debtAlertText(d), 'err');
   };
   dismissDebtAlert = () => this.setState({ debtAlertHidden: true });
+  // ===== المرحلة 7: مواعيد سداد الموردين — زي ديون العملاء بس من الناحية التانية =====
+  // فاتورة شراء ليها موعد سداد وفيها متبقي: المتأخرة، والمستحقة اليوم، واللي خلال أسبوع.
+  // المدير بيشوف كل الفروع، والباقين فرعهم بس. المسودة ما بتدخل.
+  supDueBook() {
+    const td = this.localIso(), all = this.state.role === 'manager' || this.branches().length < 2, out = { late: [], today: [], soon: [], dueNow: [] };
+    (this.state.purchases || []).forEach(p => {
+      if (!p || !p.id || !p.dueDate || p.status === 'draft') return;
+      if (!all && (p.branchId || '') !== (this.state.branchId || '')) return;
+      const due = this.puDue(p); if (!(due > 0.5)) return;
+      const days = this.isoDiff(p.dueDate, td), r = { id: p.id, no: p.no, name: p.supplier || '', due, dueDate: p.dueDate, days };
+      if (days < 0) out.late.push(r); else if (days === 0) out.today.push(r); else if (days <= 7) out.soon.push(r);
+    });
+    const by = (a, b) => a.days - b.days;
+    out.late.sort(by); out.soon.sort(by); out.dueNow = out.late.concat(out.today);
+    return out;
+  }
+  supDueText(b) {
+    const tot = l => this.money(l.reduce((s, r) => s + r.due, 0)), parts = [];
+    if (b.late.length) parts.push((b.late.length === 1 ? 'فاتورة شراء متأخرة' : b.late.length + ' فواتير شراء متأخرة') + ' بمبلغ ' + tot(b.late));
+    if (b.today.length) parts.push((b.today.length === 1 ? 'فاتورة تستحق اليوم' : b.today.length + ' فواتير تستحق اليوم') + ' بمبلغ ' + tot(b.today));
+    if (!parts.length && b.soon.length) parts.push((b.soon.length === 1 ? 'فاتورة شراء تستحق' : b.soon.length + ' فواتير شراء تستحق') + ' خلال أسبوع بمبلغ ' + tot(b.soon));
+    return parts.length ? 'سداد الموردين: ' + parts.join('، و') : '';
+  }
+  supDueWatch = (first) => {
+    if (this.alertMuted('supdue') || !this.can('managePurchases')) return;
+    const b = this.supDueBook();
+    if (!b.dueNow.length) { this._supDueSig = ''; return; }
+    const sig = b.dueNow.map(r => r.id).join(',');
+    if (!first && sig === this._supDueSig) return;
+    this._supDueSig = sig;
+    this.toast(this.supDueText(b), 'err');
+  };
+  dismissSupDue = () => this.setState({ supDueHidden: true });
 
   // =====================================================================
   //  الحساب المجمّع — حساب العميل كلو في مكان واحد، فاتورة مجمّعة، ومقاصة
@@ -19935,6 +20008,7 @@ class Component extends DCLogic {
   static get ALERT_KINDS() {
     return [
       ['debt', '🔔 الديون المستحقة', 'الشريط الأصفر فوق في كل الشاشات، وتنبيه المساعد عند الفتح'],
+      ['supdue', '🔔 مواعيد سداد الموردين', 'تنبيه عند الفتح، وشريط في شاشة المشتريات، ورقم على زرّها'],
       ['lowstock', '📦 الكميات الناقصة', 'تنبيه السلة قبل البيع، وسؤال التأكيد عند إنشاء الفاتورة'],
       ['custrisk', '⛔ العميل المتأخر في السداد', 'التحذير في نقطة البيع، وسؤال التأكيد قبل البيع الآجل'],
       ['staffpay', '💵 رواتب ما اتصرفت', 'في شاشة الموظفين'],
@@ -22382,7 +22456,8 @@ class Component extends DCLogic {
     if (amount <= 0) { this.toast('اكتب المبلغ المدفوع', 'err'); return this.focusPanel('pos-pupay-amount'); }
     if (amount > dueAll) { this.toast('المبلغ ' + this.money(amount) + ' أكبر من المتبقي ' + this.money(dueAll), 'err'); return this.focusPanel('pos-pupay-amount'); }
     const date = this.cleanIso(F.date) || this.localIso();
-    const method = F.method === 'تحويل' ? 'تحويل' : 'كاش';
+    // المرحلة 7: الدفع من درج الفرع أو الخزنة الرئيسية أو تحويل بنكي أو من جيب المالك
+    const method = Component.PAY_SRC.some(([k]) => k === F.method) ? F.method : 'كاش';
     const txnRef = method === 'تحويل' ? this.splitTxn(F.txn).join('\n') : '';
     const note = String(F.note || '').trim();
     // الأقدم أولاً
@@ -22604,7 +22679,8 @@ class Component extends DCLogic {
       id: f.id, no: this.docKeep(f.no) || this.nextPuNo(), kind: f.kind === 'local' ? 'local' : 'import',
       supplier: f.supplier.trim(), origin: (f.origin || '').trim(), currency: f.currency || '₩',
       ...(String(f.supplierPhone || '').trim() ? { supplierPhone: String(f.supplierPhone).trim() } : {}),
-      fx: this.numOf(f.fx), date, ts: d.getTime(),
+      // المرحلة 7: شراء اليوم بوقت حفظه، والمتعدّل بنفس تاريخه بيحتفظ بوقته
+      fx: this.numOf(f.fx), date, ts: (() => { const o = f._new ? null : this.puById(f.id); return o && o.date === date && Number(o.ts) ? Number(o.ts) : (date === this.localIso() ? Date.now() : d.getTime()); })(),
       status: f.status || 'received', note: (f.note || '').trim(), ref: (f.ref || '').trim(),
       rows: calc.rows.map(r => ({ pn: r.pn, ar: r.ar, en: r.en, qty: r.qty, unit: r.unit,
         lineSdg: Math.round(r.lineSdg), landed: r.landed,
@@ -22615,6 +22691,9 @@ class Component extends DCLogic {
       goodsFx: Math.round(calc.goodsFx), goodsSdg: Math.round(calc.goodsSdg),
       extrasSdg: Math.round(calc.extrasSdg), totalSdg: Math.round(calc.totalSdg), units: calc.units,
       paid: Math.max(0, Math.round(this.numOf(f.paid))),
+      // المرحلة 7: مصدر المدفوع مع الفاتورة، وموعد سداد المتبقي للمورّد
+      payMethod: (() => { const k = this.paySrcKey(f.payMethod || f.method); return Component.PAY_SRC.some(([x]) => x === k) ? k : 'كاش'; })(),
+      ...(this.cleanIso(f.dueDate) ? { dueDate: this.cleanIso(f.dueDate) } : {}),
       user: this.currentUser(), branchId: f.branchId || this.state.branchId,
       // البضاعة دخلت وين: فاضي = المحل (الفرع نفسو)، أو مخزن تابع للفرع
       destId: f.destId && this.whById(f.destId) ? f.destId : '',
@@ -22643,6 +22722,10 @@ class Component extends DCLogic {
     const wasReceived = !!f._wasReceived;
     const nowReceived = rec.status === 'received';
     const prev = f._new ? null : this.puById(f.id);
+    // المرحلة 7: وقت الاستلام — شحنة كانت «مطلوبة» ووصلت هسه: المدفوع قبله دفعة مقدمة بتتخصم من
+    // حساب المورّد في اللحظة دي. الفاتورة اللي اتسجّلت واصلة من الأول ما ليها وقت استلام منفصل.
+    if (nowReceived && wasReceived && prev && prev.recvTs) { rec.recvTs = prev.recvTs; rec.recvDate = prev.recvDate || ''; }
+    else if (nowReceived && !wasReceived && prev) { rec.recvTs = Date.now(); rec.recvDate = this.localIso(); }
     // الفرق بيتحسب لكل مكان لوحدو — لو غيّرت مكان الاستلام في التعديل، الكمية
     // بتطلع من المكان القديم وتدخل في الجديد
     const locNow = rec.destId || rec.branchId;
@@ -25330,10 +25413,15 @@ class Component extends DCLogic {
       ['supplies', 'أدوات ومستلزمات', '🧰'], ['gov', 'رسوم حكومية وضرائب', '🏛'],
       ['maint', 'صيانة', '🔧'], ['other', 'أخرى', '•']];
   }
+  // المرحلة 7: «دُفع من» — بيتختار كل مرة للمصروف وسداد المورّد. القيم دي بتقراها الحسابات (payAcc):
+  // كاش = درج الفرع، «كاش — الخزنة الرئيسية» = الخزنة العامة، تحويل = البنك، «من المالك» = من جيبو
+  static get PAY_SRC() { return [['كاش', 'درج الفرع'], ['كاش — الخزنة الرئيسية', 'الخزنة الرئيسية'], ['تحويل', 'تحويل بنكي'], ['من المالك', 'من جيب المالك']]; }
+  paySrcKey(m) { const s = String(m || ''); return /افتتاحي/.test(s) ? 'رصيد افتتاحي' : /المالك/.test(s) ? 'من المالك' : /تحويل|بنك|xfer/i.test(s) ? 'تحويل' : /الخزنة الرئيسية/.test(s) ? 'كاش — الخزنة الرئيسية' : (s === 'مقاصة' || s === 'مرتجع') ? s : 'كاش'; }
+  paySrcLabel(m) { const k = this.paySrcKey(m), f = Component.PAY_SRC.find(([x]) => x === k); return f ? f[1] : k === 'رصيد افتتاحي' ? 'رصيد افتتاحي' : k; }
   expKindLabel(k) { const f = Component.EXPENSE_KINDS.find(([x]) => x === k); return f ? f[1] : 'أخرى'; }
   expKindGlyph(k) { const f = Component.EXPENSE_KINDS.find(([x]) => x === k); return f ? f[2] : '•'; }
   branchExpenses(scope) {
-    const list = this.state.expenses || [];
+    const list = (this.state.expenses || []).filter(e => e && e.kind !== 'asset');   // الأصول الثابتة في شاشة الحسابات (المرحلة 7)
     const sc = scope || 'current';
     if (sc === 'all') return list;
     const bid = sc === 'current' ? this.state.branchId : sc;
@@ -25342,7 +25430,7 @@ class Component extends DCLogic {
   newExpense = () => {
     if (!this.can('manageExpenses')) return this.toast('تسجيل المصاريف يحتاج صلاحية «المصاريف»', 'err');
     this.setState({ expForm: { id: 'ex' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-      kind: 'rent', amount: '', date: this.localIso(), note: '', _new: true } });
+      kind: 'rent', amount: '', date: this.localIso(), note: '', method: 'كاش', _new: true } });
   };
   editExpense = (x) => () => {
     if (!this.can('manageExpenses')) return this.toast('تعديل المصاريف غير مسموح بصلاحياتك', 'err');
@@ -25350,6 +25438,7 @@ class Component extends DCLogic {
   };
   setExpField = (k) => (e) => { const v = e.target.value; this.setState(s => ({ expForm: { ...s.expForm, [k]: v } })); };
   pickExpKind = (k) => () => this.setState(s => ({ expForm: { ...s.expForm, kind: k } }));
+  pickExpSrc = (k) => () => this.setState(s => ({ expForm: { ...s.expForm, method: k } }));
   cancelExpense = () => this.setState({ expForm: null });
   saveExpense = () => {
     if (!this.can('manageExpenses')) return this.toast('تسجيل المصاريف غير مسموح بصلاحياتك', 'err');
@@ -25361,7 +25450,11 @@ class Component extends DCLogic {
     { const old = f.id ? (this.state.expenses || []).find(x => x.id === f.id) : null; if ((old && this.periodClosed(old.date)) || this.periodClosed(date)) return this.toast(this.closedMsg('المصروف ده'), 'err'); }
     { const old = f.id ? (this.state.expenses || []).find(x => x.id === f.id) : null; if (old && !this.zGuard(old.ts, old.branchId, 'المصروف')) return; }
     const d = this.isoDate(date) || new Date();
-    const rec = { id: f.id, kind: f.kind || 'other', amount, date, ts: d.getTime(),
+    // المرحلة 7: مصروف اليوم بوقت حفظه (عشان المتسجّل بعد إقفال اليوم يدخل الإقفال الجاي)، والمتعدّل
+    // بنفس تاريخه بيحتفظ بوقته القديم، والتاريخ القديم أول اليوم زي زمان
+    const oldX = !f._new ? (this.state.expenses || []).find(x => x.id === f.id) : null;
+    const ts = oldX && oldX.date === date && Number(oldX.ts) ? Number(oldX.ts) : (date === this.localIso() ? Date.now() : d.getTime());
+    const rec = { id: f.id, kind: f.kind || 'other', amount, date, ts,
       note: (f.note || '').trim(), user: this.currentUser(),
       branchId: f.branchId || this.state.branchId, savedTs: Date.now() };
     // المرحلة 3: المصروف المتعدّل بيحفظ نسختو القديمة — الدفاتر بتقيّد الفرق يوم التعديل
@@ -25589,7 +25682,7 @@ class Component extends DCLogic {
         salesGross: lp.sales, discTotal: lp.disc, retTotal: lp.ret, cogsAdj: lp.invadj,
         rawProfit: gross.rawProfit, rawPct: gross.rawPct, missing: gross.missing,
         units: gross.units, fromPurchase: gross.fromPurchase,
-        expenses: exp, expTotal: Math.round((lp.opex - lp.wages - lp.writeoff) * 100) / 100, byKind, payroll: pay, payTotal: lp.wages,
+        expenses: exp, expTotal: Math.round((lp.opex - lp.wages - lp.writeoff) * 100) / 100, depTotal: lp.dep || 0, byKind, payroll: pay, payTotal: lp.wages,
         writeoffs: wo, woTotal: lp.writeoff, opex: lp.opex,
         net: lp.net, netPct: pc(lp.net, lp.inc),
         purchases: pur, purTotal, purDue,
@@ -30701,6 +30794,8 @@ class Component extends DCLogic {
     const finalInv = this.finals();
     const quoteInv = this.quotes();
     const dueBadge = finalInv.filter(v => (v.remaining || 0) > 0 && v.dueDate && v.dueDate <= _todayStr).length;
+    // المرحلة 7: فواتير شراء متأخرة أو تستحق اليوم
+    const supDueBadge = this.can('managePurchases') && !this.alertMuted('supdue') ? this.supDueBook().dueNow.length : 0;
     // أذونات تحويل جاية للفرع ولسه ما اتأكّد استلامها
     const xfInBadge = this.can('receiveTransfer') ? this.xfIncomingCount() : 0;
     // 📥 طلبات بضاعة جاية للفرع من فروع تانية ولسه ما اتجهّزت
@@ -30718,7 +30813,7 @@ class Component extends DCLogic {
       return {
         label, glyph, go: this.go(id), ic: 'ic-' + (navIc[id] || 'grid'),
         icStyle: on ? 'color:#c8a24a' : 'opacity:.75',
-        badge: id === 'swaps' && swapBadge ? swapBadge : id === 'pos' && cartCount ? cartCount : (id === 'quotes' && quoteInv.length ? quoteInv.length : (id === 'debts' && dueBadge ? dueBadge : (id === 'inventory' && invBadge ? invBadge : ''))),
+        badge: id === 'swaps' && swapBadge ? swapBadge : id === 'pos' && cartCount ? cartCount : (id === 'quotes' && quoteInv.length ? quoteInv.length : (id === 'debts' && dueBadge ? dueBadge : (id === 'inventory' && invBadge ? invBadge : (id === 'purchases' && supDueBadge ? supDueBadge : '')))),
         style: `display:flex;align-items:center;gap:12px;width:100%;height:36px;flex:none;padding:0 12px;border:none;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:${on ? 600 : 400};text-align:right;background:${on ? 'rgba(255,255,255,.08)' : 'transparent'};color:${on ? '#fff' : '#c3cfe0'};box-shadow:${on ? 'inset -2px 0 0 #c8a24a' : 'none'};transition:background-color .15s,color .15s`
       };
     });
@@ -33286,6 +33381,9 @@ class Component extends DCLogic {
       out.puSupNewHint = out.puSupNewOn ? ('✚ «' + String(PF2.supplier).trim() + '» محل جديد — حيتحفظ في دليل المحلات لمن تحفظ الفاتورة') : '';
     }
     out.setPuCurrency = this.setPuField('currency'); out.setPuDate = this.setPuField('date');
+    out.setPuDue = this.setPuField('dueDate'); out.setPuPaySrc = this.setPuField('payMethod');
+    out.puPaySrc = PF2 ? this.paySrcKey(PF2.payMethod || PF2.method) : 'كاش';
+    out.puPaySrcOpts = Component.PAY_SRC.map(([v, t]) => ({ v, t }));
     out.setPuRef = this.setPuField('ref'); out.setPuNote = this.setPuField('note');
     out.setPuFx = e => this.setState(s => ({ puForm: { ...s.puForm, fx: e.target.value.replace(/[^0-9.]/g, '') } }));
     out.setPuPaid = e => this.setState(s => ({ puForm: { ...s.puForm, paid: e.target.value.replace(/[^0-9.]/g, '') } }));
@@ -33534,8 +33632,9 @@ class Component extends DCLogic {
           const due = Math.max(0, puCalc.totalSdg - this.puOffSup(PF2) - paid);
           // فاتورة فاضية ما «مدفوعة بالكامل» — ما فيها حاجة لسه
           if (!(puCalc.totalSdg > 0)) return '';
-          return due > 0 ? ('متبقي للمورّد ' + this.money(due) + ' من إجمالي ' + this.money(puCalc.totalSdg))
-            : '✔ الفاتورة دي مدفوعة بالكامل.';
+          return (due > 0 ? ('متبقي للمورّد ' + this.money(due) + ' من إجمالي ' + this.money(puCalc.totalSdg))
+            : '✔ الفاتورة دي مدفوعة بالكامل.') + (paid > 0 && (PF2.status || 'received') !== 'received'
+            ? ' المدفوع قبل وصول البضاعة يُقيَّد «دفعة مقدمة للمورّد» ويُخصم من فاتورته عند الاستلام.' : '');
         })()
       : '';
 
@@ -33555,6 +33654,16 @@ class Component extends DCLogic {
           + ';color:' + (on ? '#8a6a1e' : '#5a6577') + ';border-radius:20px;padding:6px 13px;font-family:inherit;font-size:12px;'
           + (on ? 'font-weight:700;' : '') + 'cursor:pointer' };
     });
+
+    // المرحلة 7: «دُفع من» — درج الفرع أو الخزنة الرئيسية أو تحويل بنكي أو من جيب المالك
+    out.expSrcs = Component.PAY_SRC.map(([k, label]) => {
+      const on = !!XF && this.paySrcKey(XF.method) === k;
+      return { label, set: this.pickExpSrc(k),
+        style: 'border:1px solid ' + (on ? '#1f8a5b' : '#dbe2ec') + ';background:' + (on ? '#eaf7f0' : '#fff')
+          + ';color:' + (on ? '#1d6f42' : '#5a6577') + ';border-radius:9px;padding:7px 12px;font-family:inherit;font-size:12.5px;'
+          + (on ? 'font-weight:700;' : '') + 'cursor:pointer;flex:1;min-width:110px' };
+    });
+    out.expSrcNote = XF && this.paySrcKey(XF.method) === 'كاش' ? ('يُخصم من درج ' + this.branchName(XF.branchId || this.state.branchId) + ' ويظهر في إقفال اليوم.') : 'لا يُخصم من درج الفرع.';
 
     // ---- نافذة تقييم العميل ----
     const CR = S.custRateForm;
@@ -33690,9 +33799,10 @@ class Component extends DCLogic {
       hasWorst: pbk.worst.length > 0,
       worst: pbk.worst.map(it => ({ ar: it.ar, rev: this.money(it.rev), cost: this.money(it.cost),
         profit: this.money(it.profit), pct: it.pct + '٪' })),
-      expEmpty: pbk.expenses.length === 0 && !pbk.payTotal && !pbk.woTotal,
+      expEmpty: pbk.expenses.length === 0 && !pbk.payTotal && !pbk.woTotal && !pbk.depTotal,
       expRows: Component.EXPENSE_KINDS.filter(([k]) => pbk.byKind[k])
         .map(([k, label, glyph]) => ({ glyph, label, amount: this.money(pbk.byKind[k]) }))
+        .concat(pbk.depTotal ? [{ glyph: '📉', label: 'إهلاك الأصول الثابتة', amount: this.money(pbk.depTotal) }] : [])
         .concat(pbk.payTotal ? [{ glyph: '👥', label: 'رواتب الموظفين', amount: this.money(pbk.payTotal) }] : [])
         .concat(pbk.woTotal ? [{ glyph: '🎁', label: 'صرف داخلي — استخدام / مجاناً / تالف (' + this.fmt(pbk.writeoffs.reduce((s, w) => s + (Number(w.totalQty) || 0), 0)) + ' قطعة)', amount: this.money(pbk.woTotal) }] : []),
       purText: pbk.purchases.length
@@ -33844,8 +33954,8 @@ class Component extends DCLogic {
         : ('المتبقي بعملة الشراء ' + out.puPayCur + this.fmt(ppPlan.dueFxAll) + ' = ' + this.money(ppDue) + ' بسعر اليوم'
           + (ppAmt > 0 ? ' — الدفعة دي بتسدّد ' + out.puPayCur + this.fmt(ppPlan.fxPaid) : '')
           + (Math.round(ppPlan.diff) ? (' — ' + (ppPlan.diff > 0 ? 'خسارة' : 'ربح') + ' فرق عملة ' + this.money(Math.abs(ppPlan.diff))) : '')));
-      out.puPayMethods = [['كاش', '💵 كاش'], ['تحويل', '🏦 تحويل']].map(([k, label]) => {
-        const on = (PPY.method || 'كاش') === k;
+      out.puPayMethods = Component.PAY_SRC.map(([k, label]) => {
+        const on = this.paySrcKey(PPY.method || 'كاش') === k;
         return { label, set: () => this.setPuPay('method')(k),
           style: 'flex:1;padding:11px 10px;border-radius:10px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;border:2px solid '
             + (on ? '#1f8a5b' : '#e2e8f1') + ';background:' + (on ? '#eaf7f0' : '#fff') + ';color:' + (on ? '#1d6f42' : '#7d8aa0') };
@@ -33886,9 +33996,24 @@ class Component extends DCLogic {
       opex: this.money(expMonTotal + payMon),
       opexNote: (payMon ? 'رواتب ' + this.money(payMon) : 'بدون رواتب') + (expMonTotal ? ' + ' + this.money(expMonTotal) : '')
     };
+    // ---- مواعيد سداد الموردين (المرحلة 7) ----
+    {
+      const sb = this.can('managePurchases') && !this.alertMuted('supdue') ? this.supDueBook() : null;
+      const list = sb ? sb.dueNow.concat(sb.soon) : [], dmy = iso => String(iso || '').split('-').reverse().join('/');
+      out.supDueOn = !!(sb && list.length && !S.supDueHidden);
+      out.supDueHead = sb ? (this.supDueText(sb) || '') : '';
+      out.supDueBoxStyle = 'background:#fff;border:1px solid ' + (sb && sb.late.length ? '#e6b4ad' : '#f0e2bf') + ';border-radius:14px;padding:12px 14px;margin-bottom:14px';
+      out.supDueRows = list.slice(0, 8).map(r => ({ name: r.name, no: r.no, due: this.money(r.due),
+        when: r.days < 0 ? 'متأخرة منذ ' + dmy(r.dueDate) : r.days === 0 ? 'تستحق اليوم' : 'تستحق ' + dmy(r.dueDate),
+        whenStyle: 'font-size:12px;font-weight:600;white-space:nowrap;color:' + (r.days < 0 ? '#c0392b' : r.days === 0 ? '#b9822a' : '#5a6577'),
+        pay: this.openPuPay(r.id) }));
+      out.supDueMore = list.length > 8 ? ('و' + (list.length - 8) + ' فواتير أخرى في القائمة أدناه') : '';
+      out.supDueHasMore = list.length > 8;
+      out.dismissSupDue = this.dismissSupDue;
+    }
     out.hasExpenses = expMon.length > 0;
     out.expRows = expMon.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 40).map(x => ({
-      glyph: this.expKindGlyph(x.kind), kind: this.expKindLabel(x.kind),
+      glyph: this.expKindGlyph(x.kind), kind: this.expKindLabel(x.kind), src: this.paySrcLabel(x.method),
       note: x.note || '—', date: x.date, amount: this.money(x.amount),
       canEdit: this.can('manageExpenses'), edit: this.editExpense(x)
     }));
@@ -33920,8 +34045,13 @@ class Component extends DCLogic {
         canPay: due > 0 && this.can('managePurchases'), pay: this.openPuPay(p.id),
         paidOn: (Number(p.paid) || 0) > 0, paidText: 'مدفوع ' + this.money(Number(p.paid) || 0),
         hasPays: (p.payments || []).length > 0,
+        // المرحلة 7: موعد سداد المورّد على الفاتورة
+        hasDueChip: !!p.dueDate && due > 0.5,
+        dueChip: !p.dueDate ? '' : (this.isoDiff(p.dueDate, this.localIso()) < 0 ? 'متأخرة — كان موعدها ' : 'موعد السداد ') + String(p.dueDate).split('-').reverse().join('/'),
+        dueChipStyle: 'font-size:11px;font-weight:600;padding:2px 9px;border-radius:20px;white-space:nowrap;'
+          + (p.dueDate && this.isoDiff(p.dueDate, this.localIso()) < 0 ? 'color:#c0392b;background:#fbecea' : p.dueDate && this.isoDiff(p.dueDate, this.localIso()) <= 7 ? 'color:#8a6a1e;background:#fff6e6' : 'color:#5a6577;background:#f1f4f8'),
         payRows: (p.payments || []).slice().reverse().map(y => ({
-          date: y.date || '', amount: this.money(y.cash != null && y.fxAmt != null ? y.cash : y.amount), method: y.method === 'تحويل' ? '🏦 تحويل' : (y.method === 'مقاصة' ? '⇄ مقاصة' : '💵 كاش'),
+          date: y.date || '', amount: this.money(y.cash != null && y.fxAmt != null ? y.cash : y.amount), method: y.method === 'مقاصة' ? '⇄ مقاصة' : this.paySrcLabel(y.method),
           hasFx: y.fxAmt != null, fxLine: y.fxAmt == null ? '' : ((y.cur || p.currency || '₩') + this.fmt(y.fxAmt) + ' بسعر ' + this.fxRateTxt(y.rate)
             + (Math.round((Number(y.cash) || 0) - (Number(y.amount) || 0)) ? ' · فرق عملة ' + this.money((Number(y.cash) || 0) - (Number(y.amount) || 0)) : '')),
           txn: y.txnRef ? String(y.txnRef).replace(/\n/g, '، ') : '', hasTxn: !!y.txnRef,
@@ -36989,7 +37119,8 @@ function defaultChart() {
     A(1210, 'بضاعة في الطريق', 'oca', 'transit', 'قيمة البضاعة التي خرجت من فرع ولم يستلمها الفرع الآخر بعد، بتكلفة المرسل'),
     A(1220, 'بضاعة لدى الجيران (بدل)', 'oca', 'swapout', 'قطع أخذها جار ولم تُرجع بعد، بتكلفتها'),
     A(1900, 'حسابات جارية بين الفروع', 'oca', 'ib', 'لكل فرع: ما له على الفروع الأخرى (مدين) أو ما عليه لها (دائن). ينشأ تلقائياً عندما يمس مستند واحد فرعين، ومجموعه في الشركة كلها صفر'),
-    A(1500, 'الأصول الثابتة (أثاث، رفوف، عربات)', 'fa'), A(1590, 'مجمع الإهلاك', 'fa', '', 'حساب مقابل (رصيده دائن)'),
+    A(1160, 'دفعات مقدمة للموردين', 'oca', 'supadv', 'ما دُفع لمورّد قبل وصول البضاعة. يُخصم من فاتورته تلقائياً عند الاستلام'),
+    A(1500, 'الأصول الثابتة (أثاث، رفوف، عربات)', 'fa', 'fixed', 'بتكلفة الشراء، من شاشة «الأصول الثابتة»'), A(1590, 'مجمع الإهلاك', 'fa', 'accdep', 'حساب مقابل (رصيده دائن): مجموع الإهلاك الشهري للأصول'),
     A(2100, 'ذمم الموردين', 'ap', 'ap'), A(2200, 'أمانات العملاء (الدفعات المقدمة)', 'ocl', 'custadv'),
     A(2110, 'مستحقات الشحن والتخليص (جهات أخرى)', 'ap', 'apx', 'مصاريف فواتير الشراء المستحقة لجهة غير المورّد: شركة شحن، مخلّص جمركي…'),
     A(2150, 'بضاعة مستلفة من الجيران (بدل)', 'ocl', 'swapin', 'قطع أخذناها من جار ولم نُرجعها بعد، بتكلفتها'),
@@ -37002,8 +37133,10 @@ function defaultChart() {
     A(6100, 'الرواتب والأجور', 'exp', 'wages'), A(6200, 'الإيجار', 'exp', 'exp:rent'), A(6300, 'الكهرباء والمياه', 'exp', 'exp:power'),
     A(6400, 'المواصلات والترحيل', 'exp', 'exp:transport'), A(6450, 'الأدوات والمستلزمات', 'exp', 'exp:supplies'), A(6500, 'الرسوم الحكومية والضرائب', 'exp', 'exp:gov'),
     A(6550, 'الصيانة', 'exp', 'exp:maint'), A(6600, 'الصرف الداخلي والهدايا', 'exp', 'writeoff'), A(6900, 'مصروفات أخرى', 'exp', 'exp:other'),
+    A(6700, 'مصروف الإهلاك', 'exp', 'depexp', 'القسط الشهري لإهلاك الأصول الثابتة'),
     A(6950, 'عجز وزيادة الخزنة', 'exp', 'cashos', 'فرق عدّ الدرج عند إقفال اليوم: العجز مدين والزيادة دائن'),
-    A(7100, 'فروق العملة', 'oi', 'fx'), A(7200, 'إيرادات أخرى', 'oi', 'oinc'), A(8100, 'مصروفات أخرى غير تشغيلية', 'oe'));
+    A(7100, 'فروق العملة', 'oi', 'fx'), A(7200, 'إيرادات أخرى', 'oi', 'oinc'), A(8100, 'مصروفات أخرى غير تشغيلية', 'oe'),
+    A(8200, 'خسائر بيع واستبعاد الأصول', 'oe', 'faloss', 'الفرق لمّا أصل ثابت يتباع بأقل من قيمته الدفترية أو يُستبعد'));
   return out;
 }
 function freshCfg() {
@@ -37025,6 +37158,8 @@ function ensureCfg() {
   // المرحلة 6: «إيرادات أخرى» (7200) بقى ليها مفتاح نظام — زيادة الدرج عند الإقفال ممكن تتقيّد فيها
   let mig = false;
   if (!have.has('oinc')) { const o7 = c.accounts.find(a => a.id === 'ac7200' && !a.sys); if (o7) { c = { ...c, accounts: c.accounts.map(a => a === o7 ? { ...a, sys: 'oinc' } : a) }; have.add('oinc'); mig = true; } }
+  // المرحلة 7: «الأصول الثابتة» (1500) و«مجمع الإهلاك» (1590) بقى ليهم مفاتيح نظام
+  [['ac1500', 'fixed'], ['ac1590', 'accdep']].forEach(([id, k]) => { if (have.has(k)) return; const o = c.accounts.find(a => a.id === id && !a.sys); if (o) { c = { ...c, accounts: c.accounts.map(a => a === o ? { ...a, sys: k } : a) }; have.add(k); mig = true; } });
   // حساب نظام جديد رقمه مستخدم في دليلك؟ بياخد الرقم الفاضي البعده
   const codes = new Set(c.accounts.map(a => String(a.code)));
   freshCfg().accounts.forEach(a => { if (a.sys && !have.has(a.sys) && !a.sys.startsWith('cash:')) { let cd = String(a.code); while (codes.has(cd)) cd = String(+cd + 1); codes.add(cd); add.push(cd === String(a.code) ? a : { ...a, code: cd }); } });
@@ -37066,14 +37201,19 @@ const accSort = (a, b) => (AT_ORDER.indexOf(a.type) - AT_ORDER.indexOf(b.type)) 
 function cashAcc(bid) { const c = cfg() || {}; return ((c.map || {}).cash || {})[bid] || S('cash:' + bid) || S('cash'); }
 function bankAcc() { return ((cfg() || {}).map || {}).xfer || S('bank'); }
 const isXfer = m => /تحويل|بنك|xfer/i.test(String(m || ''));
-function payAcc(method, bid) { return isXfer(method) ? bankAcc() : cashAcc(bid); }
+// المرحلة 7: مصدر الدفع بيتختار كل مرة — درج الفرع (كاش/نقدي)، الخزنة الرئيسية، تحويل بنكي،
+// أو من جيب المالك (مساهمة منه، بتقلّل «مسحوبات المالك»). نفس حسابات وجهة التسليم في إقفال اليوم.
+const isOwnerPay = m => /المالك/.test(String(m || '')), isMainPay = m => /الخزنة الرئيسية/.test(String(m || '')), isOpenPay = m => /افتتاحي/.test(String(m || ''));
+// «رصيد افتتاحي»: أصل ثابت كان موجود قبل النظام — مقابله «أرصدة افتتاحية» (3150)
+function payAcc(method, bid) { return isOpenPay(method) ? (S('obe') || S('susp')) : isOwnerPay(method) ? (S('draw') || S('cap') || cashAcc(bid)) : isXfer(method) ? bankAcc() : isMainPay(method) ? (S('cash') || cashAcc(bid)) : cashAcc(bid); }
+const paySrcName = m => isOpenPay(m) ? 'رصيد افتتاحي (أصل قبل النظام)' : isOwnerPay(m) ? 'من جيب المالك' : isXfer(m) ? 'تحويل بنكي' : isMainPay(m) ? 'الخزنة الرئيسية' : 'درج الفرع';
 function expAcc(kind) { const c = cfg() || {}; return ((c.map || {}).exp || {})[kind] || S('exp:' + kind) || S('exp:other'); }
-Object.assign(ACC, { M, S, acc, accName, accSort, cashAcc, bankAcc, payAcc, expAcc, isXfer });
+Object.assign(ACC, { M, S, acc, accName, accSort, cashAcc, bankAcc, payAcc, expAcc, isXfer, isOwnerPay, isMainPay, isOpenPay, paySrcName });
 
 /* =====================================================================
    المحرك: بيحوّل مستندات النظام لقيود مزدوجة متوازنة
    ===================================================================== */
-const PRIO = { open: 0, je: 1, pu: 2, sr: 3, sale: 4, rp: 5, ret: 5, sd: 6, pay: 7, adv: 7, advr: 8, pupay: 8, exp: 9, sal: 9, loan: 9, loanr: 9, wo: 9, wor: 9, fix: 6, del: 9, xf: 2, xfr: 3, xfc: 3, sw: 4, swb: 5, sws: 6, swd: 9, qadj: 8, cnt: 9, xpay: 8, zc: 60, zcv: 61, adj: 99 };
+const PRIO = { open: 0, je: 1, pu: 2, sr: 3, sale: 4, rp: 5, ret: 5, sd: 6, pay: 7, adv: 7, advr: 8, pupay: 8, exp: 9, sal: 9, loan: 9, loanr: 9, wo: 9, wor: 9, fix: 6, del: 9, xf: 2, xfr: 3, xfc: 3, sw: 4, swb: 5, sws: 6, swd: 9, qadj: 8, cnt: 9, xpay: 8, fa: 9, dep: 9, fad: 9, zc: 60, zcv: 61, adj: 99 };
 function safe(fn, d) { try { return fn(); } catch (e) { return d; } }
 // صورة قيد البيع لنسخة من الفاتورة (المرحلة 3): المبالغ يوم البيع قبل أي مرتجع
 // أو خصم سداد أو إعادة تسعير جا بعدها، والمحصّل يوم البيع، والكميات، والسداد اللاحق.
@@ -37119,7 +37259,7 @@ function build(X) {
   // مصاريف الشراء المستحقة لغير المورّد (N7): جهة تانية، أو اتدفعت كاش/تحويل وقتها
   const puOff = p => (Array.isArray(p.extras) ? p.extras : []).filter(x => x && x.pay && x.pay !== 'sup' && num(x.amount) > 0).map(x => ({ a: r2(num(x.amount)), pay: x.pay, payee: String(x.payee || '').trim(), label: x.label || '' }));
   const label = { sale: 'فاتورة', void: 'إلغاء فاتورة', rp: 'إعادة تسعير', pay: 'سداد دين', ret: 'مرتجع', sd: 'خصم سداد', adv: 'دفعة مقدمة', advr: 'استرداد دفعة مقدمة', pu: 'فاتورة شراء', pupay: 'سداد مورّد', exp: 'مصروف', sal: 'راتب', loan: 'سلفة موظف', loanr: 'سداد سلفة', wo: 'صرف داخلي', je: 'قيد يومية', sr: 'مرتجع لمورّد', open: 'مخزون افتتاحي', adj: 'تسوية المخزون', fix: 'تصحيح بعد القيد', del: 'عكس مستند محذوف', wor: 'إلغاء صرف داخلي',
-    xf: 'تحويل مخزون', xfr: 'استلام تحويل', xfc: 'إلغاء تحويل', sw: 'بدل مع جار', swb: 'إرجاع بدل', sws: 'تسوية بدل', swd: 'حذف بدل', cnt: 'جرد', qadj: 'تسوية كمية', xpay: 'سداد شحن وتخليص', zc: 'إقفال اليوم', zcv: 'إلغاء إقفال اليوم' };
+    xf: 'تحويل مخزون', xfr: 'استلام تحويل', xfc: 'إلغاء تحويل', sw: 'بدل مع جار', swb: 'إرجاع بدل', sws: 'تسوية بدل', swd: 'حذف بدل', cnt: 'جرد', qadj: 'تسوية كمية', xpay: 'سداد شحن وتخليص', zc: 'إقفال اليوم', zcv: 'إلغاء إقفال اليوم', fa: 'شراء أصل ثابت', dep: 'إهلاك', fad: 'بيع أو استبعاد أصل' };
   const E = (ty, d, ts, sid, no, bid, memo, party, fn) => ev.push({ ty, d: isoOk(d) ? d : isoOf(ts), ts: ts || pd(d).getTime(), sid, no: no == null ? '' : String(no), bid: bid || '', memo: memo || '', party: party || '', fn, lbl: label[ty] || ty });
 
   // ---- الفواتير اللي رجعت «عرض سعر» بعد ما اتقيّدت (المرحلة 3) ----
@@ -37229,11 +37369,24 @@ function build(X) {
     const bid = p.branchId || '', ib = own(p.destId || p.branchId), who = p.supplier || '', no = p.no ? 'شراء #' + p.no : '';
     const tot = num(p.totalSdg);
     const d = isoOk(p.date) ? p.date : isoOf(p.ts);
-    if (p.status === 'received' && tot > 0) {
+    // المرحلة 7: الدفع قبل وصول البضاعة «دفعة مقدمة للمورّد» (1160)، مش ذمّة بالسالب. عند
+    // الاستلام بتنتقل لحساب المورّد فتتخصم من فاتورته. فاتورة اتسجّلت واصلة (أو وصلت قبل
+    // المرحلة 7، ما فيها recvTs) ما بتتغيّر. الاستلام بيتقيّد بيوم الاستلام لو اتسجّل (recvDate).
+    const recvOn = p.status === 'received' && tot > 0, sPre = S('supadv');
+    const recvT = recvOn ? (num(p.recvTs) || -Infinity) : Infinity;
+    const isPre = ts => !!sPre && num(ts) < recvT;
+    const PRE_MEMO = 'دفعات مقدمة خُصمت من الفاتورة عند الاستلام';
+    let preAmt = 0;
+    {
+      const pl0 = Array.isArray(p.payments) ? p.payments : [], f0 = r2(num(p.paid) - sum(pl0, x => num(x.amount)));
+      if (f0 > 0 && isPre(p.ts)) preAmt = r2(preAmt + f0);
+      pl0.forEach(x => { if (!x || x.method === 'مقاصة' || x.offsetId || x.method === 'مرتجع' || x.returnId) return; if (isPre(x.ts)) preAmt = r2(preAmt + num(x.amount)); });
+    }
+    if (recvOn) {
       const rows = (safe(() => APP.puCompute(p).rows, []) || []).filter(r => r && r.pn && num(r.qty) > 0);
       // المرحلة 4: البضاعة بتدخل مخزون الفرع اللي استلمها، بقيمة كل سطر بالظبط (من غير
       // تقريب تكلفة الوحدة — N9)، وكل مصروف إضافي مستحق للجهة اللي اخترتها (N7).
-      E('pu', d, p.ts, p.id, no, ib, 'استلام بضاعة من ' + who, who, (P, I) => {
+      E('pu', isoOk(p.recvDate) && num(p.recvTs) ? p.recvDate : d, num(p.recvTs) || p.ts, p.id, no, ib, 'استلام بضاعة من ' + who, who, (P, I) => {
         let vals = rows.map(r => num(r.lineSdg));
         const vs = sum(vals, x => x), uq = sum(rows, r => num(r.qty));
         if (!(vs > 0)) vals = rows.map(r => uq > 0 ? tot * num(r.qty) / uq : 0);
@@ -37248,19 +37401,20 @@ function build(X) {
           else P(payAcc(x.pay === 'xfer' ? 'تحويل' : 'كاش', bid), -x.a, { bid, memo: 'مصروف شراء مدفوع — ' + (x.label || '') });
         });
         P(S('ap'), -sup, { party: who, bid });
+        if (preAmt > 0) { P(S('ap'), preAmt, { party: who, bid, memo: PRE_MEMO }); P(sPre, -preAmt, { party: who, bid, memo: PRE_MEMO }); }
       });
     }
     const pl = Array.isArray(p.payments) ? p.payments : [];
     const first = r2(num(p.paid) - sum(pl, x => num(x.amount)));
-    if (first > 0) E('pupay', d, p.ts, p.id + ':0', no, bid, 'دفع للمورّد ' + who + ' مع الفاتورة', who, P => { P(S('ap'), first, { party: who }); P(payAcc(p.payMethod || p.method, bid), -first); });
+    if (first > 0) { const pre = isPre(p.ts); E('pupay', d, p.ts, p.id + ':0', no, bid, (pre ? 'دفعة مقدمة للمورّد ' : 'دفع للمورّد ') + who + ' مع الفاتورة', who, P => { P(pre ? sPre : S('ap'), first, { party: who }); P(payAcc(p.payMethod || p.method, bid), -first); }); }
     pl.forEach(x => {
       if (x.method === 'مقاصة' || x.offsetId) return;   // المقاصة اتقيّدت من جهة الفاتورة
       if (x.method === 'مرتجع' || x.returnId) return;   // المرتجع للمورّد اتقيّد من مستند المرتجع نفسه
       // المرحلة 5 (B11): دفعة بعملة أجنبية — الذمّة بتنقص بسعر يوم الشراء (amount) والخزنة بالمدفوع
       // فعلاً بسعر يوم الدفع (cash)، والفرق ربح أو خسارة في «فروق العملة» (7100). مافي إعادة تقييم آخر الشهر.
       const xa = num(x.amount), xc = x.fxAmt != null && x.cash != null ? num(x.cash) : xa, xd = r2(xc - xa);
-      E('pupay', isoOk(x.date) ? x.date : '', x.ts, p.id + ':' + (x.id || x.ts), no, bid, 'سداد للمورّد ' + who + (x.fxAmt != null ? ' — ' + (x.cur || p.currency || '₩') + fmt(x.fxAmt) + ' بسعر ' + num(x.rate) : ''), who, P => {
-        P(S('ap'), xa, { party: who }); P(payAcc(x.method, x.bid || bid), -xc, { bid: x.bid || bid });
+      E('pupay', isoOk(x.date) ? x.date : '', x.ts, p.id + ':' + (x.id || x.ts), no, bid, (isPre(x.ts) ? 'دفعة مقدمة للمورّد ' : 'سداد للمورّد ') + who + (x.fxAmt != null ? ' — ' + (x.cur || p.currency || '₩') + fmt(x.fxAmt) + ' بسعر ' + num(x.rate) : ''), who, P => {
+        P(isPre(x.ts) ? sPre : S('ap'), xa, { party: who }); P(payAcc(x.method, x.bid || bid), -xc, { bid: x.bid || bid });
         if (Math.abs(xd) >= 0.005) P(S('fx') || S('susp'), xd, { party: who, memo: (xd > 0 ? 'خسارة' : 'ربح') + ' فرق عملة — سعر الشراء ' + num(p.fx) + '، سعر الدفع ' + num(x.rate) });
       });
     });
@@ -37281,7 +37435,7 @@ function build(X) {
   const expV = x => ({ a: num(x.amount), k: x.kind || 'other', m: x.method || '', b: x.branchId || '' });
   const expIds = {}; (s.expenses || []).forEach(x => { if (x && x.id) expIds[x.id] = 1; });
   (s.expenses || []).concat((c.voidExp || []).filter(x => x && x.id && x._del && !expIds[x.id])).forEach(x => {
-    if (!x || !x.id) return;
+    if (!x || !x.id || x.kind === 'asset') return;   // الأصول الثابتة ليها قيود براها (تحت)
     const revs = (Array.isArray(x.revs) ? x.revs : []).filter(r => r && r.x && r.ts), vers = revs.map(r => r.x).concat([expV(x)]), v0 = vers[0];
     const nm = k => safe(() => APP.expKindLabel(k), k), t0 = num(x.ts) || pd(x.date).getTime();
     E('exp', x.date, x.ts, x.id, '', v0.b, nm(v0.k) + (x.note ? ' — ' + x.note : ''), '', P => { P(expAcc(v0.k), v0.a); P(payAcc(v0.m, v0.b), -v0.a); });
@@ -37298,6 +37452,41 @@ function build(X) {
       E('del', '', Math.max(num(x._del.ts), t0 + 1), x.id + ':del', '', z.b, 'حذف مصروف — عكس قيده: ' + nm(z.k) + (x._del.by ? ' — ' + x._del.by : ''), '', P => { P(expAcc(z.k), -z.a); P(payAcc(z.m, z.b), z.a); });
     }
   });
+  // ---- الأصول الثابتة (المرحلة 7) ----
+  // محفوظة مع المصاريف (kind: 'asset') عشان تتزامن وتتنسخ من غير جدول جديد. الشراء: الأصل
+  // مدين ومصدر الدفع دائن. الإهلاك قسط ثابت كل شهر من الشهر البعد الشراء لحدي ما العمر
+  // يخلص، بتاريخ آخر يوم في الشهر (الشهر اللي لسه ما خلص ما بيتقيّد). البيع أو الاستبعاد:
+  // التكلفة والمجمع بيتقفلوا، والفرق ربح («إيرادات أخرى») أو خسارة (8200).
+  {
+    const sFa = S('fixed'), sDep = S('accdep'), sDx = S('depexp');
+    const faV = x => ({ a: num(x.amount), m: x.method || '', b: x.branchId || '' });
+    const faIds = {}; (s.expenses || []).forEach(x => { if (x && x.id && x.kind === 'asset') faIds[x.id] = 1; });
+    (s.expenses || []).filter(x => x && x.id && x.kind === 'asset').concat((c.voidExp || []).filter(x => x && x.id && x.kind === 'asset' && x._del && !faIds[x.id])).forEach(x => {
+      const revs = (Array.isArray(x.revs) ? x.revs : []).filter(r => r && r.x && r.ts), vers = revs.map(r => r.x).concat([faV(x)]), v0 = vers[0], z = vers[vers.length - 1];
+      const nm = x.name || 'أصل ثابت', t0 = num(x.ts) || pd(x.date).getTime();
+      E('fa', x.date, x.ts, x.id, '', v0.b, 'شراء أصل ثابت — ' + nm + (x.note ? ' — ' + x.note : ''), '', P => { P(sFa, v0.a); P(payAcc(v0.m, v0.b), -v0.a); });
+      revs.forEach((rv, i) => {
+        const a = vers[i], b = vers[i + 1];
+        E('fix', '', Math.max(num(rv.ts), t0 + 1), x.id + ':fix' + i, '', b.b, 'تصحيح أصل ثابت بعد القيد — ' + nm + (rv.by ? ' — ' + rv.by : ''), '', P => {
+          const N = NET(P);
+          N.p(sFa, b.a, { bid: b.b }); N.p(payAcc(b.m, b.b), -b.a, { bid: b.b }); N.p(sFa, -a.a, { bid: a.b }); N.p(payAcc(a.m, a.b), a.a, { bid: a.b });
+          N.go();
+        });
+      });
+      const F = faSched(x);
+      F.rows.forEach(r => E('dep', r.d, r.ts, x.id + ':d' + r.ym, '', z.b, 'إهلاك ' + nm + ' — ' + mName(r.d), '', P => { P(sDx, r.a); P(sDep, -r.a); }));
+      if (x.disp && !x._del) {
+        const dp = x.disp, pr = r2(num(dp.amount)), g = r2(pr - F.book);
+        E('fad', dp.date, Math.max(num(dp.ts) || pd(dp.date).getTime(), t0 + 1), x.id + ':x', '', z.b, (pr > 0 ? 'بيع أصل ثابت — ' : 'استبعاد أصل ثابت — ') + nm + (dp.note ? ' — ' + dp.note : ''), '', P => {
+          P(sDep, F.acc); if (pr > 0) P(payAcc(dp.method, z.b), pr); P(sFa, -z.a);
+          if (g < 0) P(S('faloss') || S('susp'), -g); else if (g > 0) P(S('oinc') || S('susp'), -g);
+        });
+      }
+      if (x._del) E('del', '', Math.max(num(x._del.ts), t0 + 1), x.id + ':del', '', z.b, 'حذف أصل ثابت — عكس قيده: ' + nm + (x._del.by ? ' — ' + x._del.by : ''), '', P => {
+        P(sFa, -z.a); P(payAcc(z.m, z.b), z.a); if (F.acc) { P(sDep, F.acc); P(sDx, -F.acc); }
+      });
+    });
+  }
   // ---- الرواتب والسلف ----
   const emp = id => safe(() => APP.empName(id), '');
   (s.payroll || []).forEach(r => {
@@ -37550,7 +37739,8 @@ function build(X) {
   return { posts, docs, byAcc, inv, invB, own, avg: (pn, b) => b ? avg(pn, b) : (coAvg(pn) || estCost(pn)), startD, diffs, openQ: openQB, estNow };
 }
 let _L = null, _sig = null;
-function sig() { const s = st(); return [s.invoices, s.purchases, s.expenses, s.payroll, s.loans, s.advances, s.writeoffs, s.stock, s.products, s.transfers, s.swaps, cfg()]; }
+// today() في الآخر: الإهلاك الشهري بيتقيّد براهو أول ما الشهر يخلص حتى لو البرنامج فاتح
+function sig() { const s = st(); return [s.invoices, s.purchases, s.expenses, s.payroll, s.loans, s.advances, s.writeoffs, s.stock, s.products, s.transfers, s.swaps, cfg(), today()]; }
 function L() { const g = sig(); if (_L && _sig && g.every((x, i) => x === _sig[i])) return _L; _L = build(); _sig = g; return _L; }
 // المرحلة 6: إقفال اليوم — النقدية المتوقعة في درج الفرع = رصيد خزنة الفرع في الدفاتر من كل حركة
 // اتسجّلت لحدي اللحظة at. التفصيل: الباقي بعد آخر إقفال + الحركات اللي اتسجّلت بعدو حسب النوع،
@@ -37571,6 +37761,26 @@ function zExpect(bid, o) {
   return { bid, acc: ca, exp, open, mv, other: r2(exp - open - mv), groups: Object.keys(g).map(k => ({ ty: k, a: r2(g[k]) })).filter(x => Math.abs(x.a) >= 0.005).sort((x, y) => y.a - x.a), hist, last, first: !last, since, at };
 }
 ACC.zList = bid => zList(null, bid); ACC.zExpect = zExpect;
+// المرحلة 7: جدول إهلاك أصل ثابت بالقسط الثابت. يبدأ الشهر البعد شهر الشراء ويكمّل عمر
+// الأصل بالشهور، والقسط الأخير بياخد الباقي عشان المجموع يساوي التكلفة بالظبط. بيتقيّد
+// بس الشهر اللي خلص (آخر يوم فيه ≤ اليوم) وقبل يوم البيع أو الحذف.
+function faSched(x, upto) {
+  x = x || {};
+  const cost = r2(num(x.amount)), life = Math.max(1, Math.round(num(x.life)) || 1), to = upto || today();
+  const d0 = isoOk(x.date) ? x.date : isoOf(x.ts), stop = x._del ? isoOf(num(x._del.ts)) : x.disp && isoOk(x.disp.date) ? x.disp.date : '';
+  const mon = Math.floor(cost / life * 100) / 100, rows = [];
+  let acc = 0, first = '', end = '';
+  for (let i = 0; i < life; i++) {
+    const e = mEnd(addMonths(mStart(d0), i + 1));
+    if (!i) first = e;
+    if (i === life - 1) end = e;
+    if (e > to || (stop && e >= stop)) continue;
+    const a = i === life - 1 ? r2(cost - mon * (life - 1)) : mon;
+    rows.push({ ym: e.slice(0, 7), d: e, ts: pd(e).getTime() + 86399000, a }); acc = r2(acc + a);
+  }
+  return { rows, acc, mon, life, cost, first, end, last: rows.length ? rows[rows.length - 1].d : '', left: life - rows.length, book: r2(cost - acc), done: rows.length >= life };
+}
+ACC.faSched = faSched;
 // المرحلة 5 (N12): تثبيت تكلفة الوحدة لكل صنف في المخزون الافتتاحي (cfg.openCost.u) بنفس القيمة
 // اللي الدفاتر شايلاها هسه — فما في أي رقم بيتغيّر لحظة التثبيت. بيضيف الأصناف الناقصة بس؛
 // force = إعادة تقدير الكل بالإعدادات الحالية (زر في إعدادات الحسابات).
@@ -37747,7 +37957,7 @@ const startObs = () => obs.observe(document.body, { childList: true, subtree: tr
 if (document.body) startObs(); else document.addEventListener('DOMContentLoaded', startObs);
 A.refreshDash = () => { const d = document.getElementById('pos-acc-dash'); if (d && A.dashHTML) d.innerHTML = '<div class="acx">' + A.dashHTML() + '</div>'; };
 
-const TABS = [['home', 'نظرة عامة'], ['health', 'سلامة الحسابات'], ['banks', 'الخزنة والبنوك'], ['zclose', 'إقفال اليوم'], ['stock', 'المخزون والجرد'], ['journal', 'القيود'], ['coa', 'دليل الحسابات'], ['reports', 'التقارير المالية'], ['tax', 'الضرائب'], ['budget', 'الموازنات'], ['recur', 'المتكررة'], ['close', 'إقفال الدفاتر'], ['settings', 'الإعدادات']];
+const TABS = [['home', 'نظرة عامة'], ['health', 'سلامة الحسابات'], ['banks', 'الخزنة والبنوك'], ['zclose', 'إقفال اليوم'], ['assets', 'الأصول الثابتة'], ['stock', 'المخزون والجرد'], ['journal', 'القيود'], ['coa', 'دليل الحسابات'], ['reports', 'التقارير المالية'], ['tax', 'الضرائب'], ['budget', 'الموازنات'], ['recur', 'المتكررة'], ['close', 'إقفال الدفاتر'], ['settings', 'الإعدادات']];
 const PAGES = A.PAGES = {};
 function go(v, arg = '') { UI.view = v; UI.arg = arg; render(); const r = ROOT; if (r && r.scrollIntoView) { try { window.scrollTo({ top: 0 }); } catch (e) {} } }
 A.go = go;
@@ -37815,7 +38025,7 @@ PAGES.home = () => {
    القيود (المولّدة + اليدوية)
    ===================================================================== */
 const TYN = { sale: 'فاتورة بيع', pay: 'تحصيل دين', ret: 'مرتجع مبيعات', sd: 'خصم سداد', adv: 'دفعة مقدمة', advr: 'استرداد أمانة', pu: 'فاتورة شراء', pupay: 'سداد مورّد', exp: 'مصروف', sal: 'راتب', loan: 'سلفة موظف', loanr: 'سداد سلفة', wo: 'صرف داخلي', je: 'قيد يدوي', sr: 'مرتجع لمورّد', open: 'مخزون افتتاحي', adj: 'تسوية مخزون', void: 'إلغاء فاتورة', fix: 'تصحيح بعد القيد', del: 'عكس مستند محذوف', wor: 'إلغاء صرف داخلي',
-  xf: 'تحويل مخزون', xfr: 'استلام تحويل', xfc: 'إلغاء تحويل', sw: 'بدل مع جار', swb: 'إرجاع بدل', sws: 'تسوية بدل', swd: 'حذف بدل', cnt: 'جرد', qadj: 'تسوية كمية', xpay: 'سداد شحن وتخليص', zc: 'إقفال اليوم', zcv: 'إلغاء إقفال اليوم' };
+  xf: 'تحويل مخزون', xfr: 'استلام تحويل', xfc: 'إلغاء تحويل', sw: 'بدل مع جار', swb: 'إرجاع بدل', sws: 'تسوية بدل', swd: 'حذف بدل', cnt: 'جرد', qadj: 'تسوية كمية', xpay: 'سداد شحن وتخليص', zc: 'إقفال اليوم', zcv: 'إلغاء إقفال اليوم', fa: 'شراء أصل ثابت', dep: 'إهلاك', fad: 'بيع أو استبعاد أصل' };
 A.TYN = TYN;
 function docTable(list) {
   if (!list.length) return '<div class="empty">ما في قيود</div>';
@@ -38248,7 +38458,9 @@ REP.apaging = s => { const by = {};
 REP.custbal = s => { const by = {}; (A.L().byAcc[S('ar')] || []).forEach(p => { if (p.d > s.asof) return; const k = p.party || '—'; by[k] = (by[k] || 0) + p.a; });
   const rows = Object.entries(by).filter(e => Math.abs(e[1]) > 0.5).sort((a, b) => b[1] - a[1]); return { cols: ['العميل', 'الرصيد'], rows: [...rows.map(([k, v]) => ({ c: [k, r2(v)] })), { c: ['الإجمالي', sum(rows, r => r[1])], cls: 'g' }] }; };
 REP.supstmt = s => { const [f, t] = rrange(s), names = [...new Set((app().state.purchases || []).map(p => p.supplier).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar')), who = s.sup || names[0] || '';
-  const ps = (A.L().byAcc[S('ap')] || []).filter(p => p.party === who && (!t || p.d <= t)); let open = 0; const R = [];
+  // المرحلة 7: الدفعات المقدمة (1160) جزء من كشف المورّد. نقلها للذمّة عند الاستلام داخلي فما بيظهر
+  const PRE_M = 'دفعات مقدمة خُصمت من الفاتورة عند الاستلام';
+  const ps = (A.L().byAcc[S('ap')] || []).concat(S('supadv') ? (A.L().byAcc[S('supadv')] || []) : []).filter(p => p.party === who && (!t || p.d <= t) && p.memo !== PRE_M).sort((x, y) => x.k - y.k); let open = 0; const R = [];
   ps.filter(p => f && p.d < f).forEach(p => { open += -p.a; }); R.push({ c: ['رصيد أول المدة', '', '', '', r2(open)], cls: 's' }); let run = open;
   ps.filter(p => !f || p.d >= f).forEach(p => { run += -p.a; R.push({ c: [{ t: fdt(p.d), on: `ACC.showDoc(${p.k})` }, (A.TYN[p.ty] || '') + ' ' + (p.no || ''), p.a < 0 ? -p.a : '', p.a > 0 ? p.a : '', r2(run)] }); });
   R.push({ c: ['الرصيد المستحق للمورّد', '', '', '', r2(run)], cls: 'g' });
@@ -38319,14 +38531,14 @@ A.recurForm = id => { if (!A.canEdit()) return A.toast('محتاج صلاحية 
   const ov = A.modal({ title: id ? 'تعديل مصروف متكرر' : 'مصروف متكرر جديد', body: `<div class="fg"><div class="wa"><label class="f">الاسم</label><input id="rc-n" value="${esc(r.name || '')}" placeholder="إيجار المحل" autofocus></div>
    <div><label class="f">النوع</label><select id="rc-k">${kinds.map(([k, n]) => `<option value="${k}" ${k === r.kind ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div><div><label class="f">المبلغ</label><input type="number" id="rc-a" value="${r.amount || ''}"></div>
    <div><label class="f">الفرع</label><select id="rc-b">${A.branchesAll().map(b => `<option value="${b.id}" ${b.id === r.bid ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div><div><label class="f">التكرار</label><select id="rc-f">${Object.entries(FREQ).map(([k, n]) => `<option value="${k}" ${k === r.freq ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-   <div><label class="f">الموعد الجاي</label><input type="date" id="rc-d" value="${r.next || today()}"></div><div><label class="f">الطريقة</label><select id="rc-m"><option value="auto" ${r.mode === 'auto' ? 'selected' : ''}>يتسجّل لوحده</option><option value="remind" ${r.mode !== 'auto' ? 'selected' : ''}>تذكير بس</option></select></div></div>`,
+   <div><label class="f">الموعد الجاي</label><input type="date" id="rc-d" value="${r.next || today()}"></div><div><label class="f">الطريقة</label><select id="rc-m"><option value="auto" ${r.mode === 'auto' ? 'selected' : ''}>يتسجّل لوحده</option><option value="remind" ${r.mode !== 'auto' ? 'selected' : ''}>تذكير بس</option></select></div><div><label class="f">دُفع من</label><select id="rc-p">${FA_SRC.slice(0, 4).map(([k, n]) => `<option value="${k}" ${faSrcKey(r.method) === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>`,
     foot: `<button class="ab pri" id="rc-s">حفظ</button><button class="ab" onclick="ACC.close()">إلغاء</button>${id ? `<button class="ab dng" style="margin-inline-start:auto" id="rc-x">حذف</button>` : ''}` });
   ov.querySelector('#rc-s').onclick = () => { const v = k => ov.querySelector('#rc-' + k).value; if (!v('n').trim() || !(num(v('a')) > 0)) return A.toast('اكتب الاسم والمبلغ', 'err');
-    A.mutate(c => { c.recurring = c.recurring || []; const rec = { id: id || uid(), name: v('n').trim(), kind: v('k'), amount: r2(num(v('a'))), bid: v('b'), freq: v('f'), next: v('d'), mode: v('m'), active: r.active !== false };
+    A.mutate(c => { c.recurring = c.recurring || []; const rec = { id: id || uid(), name: v('n').trim(), kind: v('k'), amount: r2(num(v('a'))), bid: v('b'), freq: v('f'), next: v('d'), mode: v('m'), method: v('p') || 'كاش', active: r.active !== false };
       if (id) c.recurring = c.recurring.map(x => x.id === id ? rec : x); else c.recurring.push(rec); }, 'مصروف متكرر', v('n')); A.close(true); setTimeout(A.render, 30); };
   const x = ov.querySelector('#rc-x'); if (x) x.onclick = () => { A.mutate(c => { c.recurring = c.recurring.filter(y => y.id !== id); }); A.close(true); setTimeout(A.render, 30); }; };
 A.recurToggle = id => { A.mutate(c => { const r = c.recurring.find(x => x.id === id); r.active = r.active === false; }); setTimeout(A.render, 30); };
-function addExpense(r, date) { const a = app(), d = pd(date); const rec = { id: 'ex' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: r.kind, amount: r.amount, date, ts: d.getTime(), note: r.name + ' (متكرر)', user: safe(() => a.currentUser(), ''), branchId: r.bid, savedTs: Date.now(), rec: r.id };
+function addExpense(r, date) { const a = app(), d = pd(date); const rec = { id: 'ex' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: r.kind, amount: r.amount, date, ts: date === today() ? Date.now() : d.getTime(), method: r.method || 'كاش', note: r.name + ' (متكرر)', user: safe(() => a.currentUser(), ''), branchId: r.bid, savedTs: Date.now(), rec: r.id };
   a.setState(s => ({ expenses: [rec, ...(s.expenses || [])] }), () => { try { a.saveNow('expenses'); } catch (e) {} }); try { a.audit('تسجيل مصروف', safe(() => a.expKindLabel(r.kind), r.kind) + ' — ' + money(r.amount) + ' — ' + date + ' (متكرر)'); } catch (e) {} }
 A.recurRun = id => { const r = (A.cfg().recurring || []).find(x => x.id === id); if (!r) return; addExpense(r, r.next <= today() ? r.next : today()); A.mutate(c => { const x = c.recurring.find(y => y.id === id); x.next = nextD(x.next, x.freq); }); A.toast('اتسجّل المصروف ✓'); setTimeout(A.render, 60); };
 A.runRecurring = () => { const c = A.cfg(); if (!c || !A.canEdit()) return; const due = (c.recurring || []).filter(r => r.active !== false && r.mode === 'auto' && r.next && r.next <= today()); if (!due.length) return; let n = 0;
@@ -38583,7 +38795,7 @@ PAGES.zclose = () => {
      <div class="tw" style="margin-top:6px"><table class="t"><thead><tr><th>نوع المستند</th><th class="n">العدد</th><th class="n">دخل الدرج</th><th class="n">خرج من الدرج</th></tr></thead><tbody>
      ${X.hist.map(hh => `<tr><td>${esc(TY[hh.ty] || hh.ty)}</td><td class="n an">${fmt(hh.n)}</td><td class="n an grn">${hh.inn >= 0.005 ? fmt(hh.inn) : ''}</td><td class="n an red">${hh.out >= 0.005 ? fmt(hh.out) : ''}</td></tr>`).join('')}
      <tr><td><b>الصافي قبل اليوم</b></td><td></td><td colspan="2" class="n an"><b class="${X.open < 0 ? 'red' : ''}">${fmt(X.open)}</b></td></tr></tbody></table></div></details>` : ''}
-    ${X.exp < -0.005 || (X.first && X.open < -0.005) ? `<div class="warn zc-neg" style="margin:8px 0 2px;line-height:1.8">الرقم بالسالب لأن ما خرج من درج هذا الفرع في الدفاتر أكثر مما دخله. كل سداد لمورّد أو راتب أو مصروف أو سلفة يُسجَّل «نقدي» في هذا الفرع يُخصم من الدرج، فإذا دُفع من نقود لم تُسجَّل في النظام (نقدية كانت موجودة قبل بدء النظام، أو من المالك، أو من الخزنة الرئيسية دون تحويل) يصير الرصيد في الدفاتر سالباً، والدرج نفسه ليس فيه سالب.
+    ${X.exp < -0.005 || (X.first && X.open < -0.005) ? `<div class="warn zc-neg" style="margin:8px 0 2px;line-height:1.8">الرقم بالسالب لأن ما خرج من درج هذا الفرع في الدفاتر أكثر مما دخله. كل سداد لمورّد أو راتب أو مصروف أو سلفة يُسجَّل «نقدي» في هذا الفرع يُخصم من الدرج، فإذا دُفع من نقود لم تُسجَّل في النظام (نقدية كانت موجودة قبل بدء النظام، أو من المالك، أو من الخزنة الرئيسية دون تحويل) يصير الرصيد في الدفاتر سالباً، والدرج نفسه ليس فيه سالب. عند تسجيل مصروف أو سداد مورّد اختر «دُفع من» (درج الفرع، الخزنة الرئيسية، تحويل بنكي، من جيب المالك) فلا يُخصم من الدرج إلا ما خرج منه فعلاً.
      ${X.first ? 'اكتب المبلغ المعدود فعلاً، ويُقيَّد الفرق في هذا الإقفال على الحساب الذي تختاره، فيبدأ الدرج بعده من رقم صحيح.' : 'إذا دخل الدرج اليوم مبلغ من الخزنة الرئيسية أو من المالك، يسجّله المدير من «الخزنة والبنوك» (تحويل بين حسابين أو إيداع) قبل الإقفال.'}</div>` : ''}
     <div class="kv" style="border-top:2px solid #152a4a;margin-top:6px;padding-top:9px"><b>المتوقع في الدرج الآن</b><b class="an" style="font-size:17px">${fmt(X.exp)}</b></div>
     <p class="sm mut" style="margin:8px 0 0;line-height:1.8">محسوب من الدفاتر: كل حركة نقدية مسجّلة على خزنة الفرع، من مبيعات نقدية وتحصيل ودفعات مقدمة، ومرتجعات ومصروفات وسداد موردين ورواتب وسلف. التحويلات البنكية لا تدخل الدرج.</p>
@@ -38705,6 +38917,143 @@ A.zcPrint = id => {
   setTimeout(() => { try { f.contentWindow.print(); } catch (e) {} setTimeout(() => f.remove(), 2000); }, 300);
 };
 
+/* =====================================================================
+   الأصول الثابتة (المرحلة 7): رفوف، أثاث، سيارة، مولّد، أجهزة. الشراء
+   بيتقيّد على الأصل من المصدر المختار، والإهلاك قسط ثابت كل شهر لحدي ما
+   العمر يخلص (من المحرك: ACC.faSched)، والبيع أو الاستبعاد بيقفل الأصل
+   ويطلّع الربح أو الخسارة. الأصل محفوظ مع المصاريف (kind: 'asset')
+   فبيتزامن ويتنسخ من غير جدول جديد، وما بيظهر في شاشة المصاريف.
+   ===================================================================== */
+const FA_SRC = [['كاش', 'درج الفرع'], ['كاش — الخزنة الرئيسية', 'الخزنة الرئيسية'], ['تحويل', 'تحويل بنكي'], ['من المالك', 'من جيب المالك'], ['رصيد افتتاحي', 'أصل قديم قبل النظام (رصيد افتتاحي)']];
+const faSrcKey = m => A.isOpenPay(m) ? 'رصيد افتتاحي' : A.isOwnerPay(m) ? 'من المالك' : A.isXfer(m) ? 'تحويل' : A.isMainPay(m) ? 'كاش — الخزنة الرئيسية' : 'كاش';
+const faDrawer = m => faSrcKey(m) === 'كاش';
+const faAll = () => (app().state.expenses || []).filter(x => x && x.id && x.kind === 'asset');
+const faById = id => faAll().find(x => x.id === id);
+const faLife = x => { const m = Math.round(num(x.life)) || 0; if (m % 12) return fmt(m) + (m <= 10 ? ' أشهر' : ' شهراً'); const y = m / 12; return y === 1 ? 'سنة' : y === 2 ? 'سنتان' : fmt(y) + (y <= 10 ? ' سنوات' : ' سنة'); };
+const faSave = (rec, del) => { const a = app(); a.setState(s => ({ expenses: del ? (s.expenses || []).filter(y => y.id !== rec.id) : (s.expenses || []).some(y => y.id === rec.id) ? (s.expenses || []).map(y => y.id === rec.id ? rec : y) : [rec, ...(s.expenses || [])] }), () => { try { a.saveNow('expenses'); } catch (e) {} }); };
+const faAudit = (act, txt) => { try { app().audit(act, txt); } catch (e) {} };
+const faMe = () => safe(() => app().currentUser(), '') || '';
+PAGES.assets = () => {
+  const td = today(), ed = A.canEdit(), all = faAll().slice().sort((x, y) => String(y.date || '').localeCompare(String(x.date || '')));
+  const live = all.filter(x => !x.disp), gone = all.filter(x => x.disp);
+  let cost = 0, dep = 0, mon = 0;
+  live.forEach(x => { const F = A.faSched(x); cost += num(x.amount); dep += F.acc; if (!F.done) mon += F.left === 1 ? r2(F.cost - F.mon * (F.life - 1)) : F.mon; });
+  const card = (l, v, sub) => `<div class="card"><div class="sm mut">${l}</div><div class="kpi">${fmt(v)}</div>${sub ? `<div class="sm mut" style="margin-top:4px">${sub}</div>` : ''}</div>`;
+  const row = x => { const F = A.faSched(x), d = x.disp;
+    const st = d ? `<span class="bdg">${num(d.amount) > 0 ? 'مُباع' : 'مُستبعد'} ${fdt(d.date)}</span>` : F.done ? '<span class="bdg g">اكتمل إهلاكه</span>' : F.rows.length ? '<span class="bdg b">يُهلَك</span>' : `<span class="bdg o">أول قسط ${fdt(F.first)}</span>`;
+    return `<tr><td><a class="lk" onclick="ACC.faShow('${x.id}')"><b>${esc(x.name || 'أصل ثابت')}</b></a>${x.note ? `<div class="sm mut">${esc(x.note)}</div>` : ''}</td><td>${fdt(x.date)}</td><td>${esc(A.bName(x.branchId))}</td><td class="n">${N(x.amount)}</td><td>${faLife(x)}</td><td class="n">${N(F.mon)}</td><td class="n">${N(F.acc)}</td><td class="n">${N(F.book)}</td><td>${st}</td></tr>`; };
+  return `<div class="row" style="margin-bottom:12px"><div class="sp"></div>${ed ? '<button class="ab pri" onclick="ACC.faEdit()">＋ أصل جديد</button>' : ''}</div>
+  <div class="note" style="margin-bottom:12px">الأصل الثابت (رفوف، أثاث، سيارة، مولّد، جهاز) لا يُحسب مصروفاً مرة واحدة: يُقيَّد بتكلفته، ثم تُوزَّع التكلفة على عمره قسطاً ثابتاً كل شهر في «مصروف الإهلاك». أول قسط في آخر الشهر التالي للشراء، ولا يُقيَّد الشهر الذي لم ينتهِ بعد. لأصل كان موجوداً قبل النظام اختر «أصل قديم قبل النظام» واكتب قيمته الحالية وعمره الباقي بتاريخ اليوم.</div>
+  <div class="grid g4" style="margin-bottom:12px">${card('تكلفة الأصول القائمة', cost, 'عدد الأصول: ' + live.length)}${card('مجمع الإهلاك', dep, 'حتى ' + fdt(td))}${card('صافي القيمة الدفترية', r2(cost - dep), '')}${card('الإهلاك الشهري الحالي', mon, 'يُقيَّد آخر كل شهر')}</div>
+  ${all.length ? `<div class="tw"><table class="t"><thead><tr><th>الأصل</th><th>تاريخ الشراء</th><th>الفرع</th><th class="n">التكلفة</th><th>العمر</th><th class="n">القسط الشهري</th><th class="n">مجمع الإهلاك</th><th class="n">القيمة الدفترية</th><th>الحالة</th></tr></thead><tbody>${live.concat(gone).map(row).join('')}</tbody></table></div>` : '<div class="card empty">لا توجد أصول ثابتة مسجّلة بعد.</div>'}`;
+};
+A.faShow = id => {
+  const x = faById(id); if (!x) return toast('الأصل غير موجود', 'err');
+  const F = A.faSched(x), ed = A.canEdit(), dp = x.disp, g = dp ? r2(num(dp.amount) - F.book) : 0;
+  const kv = (k, v) => `<div class="kv"><span class="mut">${k}</span><b>${v}</b></div>`;
+  const rows = F.rows.slice(-12).reverse().map(r => `<tr><td>${mName(r.d)}</td><td>${fdt(r.d)}</td><td class="n">${N(r.a)}</td></tr>`).join('');
+  A.modal({ title: esc(x.name || 'أصل ثابت'), body: `${kv('تاريخ الشراء', fdt(x.date))}${kv('دُفع من', esc(A.paySrcName(x.method)))}${kv('الفرع', esc(A.bName(x.branchId)))}${kv('التكلفة', fmt(x.amount))}${kv('العمر', faLife(x))}${kv('القسط الشهري', fmt(F.mon))}${kv('أول قسط', fdt(F.first))}${kv('آخر قسط', fdt(F.end))}${kv('مجمع الإهلاك', fmt(F.acc) + ' (' + F.rows.length + ' من ' + F.life + ' شهراً)')}${kv('القيمة الدفترية', fmt(F.book))}
+    ${dp ? kv(num(dp.amount) > 0 ? 'بيع في' : 'استبعاد في', fdt(dp.date) + (num(dp.amount) > 0 ? ' بمبلغ ' + fmt(dp.amount) + ' — ' + esc(A.paySrcName(dp.method)) : '')) + kv(g >= 0 ? 'ربح البيع' : 'خسارة', fmt(Math.abs(g))) : ''}
+    ${x.note ? `<p class="sm mut" style="margin-top:8px">${esc(x.note)}</p>` : ''}
+    ${rows ? `<div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>الشهر</th><th>تاريخ القيد</th><th class="n">القسط</th></tr></thead><tbody>${rows}</tbody></table></div>${F.rows.length > 12 ? '<p class="sm mut">آخر 12 قسطاً.</p>' : ''}` : '<p class="sm mut" style="margin-top:8px">لم يُقيَّد أي قسط إهلاك بعد.</p>'}`,
+    foot: ed ? `<button class="ab pri" onclick="ACC.close(true);ACC.faEdit('${x.id}')">تعديل</button>${dp ? `<button class="ab" onclick="ACC.close(true);ACC.faUndispose('${x.id}')">إلغاء البيع</button>` : `<button class="ab" onclick="ACC.close(true);ACC.faDispose('${x.id}')">بيع أو استبعاد</button>`}${!F.rows.length && !dp ? `<button class="ab dng" style="margin-inline-start:auto" onclick="ACC.close(true);ACC.faDel('${x.id}')">حذف</button>` : ''}` : '' });
+};
+A.faEdit = id => {
+  if (!A.canEdit()) return toast('محتاج صلاحية «إدارة الحسابات»', 'err');
+  const a = app(), x = id ? faById(id) : null; if (id && !x) return toast('الأصل غير موجود', 'err');
+  // بعد أول قسط إهلاك (أو البيع) ما بيتغيّر إلا الاسم والملاحظة — الأشهر اللي اتقيّدت ما بتتحرّك
+  const lock = !!(x && (A.faSched(x).rows.length || x.disp)), dis = lock ? 'disabled' : '';
+  const v = x || { date: today(), life: 60, method: 'كاش', branchId: a.state.branchId }, yrs = Math.round(num(v.life)) / 12;
+  const ov = A.modal({ title: x ? 'تعديل أصل ثابت' : 'أصل ثابت جديد', body: `<div class="fg">
+    <div class="wa"><label class="f">اسم الأصل</label><input id="fa-n" value="${esc(v.name || '')}" placeholder="مثلاً: رفوف المخزن، مولّد، سيارة التوصيل" autofocus></div>
+    <div><label class="f">التكلفة</label><input type="number" id="fa-a" value="${v.amount || ''}" ${dis}></div>
+    <div><label class="f">تاريخ الشراء</label><input type="date" id="fa-d" value="${esc(v.date || today())}" max="${today()}" ${dis}></div>
+    <div><label class="f">العمر المتوقع (بالسنوات)</label><input type="number" step="0.5" min="0.5" id="fa-l" value="${yrs || 5}" ${dis}></div>
+    <div><label class="f">دُفع من</label><select id="fa-m" ${dis}>${FA_SRC.map(([k, n]) => `<option value="${k}" ${faSrcKey(v.method) === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    <div><label class="f">الفرع</label><select id="fa-b" ${dis}>${A.branchesAll().map(b => `<option value="${b.id}" ${b.id === v.branchId ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>
+    <div class="wa"><label class="f">ملاحظة</label><input id="fa-t" value="${esc(v.note || '')}"></div></div>
+    <p class="sm mut" id="fa-pv" style="margin-top:10px"></p>
+    ${lock ? '<p class="note" style="margin-top:8px">بدأ إهلاك هذا الأصل، فلا يتغيّر بعد الآن إلا الاسم والملاحظة.</p>' : ''}`,
+    foot: `<button class="ab pri" id="fa-s">حفظ</button><button class="ab" onclick="ACC.close()">إلغاء</button>` });
+  const q = k => ov.querySelector('#fa-' + k);
+  const pv = () => { const am = num(q('a').value), lf = Math.round(num(q('l').value) * 12), d = q('d').value;
+    if (!(am > 0) || !(lf >= 1) || !isoOk(d)) { q('pv').textContent = 'اكتب التكلفة والعمر وتاريخ الشراء.'; return; }
+    const G = A.faSched({ amount: am, life: lf, date: d }); q('pv').textContent = 'القسط الشهري ' + fmt(G.mon) + ' لمدة ' + fmt(lf) + ' شهراً: أول قسط ' + fdt(G.first) + ' وآخر قسط ' + fdt(G.end) + '.'; };
+  ['a', 'l', 'd'].forEach(k => { q(k).oninput = pv; q(k).onchange = pv; }); pv();
+  q('s').onclick = () => {
+    const name = q('n').value.trim(), note = q('t').value.trim(), now = Date.now(), me = faMe();
+    if (!name) return toast('اكتب اسم الأصل', 'err');
+    let rec;
+    if (lock) rec = { ...x, name, note, savedTs: now };
+    else {
+      const amount = Math.round(num(q('a').value)), life = Math.round(num(q('l').value) * 12), date = q('d').value, method = q('m').value, bid = q('b').value;
+      if (!(amount > 0)) return toast('اكتب تكلفة الأصل', 'err');
+      if (!(life >= 1)) return toast('اكتب العمر المتوقع بالسنوات', 'err');
+      if (!isoOk(date)) return toast('اختر تاريخ الشراء', 'err');
+      if (date > today()) return toast('تاريخ الشراء لا يكون بعد اليوم', 'err');
+      if (safe(() => a.periodClosed(date), false) || (x && safe(() => a.periodClosed(x.date), false))) return toast(safe(() => a.closedMsg('الأصل'), 'الفترة مقفولة'), 'err');
+      if (x && (faDrawer(x.method) || faDrawer(method)) && !safe(() => a.zGuard(x.ts, x.branchId, 'الأصل «' + (x.name || '') + '»'), true)) return;
+      const ts = x && x.date === date && num(x.ts) ? x.ts : (date === today() ? now : pd(date).getTime());
+      rec = { ...(x || {}), id: x ? x.id : 'fa' + now.toString(36) + Math.random().toString(36).slice(2, 5), kind: 'asset', name, amount, date, ts, life, method, branchId: bid, note, user: x ? (x.user || me) : me, savedTs: now };
+      if (x) { const fv0 = y => ({ a: num(y.amount), m: y.method || '', b: y.branchId || '' }), o = fv0(x), revs = Array.isArray(x.revs) ? x.revs.slice() : [];
+        if (JSON.stringify(o) !== JSON.stringify(fv0(rec))) revs.push({ ts: now, by: me, x: o }); if (revs.length) rec.revs = revs; }
+    }
+    faSave(rec);
+    faAudit(x ? 'تعديل أصل ثابت' : 'تسجيل أصل ثابت', name + ' — ' + money(rec.amount) + ' — ' + rec.date + ' — ' + A.paySrcName(rec.method) + ' — العمر ' + faLife(rec));
+    A.close(true); toast(x ? 'تم حفظ الأصل' : 'تم تسجيل الأصل «' + name + '»'); setTimeout(A.render, 60);
+  };
+};
+A.faDispose = id => {
+  if (!A.canEdit()) return toast('محتاج صلاحية «إدارة الحسابات»', 'err');
+  const a = app(), x = faById(id); if (!x || x.disp) return;
+  const F0 = A.faSched(x), minD = F0.last ? addDays(F0.last, 1) : x.date;
+  const ov = A.modal({ title: 'بيع أو استبعاد — ' + esc(x.name || ''), body: `<div class="fg">
+    <div><label class="f">التاريخ</label><input type="date" id="fd-d" value="${today()}" min="${minD}" max="${today()}"></div>
+    <div><label class="f">مبلغ البيع (صفر = استبعاد بلا مقابل)</label><input type="number" id="fd-a" value="0" min="0"></div>
+    <div><label class="f">استُلم المبلغ في</label><select id="fd-m">${FA_SRC.slice(0, 4).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></div>
+    <div class="wa"><label class="f">ملاحظة</label><input id="fd-t" placeholder="مثلاً: بيعت الرفوف القديمة لجار"></div></div>
+    <p class="sm" id="fd-pv" style="margin-top:10px;line-height:1.8"></p>`,
+    foot: `<button class="ab pri" id="fd-s">تسجيل</button><button class="ab" onclick="ACC.close()">إلغاء</button>` });
+  const q = k => ov.querySelector('#fd-' + k);
+  const calc = () => { const d = q('d').value, pr = r2(num(q('a').value)), F = A.faSched({ ...x, disp: { date: d } }); return { d, pr, F, g: r2(pr - F.book) }; };
+  const pv = () => { const c = calc(); q('pv').innerHTML = !isoOk(c.d) ? 'اختر التاريخ.' : 'القيمة الدفترية يوم ' + fdt(c.d) + ': <b>' + fmt(c.F.book) + '</b> (التكلفة ' + fmt(x.amount) + ' ناقص مجمع الإهلاك ' + fmt(c.F.acc) + ') — '
+    + (Math.abs(c.g) < 0.005 ? 'لا ربح ولا خسارة.' : c.g > 0 ? 'ربح ' + fmt(c.g) + ' في «إيرادات أخرى».' : 'خسارة ' + fmt(-c.g) + ' في «خسائر بيع واستبعاد الأصول».'); };
+  ['d', 'a'].forEach(k => { q(k).oninput = pv; q(k).onchange = pv; }); pv();
+  q('s').onclick = () => {
+    const c = calc(), method = q('m').value;
+    if (!isoOk(c.d)) return toast('اختر التاريخ', 'err');
+    if (c.d < minD) return toast('التاريخ يجب أن يكون بعد آخر قسط إهلاك مُقيَّد (' + fdt(F0.last || x.date) + ')', 'err');
+    if (c.d > today()) return toast('التاريخ لا يكون بعد اليوم', 'err');
+    if (c.pr < 0) return toast('المبلغ لا يكون بالسالب', 'err');
+    if (safe(() => a.periodClosed(c.d), false)) return toast(safe(() => a.closedMsg('البيع'), 'الفترة مقفولة'), 'err');
+    const now = Date.now(), rec = { ...x, disp: { date: c.d, ts: c.d === today() ? now : pd(c.d).getTime(), amount: c.pr, method, note: q('t').value.trim(), by: faMe() }, savedTs: now };
+    faSave(rec);
+    faAudit(c.pr > 0 ? 'بيع أصل ثابت' : 'استبعاد أصل ثابت', (x.name || '') + ' — ' + fdt(c.d) + (c.pr > 0 ? ' — ' + money(c.pr) + ' — ' + A.paySrcName(method) : '') + ' — ' + (c.g >= 0 ? 'ربح ' : 'خسارة ') + money(Math.abs(c.g)));
+    A.close(true); toast(c.pr > 0 ? 'تم تسجيل بيع الأصل' : 'تم استبعاد الأصل'); setTimeout(A.render, 60);
+  };
+};
+A.faUndispose = async id => {
+  if (!A.canEdit()) return toast('محتاج صلاحية «إدارة الحسابات»', 'err');
+  const a = app(), x = faById(id); if (!x || !x.disp) return;
+  if (safe(() => a.periodClosed(x.disp.date), false)) return toast(safe(() => a.closedMsg('البيع'), 'الفترة مقفولة'), 'err');
+  if (num(x.disp.amount) > 0 && faDrawer(x.disp.method) && !safe(() => a.zGuard(x.disp.ts, x.branchId, 'بيع الأصل «' + (x.name || '') + '»'), true)) return;
+  if (!(await A.ask('إلغاء بيع أو استبعاد «' + esc(x.name || '') + '»؟\nيعود الأصل قائماً ويُستكمل إهلاكه من حيث توقّف.', { danger: true, ok: 'إلغاء البيع' }))) return;
+  const rec = { ...x, savedTs: Date.now() }; delete rec.disp;
+  faSave(rec); faAudit('إلغاء بيع أصل ثابت', (x.name || '') + ' — ' + fdt(x.disp.date));
+  toast('عاد الأصل قائماً'); setTimeout(A.render, 60);
+};
+A.faDel = async id => {
+  if (!A.canEdit()) return toast('محتاج صلاحية «إدارة الحسابات»', 'err');
+  const a = app(), x = faById(id); if (!x) return;
+  if (A.faSched(x).rows.length || x.disp) return toast('بدأ إهلاك هذا الأصل فلا يُحذف. سجّل بيعه أو استبعاده بدلاً من ذلك.', 'err');
+  if (safe(() => a.periodClosed(x.date), false)) return toast(safe(() => a.closedMsg('الأصل'), 'الفترة مقفولة'), 'err');
+  if (faDrawer(x.method) && !safe(() => a.zGuard(x.ts, x.branchId, 'الأصل «' + (x.name || '') + '»'), true)) return;
+  if (!(await A.ask('حذف الأصل «' + esc(x.name || '') + '» بتكلفة ' + fmt(x.amount) + '؟\nيُعكس قيد شرائه بتاريخ اليوم.', { danger: true, ok: 'حذف' }))) return;
+  try { A.noteUndo('exp', { ...x, _del: { ts: Date.now(), by: faMe() } }); } catch (e) { console.warn('noteUndo', e); }
+  faSave(x, true); faAudit('حذف أصل ثابت', (x.name || '') + ' — ' + money(x.amount));
+  toast('تم حذف الأصل'); setTimeout(A.render, 60);
+};
+
 /* ---------------- طباعة أمر شراء (للمطلوبة — في الطريق) ---------------- */
 A.printPO = id => { const a = app(), p = (a.state.purchases || []).find(x => x.id === id); if (!p) return; const st = a.state.settings || {};
   const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>أمر شراء ${esc(p.no || '')}</title><style>body{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#152a4a;margin:24px}h1{color:#1d3a63;margin:0}table{width:100%;border-collapse:collapse;margin-top:16px}th{background:#1d3a63;color:#fff;padding:8px;text-align:right}td{padding:7px 8px;border-bottom:1px solid #dbe2ec}.n{direction:ltr;text-align:right;font-family:'IBM Plex Sans',sans-serif}.hd{display:flex;justify-content:space-between;border-bottom:3px solid #c8a24a;padding-bottom:12px}</style></head><body>
@@ -38761,7 +39110,10 @@ const partySums = (L, id) => { const m = {}; (L.byAcc[id] || []).forEach(p => { 
 // المتبقي للموردين زي ما المستندات بتقول: الواصلة = إجماليها − المدفوع، والما واصلة = دفعة مقدّمة (بالسالب)
 // المرحلة 4: مصاريف الشراء المستحقة لجهة تانية أو المدفوعة وقتها ما بتدخل في حساب المورّد
 const offSup = p => sum((p.extras || []).filter(x => x && x.pay && x.pay !== 'sup'), x => num(x.amount));
-function apExpected(s) { let t = 0; (s.purchases || []).forEach(p => { if (!p || !p.id) return; const tot = num(p.totalSdg), paid = num(p.paid); if (p.status === 'received' && tot > 0) t += tot - offSup(p) - paid; else t -= paid; }); return r2(t); }
+// المرحلة 7: المدفوع على مشتريات لسه ما وصلت في «دفعات مقدمة للموردين» — في الذمّة بيفضل بس المقاصة والمرتجع
+const puOther = p => sum((p.payments || []).filter(x => x && (x.method === 'مقاصة' || x.offsetId || x.method === 'مرتجع' || x.returnId)), x => num(x.amount));
+function apExpected(s) { const pre = !!S('supadv'); let t = 0; (s.purchases || []).forEach(p => { if (!p || !p.id) return; const tot = num(p.totalSdg), paid = num(p.paid); if (p.status === 'received' && tot > 0) t += tot - offSup(p) - paid; else t -= pre ? puOther(p) : paid; }); return r2(t); }
+function supadvExpected(s) { let t = 0; (s.purchases || []).forEach(p => { if (!p || !p.id || (p.status === 'received' && num(p.totalSdg) > 0)) return; t += num(p.paid) - puOther(p); }); return r2(t); }
 function loansExpected(s) { return r2(sum(s.loans || [], l => num(l.amount) - sum(l.repaid || [], x => num(x.amount)))); }
 
 /* ---------------- بصمة الفترة المقفولة ---------------- */
@@ -38857,6 +39209,25 @@ function checks(L) {
     const exp = apExpected(s), act = A.bal(S('ap'));
     return { st: Math.abs(exp - act) > 1 ? 'bad' : 'ok', exp, act, msg: Math.abs(exp - act) > 1 ? 'فرق بين المشتريات والدفاتر.' : 'متطابقين. (مصاريف الشحنة محسوبة على المورّد — N7، المرحلة 4)' };
   });
+  // المرحلة 7: الدفعات المقدمة للموردين = المدفوع على فواتير شراء لسه ما وصلت
+  run('supadv', 'الدفعات المقدمة للموردين = المدفوع على مشتريات لم تصل', () => {
+    if (!S('supadv')) return { st: 'warn', msg: 'حساب «دفعات مقدمة للموردين» غير موجود في الدليل.' };
+    const exp = supadvExpected(s), act = A.bal(S('supadv')), off = Math.abs(exp - act) > 1;
+    const rows = (s.purchases || []).filter(p => p && p.id && !(p.status === 'received' && num(p.totalSdg) > 0) && num(p.paid) - puOther(p) > 0.5).map(p => ['#' + (p.no || ''), p.supplier || '', fdt(p.date || ''), r2(num(p.paid) - puOther(p))]);
+    return { st: off ? 'bad' : rows.length ? 'info' : 'ok', exp, act, msg: off ? 'فرق بين المدفوع على المشتريات التي لم تصل والدفاتر.' : rows.length ? rows.length + ' فاتورة شراء مدفوع عليها ولم تصل بعد. يُخصم المدفوع من حساب المورّد عند الاستلام.' : 'لا توجد دفعات مقدمة للموردين.',
+      cols: ['فاتورة الشراء', 'المورّد', 'التاريخ', 'المدفوع مقدماً'], rows, ks: rows.map(() => null) };
+  });
+  // المرحلة 7: الأصول الثابتة ومجمع الإهلاك = شاشة الأصول
+  run('fixed', 'الأصول الثابتة ومجمع الإهلاك = شاشة الأصول', () => {
+    const fa = (s.expenses || []).filter(x => x && x.id && x.kind === 'asset' && !x.disp);
+    let cost = 0, dep = 0; fa.forEach(x => { cost += num(x.amount); dep += A.faSched(x).acc; }); cost = r2(cost); dep = r2(dep);
+    const ac = S('fixed') ? A.bal(S('fixed')) : 0, ad = S('accdep') ? r2(-A.bal(S('accdep'))) : 0;
+    const off = Math.abs(cost - ac) > 1 || Math.abs(dep - ad) > 1;
+    const rows = [['تكلفة الأصول القائمة', cost, ac, r2(ac - cost)], ['مجمع الإهلاك', dep, ad, r2(ad - dep)]];
+    return { st: off ? 'warn' : fa.length ? 'info' : 'ok', exp: r2(cost - dep), act: r2(ac - ad),
+      msg: off ? 'الدفاتر لا تطابق شاشة «الأصول الثابتة» — غالباً قيد يدوي سابق على حساب الأصول أو مجمع الإهلاك. راجع القيود على الحسابين.' : fa.length ? 'عدد الأصول القائمة: ' + fa.length + '، وصافي قيمتها الدفترية ' + fmt(cost - dep) + '.' : 'لا توجد أصول ثابتة مسجّلة.',
+      cols: ['البند', 'شاشة الأصول', 'الدفاتر', 'الفرق'], rows, ks: rows.map(() => null) };
+  });
   run('loans', 'سلف الموظفين = المتبقي من السلف', () => {
     const exp = loansExpected(s), act = A.bal(S('adv'));
     return { st: Math.abs(exp - act) > 1 ? 'bad' : 'ok', exp, act, msg: Math.abs(exp - act) > 1 ? 'قسط اتخصم من راتب وما اتسجّل في السلفة، أو العكس.' : 'متطابقين.' };
@@ -38895,7 +39266,7 @@ function checks(L) {
     const rows = [];
     finals.forEach(v => { if (((v.rows || []).length || num(v.total) > 0) && docOf['sale:' + v.id] == null) rows.push(['فاتورة', lbl(v), fdt(A.isoOf(v.ts)), v.customer || '', num(v.total)]); });
     (s.purchases || []).forEach(p => { if (p && p.status === 'received' && num(p.totalSdg) > 0 && docOf['pu:' + p.id] == null) rows.push(['شراء', '#' + (p.no || ''), fdt(p.date || ''), p.supplier || '', num(p.totalSdg)]); });
-    (s.expenses || []).forEach(x => { if (x && num(x.amount) > 0 && docOf['exp:' + x.id] == null) rows.push(['مصروف', '', fdt(x.date || ''), x.note || '', num(x.amount)]); });
+    (s.expenses || []).forEach(x => { if (!x || !(num(x.amount) > 0)) return; const fa = x.kind === 'asset'; if (docOf[(fa ? 'fa:' : 'exp:') + x.id] == null) rows.push([fa ? 'أصل ثابت' : 'مصروف', '', fdt(x.date || ''), (fa ? x.name : x.note) || '', num(x.amount)]); });
     (s.payroll || []).forEach(r => { if (r && r.paid && num(r.net) + num(r.loanDeduct) > 0 && docOf['sal:' + r.id] == null) rows.push(['راتب', r.month || '', fdt(r.date || ''), safe(() => a.empName(r.empId), ''), num(r.net)]); });
     (s.writeoffs || []).forEach(w => { if (w && w.kind !== 'count' && w.kind !== 'qadj' && !w.cancelled && (w.lines || []).length && docOf['wo:' + w.id] == null) rows.push(['صرف داخلي', '#' + (w.no || ''), fdt(w.date || ''), 'تكلفة الأصناف صفر', num(w.totalCost)]); });
     (s.advances || []).forEach(x => { if (x && num(x.amount) > 0 && docOf['adv:' + x.id] == null) rows.push(['دفعة مقدمة', '#' + (x.no || ''), fdt(A.isoOf(x.ts)), x.customer || x.name || '', num(x.amount)]); });
@@ -39274,6 +39645,53 @@ function T() {
     common(r, X, L, { qty: { 'TST-1': 8 } });
     eq(r, 'سلف الموظفين', raw(L, S('adv')), 200); eq(r, 'الدرج بعد الإقفال', raw(L, cash()), 2800); eq(r, 'عجز وزيادة الخزنة', raw(L, S('cashos')), 0);
   });
+  t('مصدر الدفع: درج الفرع والخزنة الرئيسية والبنك والمالك (المرحلة 7)', r => {
+    const ex = (id, m, a) => ({ id, date: '2026-01-10', ts: tsOf('2026-01-10'), kind: 'rent', amount: a, branchId: B1, method: m });
+    const p = base(0, { id: 'tp71', paid: 5000, payments: [{ id: 'py71', ts: tsOf('2026-01-12'), date: '2026-01-12', amount: 4000, method: 'من المالك', bid: B1 }, { id: 'py72', ts: tsOf('2026-01-13'), date: '2026-01-13', amount: 1000, method: 'كاش — الخزنة الرئيسية', bid: B1 }] });
+    const [X, L] = go({ purchases: [p], expenses: [ex('te71', 'كاش', 100), ex('te72', 'كاش — الخزنة الرئيسية', 200), ex('te73', 'تحويل', 300), ex('te74', 'من المالك', 400)], stock: ST({ 'TST-1': 10 }) });
+    common(r, X, L, { qty: { 'TST-1': 10 } });
+    eq(r, 'درج الفرع', raw(L, cash()), -100); eq(r, 'الخزنة الرئيسية', raw(L, S('cash')), -1200); eq(r, 'البنك', raw(L, bank()), -300);
+    eq(r, 'من جيب المالك (يقلّل المسحوبات)', raw(L, S('draw')), -4400); eq(r, 'ذمم المورّد', -raw(L, S('ap')), 5000);
+  });
+  t('دفعة مقدمة للمورّد قبل وصول البضاعة ثم الاستلام (المرحلة 7)', r => {
+    const ord = base(0, { id: 'tp72', status: 'ordered', paid: 5000, payments: [{ id: 'py73', ts: tsOf('2026-01-05'), date: '2026-01-05', amount: 2000, method: 'تحويل', bid: B1 }] });
+    const [X, L] = go({ purchases: [ord] });
+    common(r, X, L);
+    eq(r, 'دفعات مقدمة للموردين', raw(L, S('supadv')), 5000); eq(r, 'ذمم الموردين قبل الاستلام', raw(L, S('ap')), 0);
+    const rec = Object.assign({}, ord, { status: 'received', recvTs: tsOf('2026-01-20'), recvDate: '2026-01-20', paid: 6000, payments: ord.payments.concat([{ id: 'py74', ts: tsOf('2026-01-25'), date: '2026-01-25', amount: 1000, method: 'كاش', bid: B1 }]) });
+    const [X2, L2] = go({ purchases: [rec], stock: ST({ 'TST-1': 10 }) });
+    common(r, X2, L2, { qty: { 'TST-1': 10 } });
+    eq(r, 'بعد الاستلام: الدفعات المقدمة صفر', raw(L2, S('supadv')), 0); eq(r, 'المتبقي للمورّد', -raw(L2, S('ap')), 4000);
+    eq(r, 'الدفعات المقدمة يوم 15/1', sum(L2.posts.filter(x => x.acc === S('supadv') && x.d <= '2026-01-15'), x => x.a), 5000);
+    const pu = L2.docs.find(d => d.ty === 'pu'); if (!pu || pu.d !== '2026-01-20') { r.st = 'fail'; r.msgs.push('الاستلام لازم يتقيّد يوم 20/1'); }
+    eq(r, 'الخزنة', raw(L2, cash()), -4000); eq(r, 'البنك', raw(L2, bank()), -2000);
+    // فاتورة اتسجّلت واصلة من الأول: ما في دفعة مقدمة
+    const [X3, L3] = go({ purchases: [base(3000, { id: 'tp73' })], stock: ST({ 'TST-1': 10 }) });
+    common(r, X3, L3, { qty: { 'TST-1': 10 } }); if ((L3.byAcc[S('supadv')] || []).length) { r.st = 'fail'; r.msgs.push('فاتورة واصلة من الأول اتقيّد ليها دفعة مقدمة'); }
+  });
+  t('أصل ثابت: الشراء والإهلاك الشهري والبيع والاستبعاد والحذف (المرحلة 7)', r => {
+    const fa = { id: 'tf71', kind: 'asset', name: 'رفوف اختبار', amount: 6000, date: '2026-01-10', ts: tsOf('2026-01-10'), life: 6, method: 'كاش — الخزنة الرئيسية', branchId: B1 };
+    const F = A.faSched(fa);
+    eq(r, 'القسط الشهري', F.mon, 1000); eq(r, 'عدد الأقساط', F.rows.length, 6);
+    if (F.first !== '2026-02-28' || F.end !== '2026-07-31') { r.st = 'fail'; r.msgs.push('أول وآخر قسط: ' + F.first + ' / ' + F.end); }
+    const G = A.faSched({ amount: 1000, life: 3, date: '2026-01-10' }); eq(r, 'القسط الأخير بياخد الباقي', G.rows[2].a, 333.34, 0.001);
+    const [X, L] = go({ expenses: [fa] });
+    common(r, X, L);
+    eq(r, 'الأصول الثابتة', raw(L, S('fixed')), 6000); eq(r, 'مجمع الإهلاك', raw(L, S('accdep')), -6000); eq(r, 'الخزنة الرئيسية', raw(L, S('cash')), -6000);
+    eq(r, 'إهلاك مارس', A.profitRange('2026-03-01', '2026-03-31', '', L).opex, 1000); eq(r, 'يناير بلا إهلاك', A.profitRange('2026-01-01', '2026-01-31', '', L).opex, 0);
+    eq(r, 'مصروف الإهلاك في بند خاص', A.profitRange('2026-01-01', '2026-12-31', '', L).dep, 6000);
+    if (X.app.branchExpenses('all').some(x => x.kind === 'asset')) { r.st = 'fail'; r.msgs.push('الأصل ظهر في شاشة المصاريف'); }
+    // بيع بعد 3 أقساط بـ 3500: القيمة الدفترية 3000 → ربح 500
+    const [X2, L2] = go({ expenses: [Object.assign({}, fa, { id: 'tf72', disp: { date: '2026-05-10', ts: tsOf('2026-05-10'), amount: 3500, method: 'كاش' } })] });
+    common(r, X2, L2);
+    eq(r, 'أقساط قبل البيع', L2.docs.filter(d => d.ty === 'dep').length, 3); eq(r, 'الأصل بعد البيع', raw(L2, S('fixed')), 0); eq(r, 'المجمع بعد البيع', raw(L2, S('accdep')), 0);
+    eq(r, 'ربح البيع', -raw(L2, S('oinc')), 500); eq(r, 'الدرج', raw(L2, cash()), 3500);
+    const [X3, L3] = go({ expenses: [Object.assign({}, fa, { id: 'tf73', disp: { date: '2026-05-10', ts: tsOf('2026-05-10'), amount: 0, method: 'كاش' } })] });
+    common(r, X3, L3); eq(r, 'خسارة الاستبعاد', raw(L3, S('faloss')), 3000);
+    // حذف قبل أول قسط: قيد الشراء وعكسه
+    const now = Date.now(), [X4, L4] = go({}, { voidExp: [Object.assign({}, fa, { id: 'tf74', date: today(), ts: now, _del: { ts: now + 1000, by: 'اختبار' } })] });
+    common(r, X4, L4); eq(r, 'بعد الحذف', raw(L4, S('fixed')), 0); if (!L4.docs.some(d => d.ty === 'del')) { r.st = 'fail'; r.msgs.push('ما في قيد عكس للحذف'); }
+  });
   return R;
 }
 A.runTests = () => { A.ensureCfg(); const R = T(); LAST = { pass: 0, fail: 0, known: 0, pending: 0 }; R.forEach(x => { LAST[x.st]++; }); return R; };
@@ -39297,7 +39715,7 @@ const r2 = x => Math.round((Number(x) || 0) * 100) / 100;
 // ربح فترة بتاريخ القيد — نفس plSum بالظبط، ومعاهو التفصيل وتكلفة كل صنف
 A.profitRange = (from, to, bid, LL) => {
   const L = LL || A.L();
-  const o = { inc: 0, cogs: 0, exp: 0, oi: 0, oe: 0 }, x = { sales: 0, disc: 0, ret: 0, cogsBase: 0, invadj: 0, wages: 0, writeoff: 0 }, items = {}, byAcc = {};
+  const o = { inc: 0, cogs: 0, exp: 0, oi: 0, oe: 0 }, x = { sales: 0, disc: 0, ret: 0, cogsBase: 0, invadj: 0, wages: 0, writeoff: 0, dep: 0 }, items = {}, byAcc = {};
   for (const p of L.posts) {
     if (from && p.d < from) continue; if (to && p.d > to) continue; if (bid && p.bid !== bid) continue;
     const a = A.acc(p.acc); if (!a || !A.isPL(a)) continue;
@@ -39310,6 +39728,7 @@ A.profitRange = (from, to, bid, LL) => {
       case 'invadj': x.invadj += p.a; break;
       case 'wages': x.wages += p.a; break;
       case 'writeoff': x.writeoff += p.a; break;
+      case 'depexp': x.dep += p.a; break;
     }
   }
   const r = { inc: r2(-o.inc), cogs: r2(o.cogs), exp: r2(o.exp), oi: r2(-o.oi), oe: r2(o.oe), itemCost: items, byAcc };
