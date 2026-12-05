@@ -1587,7 +1587,8 @@
             <div style="display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px"><span style="color:#c8a24a">▧</span> حساب اليوم — {{ invTodayLabel }}</div>
             <div style="display:flex;gap:8px">
               <button sc-camel-on-click="{{ invGoTodayBtn }}" style="border:1px solid rgba(200,162,74,.5);background:rgba(200,162,74,.14);color:#e7c987;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">اعرض فواتير اليوم</button>
-              <button sc-camel-on-click="{{ exportInvoices }}" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">⬇ تصدير CSV</button>
+              <button sc-camel-on-click="{{ exportInvoices }}" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">⬇ تصدير Excel</button>
+              <button sc-camel-on-click="{{ xPdf.exportInvoices }}" title="يفتح نافذة الطباعة — اختر «حفظ كـ PDF»" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">PDF</button>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px">
@@ -1889,7 +1890,8 @@
         <div style="background:linear-gradient(160deg,#152a4a,#1d3a63);border-radius:16px;padding:18px 20px;margin-bottom:16px;color:#eaf0fa">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px">
             <div style="display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px"><span style="color:#c8a24a">▨</span> حركة الأصناف — {{ itemRangeLabel }}</div>
-            <button sc-camel-on-click="{{ exportItemSales }}" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">⬇ تصدير CSV</button>
+            <button sc-camel-on-click="{{ exportItemSales }}" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">⬇ تصدير Excel</button>
+            <button sc-camel-on-click="{{ xPdf.exportItemSales }}" title="يفتح نافذة الطباعة — اختر «حفظ كـ PDF»" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">PDF</button>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px">
             <div style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px 14px">
@@ -2202,7 +2204,8 @@
             <sc-raw-select value="{{ auditFilter }}" sc-camel-on-change="{{ onAuditFilter }}" style="padding:10px 12px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:inherit;outline:none;background:#fff">
               <sc-for list="{{ auditActions }}" as="x" hint-placeholder-count="5"><option value="{{ x.a }}">{{ x.a }}</option></sc-for>
             </sc-raw-select>
-            <button sc-camel-on-click="{{ exportAudit }}" style="padding:10px 15px;border:none;border-radius:9px;background:#152a4a;color:#fff;font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer">⬇ تصدير CSV</button>
+            <button sc-camel-on-click="{{ exportAudit }}" style="padding:10px 15px;border:none;border-radius:9px;background:#152a4a;color:#fff;font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer">⬇ تصدير Excel</button>
+            <button sc-camel-on-click="{{ xPdf.exportAudit }}" title="يفتح نافذة الطباعة — اختر «حفظ كـ PDF»" style="padding:10px 15px;border:none;border-radius:9px;background:#152a4a;color:#fff;font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer">PDF</button>
           </div>
           <sc-if value="{{ auditEmptyList }}" hint-placeholder-val="{{ true }}">
             <div style="text-align:center;color:#9aa6ba;padding:40px 12px;font-size:13.5px">لا توجد عمليات مسجّلة بهذا الفلتر.</div>
@@ -3255,7 +3258,8 @@
               <sc-raw-select value="{{ it.cover }}" sc-camel-on-change="{{ it.onCover }}" title="الطلبية تغطي كم يوم؟" style="padding:7px 10px;border:1px solid #cfd8e6;border-radius:9px;font-size:12px;font-family:inherit;outline:none;background:#fff">
                 <sc-for list="{{ it.coverOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.t }}</option></sc-for>
               </sc-raw-select>
-              <button sc-camel-on-click="{{ it.exportStock }}" style="padding:7px 12px;border:1px solid #cfd8e6;background:#fff;border-radius:9px;font-family:inherit;font-size:12px;cursor:pointer;color:#1d3a63">⬇ CSV</button>
+              <button sc-camel-on-click="{{ it.exportStock }}" style="padding:7px 12px;border:1px solid #cfd8e6;background:#fff;border-radius:9px;font-family:inherit;font-size:12px;cursor:pointer;color:#1d3a63">⬇ Excel</button>
+              <button sc-camel-on-click="{{ it.exportStockPdf }}" title="يفتح نافذة الطباعة — اختر «حفظ كـ PDF»" style="padding:7px 12px;border:1px solid #cfd8e6;background:#fff;border-radius:9px;font-family:inherit;font-size:12px;cursor:pointer;color:#1d3a63">PDF</button>
             </div>
             <div style="font-size:11px;color:#9aa6b8;margin-bottom:10px;line-height:1.7">{{ it.kHelp }}</div>
             <sc-if value="{{ it.not_kEmpty }}" hint-placeholder-val="{{ true }}">
@@ -3405,7 +3409,8 @@
                 <sc-for list="{{ shfLocOpts }}" as="b" hint-placeholder-count="2"><option value="{{ b.v }}">{{ b.t }}</option></sc-for>
               </sc-raw-select>
             </sc-if>
-            <button sc-camel-on-click="{{ exportShelves }}" title="كشف بكل صنف ومكانو — تقدر تطبعو من إكسل وتعلّقو" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">⬇ كشف الأماكن CSV</button>
+            <button sc-camel-on-click="{{ exportShelves }}" title="كشف بكل صنف ومكانو — تقدر تطبعو من إكسل وتعلّقو" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">⬇ كشف الأماكن Excel</button>
+            <button sc-camel-on-click="{{ xPdf.exportShelves }}" title="يفتح نافذة الطباعة — اختر «حفظ كـ PDF»" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">PDF</button>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
             <sc-for list="{{ shfStats }}" as="s" hint-placeholder-count="3">
@@ -3813,7 +3818,8 @@
               <button sc-camel-on-click="{{ staffMonthPrev }}" title="الشهر اللي قبله" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 12px;font-family:inherit;font-size:12px;cursor:pointer">‹ السابق</button>
               <input type="month" value="{{ staffMonth }}" sc-camel-on-change="{{ setStaffMonth }}" style="padding:7px 10px;border:1px solid rgba(255,255,255,.22);border-radius:9px;font-size:12.5px;font-family:'IBM Plex Sans',sans-serif;outline:none;background:rgba(255,255,255,.08);color:#eaf0fa">
               <button sc-camel-on-click="{{ staffMonthNext }}" title="الشهر اللي بعده" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 12px;font-family:inherit;font-size:12px;cursor:pointer">التالي ›</button>
-              <button sc-camel-on-click="{{ exportPayroll }}" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">⬇ تصدير CSV</button>
+              <button sc-camel-on-click="{{ exportPayroll }}" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">⬇ تصدير Excel</button>
+              <button sc-camel-on-click="{{ xPdf.exportPayroll }}" title="يفتح نافذة الطباعة — اختر «حفظ كـ PDF»" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">PDF</button>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
@@ -3902,7 +3908,8 @@
               <sc-if value="{{ canAttendNow }}" hint-placeholder-val="{{ true }}">
                 <button sc-camel-on-click="{{ markAllOut }}" title="سجّل خروج كل اللي حاضر دلوقتي" style="border:1px solid #cfd8e6;background:#fff;color:#1d3a63;border-radius:9px;padding:9px 13px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer">🏁 خروج الكل</button>
               </sc-if>
-              <button sc-camel-on-click="{{ exportAttendance }}" style="border:1px solid #cfd8e6;background:#fff;color:#1d3a63;border-radius:9px;padding:9px 13px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer">⬇ كشف الشهر</button>
+              <button sc-camel-on-click="{{ exportAttendance }}" style="border:1px solid #cfd8e6;background:#fff;color:#1d3a63;border-radius:9px;padding:9px 13px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer">⬇ كشف الشهر Excel</button>
+              <button sc-camel-on-click="{{ xPdf.exportAttendance }}" title="يفتح نافذة الطباعة — اختر «حفظ كـ PDF»" style="border:1px solid #cfd8e6;background:#fff;color:#1d3a63;border-radius:9px;padding:9px 13px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer">PDF</button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
               <div style="background:#f4faf6;border:1px solid #dbeee3;border-radius:11px;padding:10px 13px">
@@ -4590,7 +4597,8 @@
               <div style="font-size:11.5px;color:#a9bcd8;margin-top:4px;line-height:1.7">الزبون حوّل أو دفع كاش والبضاعة لسه ما خرجت. الفلوس بتدخل «محصّل اليوم» على طول، وأول ما ياخد بضاعته بتتخصم من فاتورته.</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              <button sc-camel-on-click="{{ exportAdvances }}" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:9px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap">⬇ تصدير CSV</button>
+              <button sc-camel-on-click="{{ exportAdvances }}" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:9px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap">⬇ تصدير Excel</button>
+              <button sc-camel-on-click="{{ xPdf.exportAdvances }}" title="يفتح نافذة الطباعة — اختر «حفظ كـ PDF»" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:9px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap">PDF</button>
               <sc-if value="{{ canManageAdvances }}" hint-placeholder-val="{{ true }}">
                 <button sc-camel-on-click="{{ openAdvNew }}" style="border:none;background:#c8a24a;color:#1a2233;border-radius:10px;padding:11px 18px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap">＋ استلام دفعة مقدمة</button>
               </sc-if>
@@ -4792,7 +4800,8 @@
           <span style="font-size:12px;color:#7d8aa0">{{ profitRangeLabel }}</span>
           <span style="flex:1"></span>
           <button sc-camel-on-click="{{ goCostSettings }}" title="سعر الصرف والشحن والجمارك" style="border:1px solid #cfd8e6;background:#fff;color:#1d3a63;border-radius:9px;padding:9px 13px;font-size:12.5px;font-family:inherit;font-weight:600;cursor:pointer">⚙ أساس التكلفة</button>
-          <button sc-camel-on-click="{{ exportProfit }}" style="border:1px solid #cfd8e6;background:#fff;color:#1d3a63;border-radius:9px;padding:9px 13px;font-size:12.5px;font-family:inherit;font-weight:600;cursor:pointer">⬇ تصدير CSV</button>
+          <button sc-camel-on-click="{{ exportProfit }}" style="border:1px solid #cfd8e6;background:#fff;color:#1d3a63;border-radius:9px;padding:9px 13px;font-size:12.5px;font-family:inherit;font-weight:600;cursor:pointer">⬇ تصدير Excel</button>
+          <button sc-camel-on-click="{{ xPdf.exportProfit }}" title="يفتح نافذة الطباعة — اختر «حفظ كـ PDF»" style="border:1px solid #cfd8e6;background:#fff;color:#1d3a63;border-radius:9px;padding:9px 13px;font-size:12.5px;font-family:inherit;font-weight:600;cursor:pointer">PDF</button>
         </div>
 
         <!-- شلال الربح: من المبيعات لصافي الربح -->
@@ -4948,7 +4957,8 @@
               <sc-if value="{{ canExpense }}" hint-placeholder-val="{{ true }}">
                 <button sc-camel-on-click="{{ newExpense }}" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:8px 15px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer">＋ مصروف</button>
               </sc-if>
-              <button sc-camel-on-click="{{ exportPurchases }}" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:8px 13px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer">⬇ CSV</button>
+              <button sc-camel-on-click="{{ exportPurchases }}" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:8px 13px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer">⬇ Excel</button>
+              <button sc-camel-on-click="{{ xPdf.exportPurchases }}" title="يفتح نافذة الطباعة — اختر «حفظ كـ PDF»" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:8px 13px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer">PDF</button>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
@@ -5464,7 +5474,8 @@
                 <button sc-camel-on-click="{{ newRivalRow }}" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">➕ سطر</button>
                 <button sc-camel-on-click="{{ newRivalSup }}" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">➕ مورّد</button>
               </sc-if>
-              <button sc-camel-on-click="{{ exportRivals }}" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">⬇ تصدير CSV</button>
+              <button sc-camel-on-click="{{ exportRivals }}" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">⬇ تصدير Excel</button>
+              <button sc-camel-on-click="{{ xPdf.exportRivals }}" title="يفتح نافذة الطباعة — اختر «حفظ كـ PDF»" style="border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#dfe7f2;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">PDF</button>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
@@ -15140,12 +15151,7 @@ class Component extends DCLogic {
   exportAudit = () => {
     const rows = [['التاريخ', 'الوقت', 'المستخدم', 'العملية', 'التفاصيل', 'الفرع', 'الجهاز']];
     (this.state.auditLog || []).forEach(a => rows.push([a.date, a.time, a.user, a.action, a.details, a.branch, a.device]));
-    const csv = rows.map(r => r.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'سجل-النشاط-' + new Date().toISOString().slice(0, 10) + '.csv';
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    this.downloadXlsx(rows, 'سجل-النشاط-' + new Date().toISOString().slice(0, 10) + '.xlsx');
     this.toast('تم تصدير سجل النشاط');
   };
   exportBackup = () => {
@@ -16573,12 +16579,7 @@ class Component extends DCLogic {
         att, pen, extra, Math.round(p.deduct || 0), Math.round(p.loanDeduct || 0), Math.round(p.net || 0), p.paid ? 'مصروف' : 'مستحق',
         p.method || '', p.date || '', p.user || '', p.note || '']);
     });
-    const csv = rows.map(r => r.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'رواتب-' + month + '.csv';
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    this.downloadXlsx(rows, 'رواتب-' + month + '.xlsx');
     this.audit('تصدير الرواتب', list.length + ' راتب — ' + this.monthLabel(month));
     this.toast('تم تصدير ' + list.length + ' راتب');
   };
@@ -16610,12 +16611,7 @@ class Component extends DCLogic {
           t.worked ? (Math.round(t.worked / 6) / 10) : '', a.note || '', a.user || '']);
       });
     });
-    const csv = rows.map(x => x.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
-    const a2 = document.createElement('a');
-    a2.href = URL.createObjectURL(blob);
-    a2.download = 'حضور-' + month + '.csv';
-    a2.click(); setTimeout(() => URL.revokeObjectURL(a2.href), 2000);
+    this.downloadXlsx(rows, 'حضور-' + month + '.xlsx');
     this.audit('تصدير كشف الحضور', list.length + ' موظف — ' + this.monthLabel(month));
     this.toast('تم تصدير كشف حضور ' + list.length + ' موظف');
   };
@@ -19148,13 +19144,7 @@ class Component extends DCLogic {
       a.note || '', (a.links || []).map(l => '#' + (l.invNo || '—') + ' (' + l.amount + ')').join(' / '),
       a.user || '', a.branchName || ''
     ]));
-    const csv = rows.map(r => r.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
-    const a2 = document.createElement('a');
-    a2.href = URL.createObjectURL(blob);
-    a2.download = 'الدفعات-المقدمة-' + this.localIso() + '.csv';
-    a2.click();
-    setTimeout(() => URL.revokeObjectURL(a2.href), 2000);
+    this.downloadXlsx(rows, 'الدفعات-المقدمة-' + this.localIso() + '.xlsx');
     this.toast('تم تصدير ' + v.rows.length + ' دفعة');
   };
 
@@ -25679,15 +25669,148 @@ class Component extends DCLogic {
     this.audit('تصدير الأرباح', b.range.label + ' — صافي ' + this.money(b.net));
     this.toast('تم تصدير كشف الأرباح');
   };
-  // كاتب CSV واحد للكل — BOM عشان إكسل يقرا العربي صح
-  downloadCsv(rows, name) {
-    const csv = rows.map(r => (r || []).map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+  // =====================================================================
+  //  المرحلة 8: تصدير إكسل حقيقي (.xlsx) و PDF — من غير مكتبة ولا إنترنت
+  //  ملف .xlsx = ZIP فيه شوية XML. بنكتبو «مخزّن» (من غير ضغط) مع CRC32:
+  //  إكسل وجوجل شيت والتلفون بيفتحوه، العربي سليم، الأرقام أرقام (بتتجمع)،
+  //  الورقة من اليمين لليسار، وصف رأس الجدول عريض ومثبّت.
+  //  شكل الصفوف: صف بخانة واحدة = عنوان، صف فاضي = فاصل، أول صف كلو كلام بعدهم = رأس جدول.
+  //  نفس الصفوف بتطلع PDF: صفحة A4 مرتبة ← نافذة الطباعة ← «حفظ كـ PDF».
+  // =====================================================================
+  xBlocks(rows) {
+    const out = []; let head = true;
+    (rows || []).forEach(r => {
+      const c = (Array.isArray(r) ? r : []).map(v => (v == null || (typeof v === 'number' && !isFinite(v))) ? '' : v);
+      if (!c.some(v => v !== '')) { out.push({ k: 'gap', c: [] }); head = true; return; }
+      if (c.length === 1 && typeof c[0] === 'string') { out.push({ k: 'title', c }); head = true; return; }
+      if (head && c.every(v => typeof v === 'string')) { out.push({ k: 'head', c }); head = false; return; }
+      head = false; out.push({ k: 'row', c });
+    });
+    while (out.length && out[out.length - 1].k === 'gap') out.pop();
+    return out;
+  }
+  xZip(files) {
+    const T = Component._xCrcT || (Component._xCrcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })());
+    const crc = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    const enc = new TextEncoder(), parts = [], cen = [], d = new Date();
+    const tm = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF, dt = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF;
+    let off = 0;
+    files.forEach(f => {
+      const nm = enc.encode(f.name), data = enc.encode(f.data), c = crc(data);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, tm, true); h.setUint16(12, dt, true);
+      h.setUint32(14, c, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+      parts.push(new Uint8Array(h.buffer), nm, data);
+      const e = new DataView(new ArrayBuffer(46));
+      e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint16(8, 0x0800, true); e.setUint16(10, 0, true); e.setUint16(12, tm, true); e.setUint16(14, dt, true);
+      e.setUint32(16, c, true); e.setUint32(20, data.length, true); e.setUint32(24, data.length, true); e.setUint16(28, nm.length, true);
+      e.setUint16(30, 0, true); e.setUint16(32, 0, true); e.setUint16(34, 0, true); e.setUint16(36, 0, true); e.setUint32(38, 0, true); e.setUint32(42, off, true);
+      cen.push(new Uint8Array(e.buffer), nm);
+      off += 30 + nm.length + data.length;
+    });
+    const cl = cen.reduce((s, x) => s + x.length, 0), z = new DataView(new ArrayBuffer(22));
+    z.setUint32(0, 0x06054b50, true); z.setUint16(4, 0, true); z.setUint16(6, 0, true); z.setUint16(8, files.length, true); z.setUint16(10, files.length, true);
+    z.setUint32(12, cl, true); z.setUint32(16, off, true); z.setUint16(20, 0, true);
+    return new Blob(parts.concat(cen, [new Uint8Array(z.buffer)]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  xlsxBlob(rows, sheet) {
+    const esc = s => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    const col = i => { let s = ''; for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
+    const B = this.xBlocks(rows), nc = Math.max(1, ...B.map(b => b.c.length)), wid = new Array(nc).fill(9);
+    let headAt = 0;
+    const sd = B.map((b, ri) => {
+      const rn = ri + 1;
+      if (b.k === 'head' && !headAt) headAt = rn;
+      return '<row r="' + rn + '">' + b.c.map((v, ci) => {
+        const ref = col(ci) + rn, st = b.k === 'title' ? 1 : b.k === 'head' ? 2 : 0;
+        if (typeof v === 'number') {
+          const n = Math.round(v * 100) / 100;
+          if (b.k !== 'title') wid[ci] = Math.max(wid[ci], Math.min(24, this.fmt(n).length + 3));
+          return '<c r="' + ref + '" s="' + (st || (Number.isInteger(n) ? 3 : 4)) + '"><v>' + n + '</v></c>';
+        }
+        const s = String(v); if (s === '') return '';
+        if (b.k !== 'title') wid[ci] = Math.max(wid[ci], Math.min(60, s.length + 2));
+        return '<c r="' + ref + '" t="inlineStr"' + (st ? ' s="' + st + '"' : '') + '><is><t xml:space="preserve">' + esc(s) + '</t></is></c>';
+      }).join('') + '</row>';
+    }).join('');
+    const NS = 'http://schemas.openxmlformats.org/', X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+    const pane = headAt && headAt <= 6 ? '<pane ySplit="' + headAt + '" topLeftCell="A' + (headAt + 1) + '" activePane="bottomLeft" state="frozen"/>' : '';
+    const ws = X + '<worksheet xmlns="' + NS + 'spreadsheetml/2006/main" xmlns:r="' + NS + 'officeDocument/2006/relationships"><sheetViews><sheetView rightToLeft="1" workbookViewId="0">' + pane + '</sheetView></sheetViews>'
+      + '<sheetFormatPr defaultRowHeight="16"/><cols>' + wid.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols>'
+      + '<sheetData>' + sd + '</sheetData></worksheet>';
+    const styles = X + '<styleSheet xmlns="' + NS + 'spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="13"/><color rgb="FF152A4A"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts>'
+      + '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF152A4A"/><bgColor indexed="64"/></patternFill></fill></fills>'
+      + '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+      + '<cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'
+      + '<xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>'
+      + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+    const name = esc(String(sheet || 'تقرير').replace(/[\\/?*[\]:]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31) || 'تقرير');
+    return this.xZip([
+      { name: '[Content_Types].xml', data: X + '<Types xmlns="' + NS + 'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+        + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
+      { name: '_rels/.rels', data: X + '<Relationships xmlns="' + NS + 'package/2006/relationships"><Relationship Id="rId1" Type="' + NS + 'officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { name: 'xl/workbook.xml', data: X + '<workbook xmlns="' + NS + 'spreadsheetml/2006/main" xmlns:r="' + NS + 'officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets><sheet name="' + name + '" sheetId="1" r:id="rId1"/></sheets></workbook>' },
+      { name: 'xl/_rels/workbook.xml.rels', data: X + '<Relationships xmlns="' + NS + 'package/2006/relationships"><Relationship Id="rId1" Type="' + NS + 'officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="' + NS + 'officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+      { name: 'xl/worksheets/sheet1.xml', data: ws },
+      { name: 'xl/styles.xml', data: styles }
+    ]);
+  }
+  // عنوان الملف للـ PDF: «الفواتير-2026-12-01» ← «الفواتير — 2026-12-01»
+  xTitle(name) { const m = String(name).match(/^(.*?)-(\d{4}-\d{2}(?:-\d{2})?)$/); return m ? m[1].replace(/-/g, ' ') + ' — ' + m[2] : String(name).replace(/-/g, ' '); }
+  // كل التصدير بيمر من هنا: إكسل، أو PDF لو الزر زر PDF (asPdf)
+  downloadXlsx(rows, name, title) {
+    const fn = String(name || 'تصدير').replace(/\.(csv|xlsx)$/i, '');
+    if (this._asPdf) return this.printRows(rows, title || this.xTitle(fn));
+    let blob;
+    try { blob = this.xlsxBlob(rows, this.xTitle(fn).split(' — ')[0]); } catch (e) { console.warn('xlsx', e); return this.downloadCsvRaw(rows, fn + '.csv'); }
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    a.href = URL.createObjectURL(blob); a.download = fn + '.xlsx';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
+  downloadCsv(rows, name) { return this.downloadXlsx(rows, name); }
+  // احتياط لو المتصفح ما قدر يبني الملف: CSV زي زمان (BOM عشان إكسل يقرا العربي)
+  downloadCsvRaw(rows, name) {
+    const csv = rows.map(r => (r || []).map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })); a.download = name;
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  asPdf = (fn) => () => { this._asPdf = true; try { fn(); } finally { this._asPdf = false; } };
+  printRows(rows, title) {
+    const B = this.xBlocks(rows), e = v => this.htmlEsc(v), st = this.state.settings || {};
+    if (!B.some(b => b.k === 'row' || b.k === 'head')) return this.toast('لا توجد بيانات للطباعة', 'err');
+    const nc = Math.max(1, ...B.map(b => b.c.length));
+    const nf = v => Number.isInteger(Math.round(v * 100) / 100) ? this.fmt(v) : (Math.round(v * 100) / 100).toLocaleString('en-US');
+    let html = '', open = false;
+    const close = () => { if (open) { html += '</tbody></table>'; open = false; } };
+    B.forEach(b => {
+      if (b.k === 'gap') return close();
+      if (b.k === 'title') { close(); html += '<h3>' + e(b.c[0]) + '</h3>'; return; }
+      if (b.k === 'head') { close(); html += '<table><thead><tr>' + b.c.map(c => '<th>' + e(c) + '</th>').join('') + '</tr></thead><tbody>'; open = true; return; }
+      if (!open) { html += '<table><tbody>'; open = true; }
+      html += '<tr>' + b.c.map(c => typeof c === 'number' ? '<td class="n">' + nf(c) + '</td>' : '<td>' + e(c) + '</td>').join('') + '</tr>';
+    });
+    close();
+    const d = new Date(), stamp = this.localIso() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    const br = this.currentBranch(), fs = nc > 11 ? 9.5 : nc > 7 ? 10.5 : 11.5;
+    const css = '@page{size:A4 ' + (nc > 7 ? 'landscape' : 'portrait') + ';margin:10mm 8mm}*{box-sizing:border-box}'
+      + 'body{margin:0;font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;color:#1a2233;direction:rtl;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+      + '.hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #152a4a;padding-bottom:6px;margin-bottom:8px}.ttl{font-size:17px;font-weight:700;color:#152a4a}.co{font-size:11.5px;color:#5a6577}'
+      + 'h3{font-size:13.5px;color:#152a4a;margin:12px 0 6px}table{width:100%;border-collapse:collapse;font-size:' + fs + 'px;margin-bottom:8px}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}'
+      + 'th{background:#152a4a;color:#fff;padding:5px 4px;font-weight:600;text-align:right}td{border-bottom:1px solid #dbe2ec;padding:4px}'
+      + 'td.n{direction:ltr;text-align:left;font-family:"IBM Plex Sans",Consolas,sans-serif;white-space:nowrap}tbody tr:nth-child(even) td{background:#f6f8fb}';
+    const doc = '<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>' + e(title) + '</title><style>' + css + '</style></head><body>'
+      + '<div class="hd"><div><div class="ttl">' + e(title) + '</div><div class="co">' + e(st.companyName || '') + (br && br !== '—' ? ' — ' + e(br) : '') + '</div></div><div class="co">طُبع ' + e(stamp) + '</div></div>'
+      + html + '</body></html>';
+    try {
+      const old = document.getElementById('xp-print-frame'); if (old) old.remove();
+      const fr = document.createElement('iframe'); fr.id = 'xp-print-frame'; fr.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px';
+      document.body.appendChild(fr); const w = fr.contentDocument; w.open(); w.write(doc); w.close();
+      setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (x) { this.toast('تعذّرت الطباعة', 'err'); } }, 350);
+      this.toast('اختر «حفظ كـ PDF» في نافذة الطباعة');
+    } catch (x) { this.toast('تعذّرت الطباعة', 'err'); }
   }
 
   // =====================================================================
@@ -27262,14 +27385,7 @@ class Component extends DCLogic {
   exportRivals = () => {
     const v = this.rivalView();
     const head = ['المورّد', 'الصنف', 'رقم القطعة', 'نوع السيارة/القسم', 'السعر'];
-    const lines = [head.join(',')].concat(v.rows.map(r => [r.supName, r.ar, r.pn, r.ref, r.price]
-      .map(x => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"').join(',')));
-    const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'اسعار-المنافسين-' + this.localIso() + '.csv';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    this.downloadXlsx([head].concat(v.rows.map(r => [r.supName, r.ar, r.pn, r.ref, typeof r.price === 'number' ? r.price : (Number(r.price) || r.price || '')])), 'اسعار-المنافسين-' + this.localIso() + '.xlsx');
     this.toast('تم تصدير ' + v.total + ' سطر');
   };
 
@@ -29458,6 +29574,7 @@ class Component extends DCLogic {
     it.kMore = (st[sf] || []).length > 200 ? 'بيظهر أول ٢٠٠ من ' + (st[sf] || []).length : '';
     it.kHelp = 'معدل البيع = ٦٠٪ آخر ٣٠ يوم + ٤٠٪ آخر ٩٠ يوم (حبة/يوم). الكمية المقترحة = معدل البيع × أيام التغطية − الموجود (وعلى الأقل تعدّي حد الطلب). البضاعة اللي في الطريق ما محسوبة — راجعها قبل ما تطلب.';
     it.exportStock = () => this.intelExportStock(sf, st);
+    it.exportStockPdf = this.asPdf(() => this.intelExportStock(sf, st));
 
     // ===== المالية =====
     const fi = B.fin;
@@ -29547,11 +29664,7 @@ class Component extends DCLogic {
     const lab = (Component.INTEL_STOCK_F.find(x => x[0] === sf) || ['', sf])[1];
     const rows = [['الصنف', 'رقم القطعة', 'الموجود', 'حد الطلب', 'مباع ٣٠ يوم', 'مباع ٩٠ يوم', 'معدل/شهر', 'يكفي (يوم)', 'الكمية المقترحة', 'تكلفة الحبة', 'آخر بيع', 'هامش ٩٠ يوم %']];
     list.forEach(r => rows.push([r.ar, r.pn, r.qty, r.min, r.a30, r.a90, Math.round(r.vel * 300) / 10, r.coverDays == null ? '' : Math.round(r.coverDays), r.reorder, Math.round(r.lc), r.last, r.marginPct == null ? '' : r.marginPct]));
-    const csv = rows.map(r => r.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'BI-' + lab + '-' + this.localIso() + '.csv';
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    this.downloadXlsx(rows, 'BI-' + lab + '-' + this.localIso() + '.xlsx');
     this.audit('تصدير', 'Business Intelligence — ' + lab + ' (' + list.length + ' صنف)');
   }
 
@@ -30837,12 +30950,7 @@ class Component extends DCLogic {
       v.payment || '', v.dueDate || '', v.createdBy || v.employee || '', v.branchName || '',
       [v.edited ? 'معدّلة' : '', v.backdated ? 'مُدخلة بتاريخ قديم' : ''].filter(Boolean).join(' + ')
     ]));
-    const csv = rows.map(r => r.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'الفواتير-' + (b.range.from || 'الكل') + '.csv';
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    this.downloadXlsx(rows, 'الفواتير-' + (b.range.from || 'الكل') + '.xlsx');
     this.audit('تصدير الفواتير', b.list.length + ' مستند — ' + b.range.label);
     this.toast('تم تصدير ' + b.list.length + ' مستند');
   };
@@ -31013,12 +31121,7 @@ class Component extends DCLogic {
       if (showCost) line.push(Math.round(it.cost), Math.round(it.profit));
       rows.push(line);
     });
-    const csv = rows.map(r => r.map(c => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'الأصناف-المباعة-' + (b.range.from || 'الكل') + '.csv';
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    this.downloadXlsx(rows, 'الأصناف-المباعة-' + (b.range.from || 'الكل') + '.xlsx');
     this.audit('تصدير الأصناف المباعة', b.rows.length + ' صنف — ' + b.range.label);
     this.toast('تم تصدير ' + b.rows.length + ' صنف');
   };
@@ -34932,6 +35035,8 @@ class Component extends DCLogic {
     out.invResetFilters = this.invResetFilters;
     out.invGoTodayBtn = this.invGoToday;
     out.exportInvoices = this.exportInvoices;
+    // المرحلة 8: زر PDF جنب كل تصدير — نفس صفوف الإكسل في صفحة A4 ← نافذة الطباعة ← «حفظ كـ PDF»
+    out.xPdf = { exportInvoices: this.asPdf(this.exportInvoices), exportItemSales: this.asPdf(this.exportItemSales), exportAudit: this.asPdf(this.exportAudit), exportShelves: this.asPdf(this.exportShelves), exportPayroll: this.asPdf(this.exportPayroll), exportAttendance: this.asPdf(this.exportAttendance), exportAdvances: this.asPdf(this.exportAdvances), exportProfit: this.asPdf(this.exportProfit), exportPurchases: this.asPdf(this.exportPurchases), exportRivals: this.asPdf(this.exportRivals) };
 
     // ---- القائمة والإجماليات ----
     const bk = this.invoiceBook({ scope: iScope, period: S.invPeriod, day: S.invDay,
@@ -38692,10 +38797,16 @@ function repTable(o) {
   return `<table class="rt"><thead><tr>${o.cols.map((c, i) => `<th class="${i && (!o.nc || o.nc.includes(i)) ? 'n' : ''}">${c}</th>`).join('')}</tr></thead><tbody>${o.rows.map(r => `<tr class="${r.cls || ''}">${r.c.map((c, i) => cell(c, i, r.lvl)).join('')}</tr>`).join('')}</tbody></table>`;
 }
 A.printRep = () => { document.body.classList.add('acx-printing'); setTimeout(() => { window.print(); setTimeout(() => document.body.classList.remove('acx-printing'), 500); }, 50); };
-A.repCSV = () => { if (!LAST) return; const o = LAST.o; const rows = [o.cols.map(c => String(c).replace(/<[^>]+>/g, ''))];
-  (o.rows || []).forEach(r => rows.push(r.c.map(c => c == null ? '' : typeof c === 'number' ? r2(c) : typeof c === 'object' ? (c.n != null ? r2(c.n) : String(c.t ?? c.h ?? '').replace(/<[^>]+>/g, '')) : c)));
-  const csv = '﻿' + rows.map(r => r.map(c => { const s = String(c ?? ''); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n');
-  const b = new Blob([csv], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = LAST.k + '-' + today() + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400); };
+// المرحلة 8: «Excel» بقى ملف .xlsx حقيقي — اسم التقرير والشركة والفترة فوق، والجدول تحت (الأرقام أرقام)
+A.repCSV = () => { if (!LAST) return; const o = LAST.o, k = LAST.k, s = rst(k), asof = ASOF.includes(k), [f, t] = rrange(s);
+  const per = o.per || (asof ? 'حتى ' + fdt(s.asof) : f ? 'من ' + fdt(f) + ' إلى ' + fdt(t) : 'كل الفترات');
+  const strip = v => String(v ?? '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+  const co = strip(safe(() => app().state.settings.companyName, '') || safe(() => app().state.settings.company, '') || '');
+  const rows = [[RN[k] || k], [(co ? co + ' — ' : '') + strip(per) + (s.bid ? ' — ' + A.bName(s.bid) : '')], [], (o.cols || []).map(c => strip(c))];
+  (o.rows || []).forEach(r => rows.push(r.c.map((c, i) => { const v = c == null ? '' : typeof c === 'number' ? r2(c) : typeof c === 'object' ? (c.n != null ? r2(c.n) : strip(c.t ?? c.h ?? '')) : c;
+    return i === 0 && r.lvl && typeof v === 'string' ? '   '.repeat(r.lvl) + v : v; })));
+  if (o.note) rows.push([], [strip(o.note)]);
+  app().downloadXlsx(rows, (RN[k] || k) + '-' + today() + '.xlsx'); };
 
 /* ---------------- حسابات مساعدة ---------------- */
 function sums(from, to, bid) { const m = {}; for (const p of A.L().posts) { if (from && p.d < from) continue; if (to && p.d > to) continue; if (bid && p.bid !== bid) continue; m[p.acc] = (m[p.acc] || 0) + p.a; } return m; }
