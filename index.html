@@ -149,6 +149,7 @@
   .ic-wallet{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 7V5.5A1.5 1.5 0 0 0 17.5 4H5a2 2 0 0 0 0 4h14a1 1 0 0 1 1 1v3'/%3E%3Cpath d='M3 6v12a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-3'/%3E%3Cpath d='M21 12v4h-4a2 2 0 0 1 0-4z'/%3E%3C/svg%3E")}
   .ic-warehouse{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 21V8l9-5 9 5v13'/%3E%3Cpath d='M7 21v-8h10v8M7 17h10'/%3E%3C/svg%3E")}
   .ic-x{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6L6 18M6 6l12 12'/%3E%3C/svg%3E")}
+  .ic-lock{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E")}
   /*ic-end*/
   /* علامة الكتابة (المؤشر «I» والخط اللي بينبض) في خانات الكتابة والبحث بس (2026-09-28،
      «ما داير لمن ادوس في اي شي يعمل لي علامة كأني داير اكتب»). الضغط على نص عادي أو
@@ -744,11 +745,13 @@
         <sc-if value="{{ hasMuted }}" hint-placeholder-val="{{ false }}">
           <button sc-camel-on-click="{{ goAlertSettings }}" title="{{ mutedTitle }}" style="font-size:12px;font-weight:500;padding:4px 10px;border-radius:20px;border:1px solid #f0dcb4;background:#fff7e9;color:#b9822a;white-space:nowrap;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px"><span class="ic ic-belloff" style="width:14px;height:14px"></span>{{ mutedLabel }}</button>
         </sc-if>
+        <sc-if value="{{ bkNeedChip }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ bkGrant }}" title="اضغط ليسمح المتصفح بحفظ النسخة اليومية في المجلد" style="font-size:12px;font-weight:500;padding:4px 10px;border-radius:20px;border:1px solid #f0dcb4;background:#fff7e9;color:#b9822a;white-space:nowrap;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px"><span class="ic ic-safe" style="width:14px;height:14px"></span>النسخة اليومية تحتاج إذناً</button></sc-if>
         <button sc-camel-on-click="{{ openBranchPicker }}" title="الفرع الذي تعمل عليه — اضغط للتبديل" style="display:flex;align-items:center;gap:8px;border:1px solid #d8e0eb;background:#fff;border-radius:8px;padding:8px 12px;font-family:inherit;font-size:13px;cursor:pointer;color:#1d3a63" style-hover="border-color:#c8a24a;background:#fffdf7">
           <span class="ic ic-store" style="color:#a9852f"></span><span style="font-weight:500">{{ branchLabel }}</span>
           <sc-if value="{{ hasBranches }}" hint-placeholder-val="{{ true }}"><span class="ic ic-down" style="color:#7d8aa0;width:14px;height:14px"></span></sc-if>
         </button>
         <div style="text-align:left;font-family:'IBM Plex Sans',sans-serif;font-size:13px;color:#7d8aa0;padding:0 4px">{{ todayLabel }}</div>
+        <sc-if value="{{ lk.canLock }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ lk.lockNow }}" title="قفل الشاشة الآن" style="border:1px solid #d8e0eb;background:#fff;border-radius:8px;padding:8px 10px;font-family:inherit;font-size:13px;cursor:pointer;color:#1d3a63;display:inline-flex;align-items:center;gap:6px"><span class="ic ic-lock" style="width:14px;height:14px"></span>قفل</button></sc-if>
         <button sc-camel-on-click="{{ switchUser }}" title="تبديل المستخدم" style="border:1px solid #d8e0eb;background:#fff;border-radius:8px;padding:8px 12px;font-family:inherit;font-size:13px;cursor:pointer;color:#1d3a63;display:inline-flex;align-items:center;gap:6px"><span class="ic ic-repeat" style="width:14px;height:14px"></span>{{ roleLabel }}</button>
         <div style="width:36px;height:36px;border-radius:50%;background:#152a4a;color:#c8a24a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">{{ userInitial }}</div>
         <div style="line-height:1.2">
@@ -6201,9 +6204,25 @@
               <div style="font-size:12px;color:#7d8aa0;margin-bottom:14px">لديك {{ statProducts }} صنف • {{ statInvoices }} فاتورة نهائية • {{ statQuotes }} عرض سعر • {{ statCustomers }} عميل مسجّل</div>
               <div style="display:flex;flex-wrap:wrap;gap:10px">
                 <button sc-camel-on-click="{{ exportBackup }}" style="padding:10px 16px;border:none;border-radius:9px;background:#152a4a;color:#fff;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer">⬇ تصدير نسخة احتياطية</button>
-                <label style="padding:10px 16px;border:1px solid #cfd8e6;border-radius:9px;background:#fff;color:#1d3a63;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer">⬆ استيراد نسخة<input type="file" accept="application/json" sc-camel-on-change="{{ importBackup }}" style="display:none"></label>
+                <label style="padding:10px 16px;border:1px solid #cfd8e6;border-radius:9px;background:#fff;color:#1d3a63;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer">⬆ استيراد نسخة<input type="file" accept="application/json,.json,.gz,application/gzip" sc-camel-on-change="{{ importBackup }}" style="display:none"></label>
                 <button sc-camel-on-click="{{ clearSales }}" style="padding:10px 16px;border:1px solid #e6d3a3;border-radius:9px;background:#fffaf0;color:#b9822a;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer">حذف المبيعات فقط</button>
                 <button sc-camel-on-click="{{ factoryReset }}" style="padding:10px 16px;border:1px solid #e6b4ad;border-radius:9px;background:#fff;color:#c0392b;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer">تفريغ كل البيانات</button>
+              </div>
+
+              <!-- المرحلة 9: نسخة يومية في مجلد (OneDrive) — بيانات الجهاز + كل جداول القاعدة -->
+              <div style="border-top:1px solid #eef2f7;margin-top:16px;padding-top:14px">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap">
+                  <div style="font-weight:700;font-size:13px;flex:1">نسخة يومية في مجلد (OneDrive)</div>
+                  <sc-if value="{{ bk.hasDir }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ bk.runNow }}" style="padding:7px 13px;border:1px solid #cfd8e6;border-radius:8px;background:#fff;color:#1d3a63;font-family:inherit;font-weight:600;font-size:12px;cursor:pointer">{{ bk.runLabel }}</button></sc-if>
+                </div>
+                <div style="font-size:11.5px;color:#9aa6ba;margin-bottom:10px;line-height:1.7">كل يوم يُحفظ في المجلد ملف واحد فيه بيانات هذا الجهاز وكل بيانات المحل من القاعدة المركزية. اختر مجلداً داخل OneDrive ليُرفع تلقائياً ويبقى محفوظاً حتى لو تعطّل الجهاز. يُحتفظ بآخر 30 يوماً وأول نسخة من كل شهر، والاستعادة من «⬆ استيراد نسخة».</div>
+                <div style="{{ bk.boxStyle }}">{{ bk.status }}</div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+                  <sc-if value="{{ bk.sup }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ bk.pick }}" style="padding:8px 14px;border:none;border-radius:8px;background:#152a4a;color:#fff;font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer">{{ bk.pickLabel }}</button></sc-if>
+                  <sc-if value="{{ bk.needPerm }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ bk.grant }}" style="padding:8px 14px;border:1px solid #f0dcb4;border-radius:8px;background:#fff7e9;color:#b9822a;font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer">السماح بالكتابة في المجلد</button></sc-if>
+                  <button sc-camel-on-click="{{ bk.download }}" style="padding:8px 14px;border:1px solid #cfd8e6;border-radius:8px;background:#fff;color:#1d3a63;font-family:inherit;font-weight:600;font-size:12.5px;cursor:pointer">{{ bk.dlLabel }}</button>
+                  <sc-if value="{{ bk.hasDir }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ bk.forget }}" style="padding:8px 12px;border:none;background:none;color:#9aa6ba;font-family:inherit;font-size:12px;cursor:pointer">إيقاف</button></sc-if>
+                </div>
               </div>
 
               <div style="border-top:1px solid #eef2f7;margin-top:16px;padding-top:14px">
@@ -6239,7 +6258,16 @@
                     <div style="font-weight:700;font-size:14px;flex:1;display:flex;align-items:center;gap:7px"><span style="color:#c8a24a">◐</span> المستخدمون ({{ usersCount }})</div>
                     <button sc-camel-on-click="{{ addUser }}" style="padding:7px 13px;border:1px solid #cfd8e6;border-radius:8px;background:#fff;color:#1d3a63;font-family:inherit;font-weight:600;font-size:12px;cursor:pointer">+ إضافة مستخدم</button>
                   </div>
-                  <div style="font-size:11.5px;color:#9aa6ba;margin-bottom:11px;line-height:1.7">أضف أي عدد من المستخدمين. اترك كلمة المرور فارغة للدخول بدونها. لا يمكن حذف آخر مدير.</div>
+                  <div style="font-size:11.5px;color:#9aa6ba;margin-bottom:11px;line-height:1.7">أضف أي عدد من المستخدمين. كلمات المرور تُحفظ مشفّرة ولا تظهر لأحد — إذا نسي موظف كلمته اكتب له كلمة جديدة. المستخدم بدون كلمة مرور يدخل مباشرة ولا تُقفل شاشته. لا يمكن حذف آخر مدير.</div>
+                  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:#f8fafc;border:1px solid #e6ebf3;border-radius:10px;padding:10px 12px;margin-bottom:12px">
+                    <span class="ic ic-lock" style="color:#a9852f"></span>
+                    <span style="font-size:12.5px;font-weight:600;color:#1d3a63">قفل الشاشة بعد عدم الاستخدام</span>
+                    <sc-raw-select value="{{ lockMin }}" sc-camel-on-change="{{ setLockMin }}" style="padding:6px 9px;border:1px solid #cfd8e6;border-radius:8px;font-size:12.5px;font-family:inherit;outline:none;background:#fff">
+                      <option value="0">بدون قفل</option><option value="5">5 دقائق</option><option value="10">10 دقائق</option><option value="15">15 دقيقة</option><option value="30">30 دقيقة</option><option value="60">ساعة</option>
+                    </sc-raw-select>
+                    <span style="font-size:11.5px;color:#7d8aa0;flex:1;min-width:200px">تُقفل الشاشة وتطلب كلمة المرور، والفاتورة المفتوحة لا تضيع. يمكن القفل يدوياً من زر «قفل» في الشريط العلوي.</span>
+                  </div>
+                  <sc-if value="{{ mgrNoPin }}" hint-placeholder-val="{{ false }}"><div style="background:#fff7e9;border:1px solid #f0dcb4;color:#8a6420;border-radius:9px;padding:8px 12px;font-size:12px;margin-bottom:12px">تنبيه: يوجد مدير بدون كلمة مرور — أي شخص يستطيع الدخول باسمه، ولن تُقفل شاشته.</div></sc-if>
                   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:12px;align-items:start">
                     <sc-for list="{{ usersList }}" as="u" hint-placeholder-count="2">
                       <div style="border:1px solid #e6ebf3;background:#f8fafc;border-radius:10px;padding:11px 12px">
@@ -6251,7 +6279,7 @@
                         </div>
                         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px">
                           <div><label style="font-size:11px;color:#7d8aa0;display:block;margin-bottom:4px">الاسم</label><input value="{{ u.name }}" sc-camel-on-input="{{ u.setName }}" style="width:100%;padding:8px 10px;border:1px solid #cfd8e6;border-radius:8px;font-size:13px;font-family:inherit;outline:none"></div>
-                          <div><label style="font-size:11px;color:#7d8aa0;display:block;margin-bottom:4px">كلمة المرور</label><input value="{{ u.pin }}" sc-camel-on-input="{{ u.setPin }}" inputmode="numeric" placeholder="بدون" style="width:100%;padding:8px 10px;border:1px solid #cfd8e6;border-radius:8px;font-size:13px;font-family:'IBM Plex Sans',sans-serif;letter-spacing:3px;outline:none"></div>
+                          <div><label style="font-size:11px;color:#7d8aa0;display:block;margin-bottom:4px">كلمة المرور</label><input value="{{ u.pinDraft }}" sc-camel-on-input="{{ u.onPinDraft }}" type="password" autocomplete="new-password" inputmode="numeric" placeholder="{{ u.pinPh }}" style="width:100%;padding:8px 10px;border:1px solid #cfd8e6;border-radius:8px;font-size:13px;font-family:'IBM Plex Sans',sans-serif;letter-spacing:3px;outline:none"><sc-if value="{{ u.pinDirty }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ u.savePin }}" style="margin-top:5px;width:100%;padding:5px 8px;border:none;border-radius:7px;background:#152a4a;color:#fff;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer">حفظ كلمة المرور</button></sc-if><sc-if value="{{ u.canClearPin }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ u.clearPin }}" style="margin-top:5px;border:none;background:none;color:#9aa6ba;font-family:inherit;font-size:11px;cursor:pointer;padding:0">إلغاء كلمة المرور</button></sc-if></div>
                           <div><label style="font-size:11px;color:#7d8aa0;display:block;margin-bottom:4px">الصلاحية</label>
                             <sc-raw-select value="{{ u.role }}" sc-camel-on-change="{{ u.setRole }}" style="width:100%;padding:8px 10px;border:1px solid #cfd8e6;border-radius:8px;font-size:13px;font-family:inherit;outline:none;background:#fff">
                               <option value="manager">مدير</option><option value="cashier">كاشير</option>
@@ -7592,6 +7620,67 @@
             <div style="background:#fbecea;color:#c0392b;border-radius:9px;padding:9px 12px;font-size:12.5px;font-weight:600;text-align:center">كلمة المرور غير صحيحة</div>
           </sc-if>
           <button sc-camel-on-click="{{ closeLogin }}" style="padding:10px;border:none;background:transparent;color:#7d8aa0;font-family:inherit;font-size:13px;cursor:pointer">إلغاء</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- المرحلة 9: قفل الشاشة (بعد دقايق بدون استخدام أو زر «قفل») — فوق كل النوافذ -->
+  <sc-if value="{{ lk.on }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;background:#0f2038;z-index:9500;display:flex;align-items:center;justify-content:center;padding:24px">
+      <div style="max-width:380px;width:100%;background:#fff;border-radius:16px;overflow:hidden">
+        <div style="background:#152a4a;color:#fff;padding:18px 22px;text-align:center">
+          <img src="{{ logoSrc }}" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:contain;background:#fff;padding:5px;margin-bottom:8px">
+          <div style="font-weight:700;font-size:16px">{{ co.companyName }}</div>
+          <div style="font-size:12px;color:#c8a24a;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:6px"><span class="ic ic-lock" style="width:13px;height:13px"></span>{{ lk.sub }}</div>
+        </div>
+        <div style="padding:18px 22px;display:flex;flex-direction:column;gap:10px">
+          <sc-if value="{{ lk.notAlt }}" hint-placeholder-val="{{ true }}">
+            <div style="font-size:12.5px;color:#5a6577;text-align:center">{{ lk.hint }}</div>
+            <div style="display:flex;gap:8px">
+              <input id="lk-pin" value="{{ lk.pin }}" sc-camel-on-input="{{ lk.onPin }}" sc-camel-on-key-down="{{ lk.onKey }}" type="password" inputmode="{{ lk.mode }}" autocomplete="off" placeholder="{{ lk.ph }}" style="flex:1;min-width:0;padding:11px 13px;border:1px solid #cfd8e6;border-radius:9px;font-size:15px;font-family:'IBM Plex Sans',sans-serif;letter-spacing:3px;text-align:center;outline:none">
+              <button sc-camel-on-click="{{ lk.submit }}" style="padding:0 20px;border:none;background:#152a4a;color:#fff;border-radius:9px;font-family:inherit;font-weight:700;cursor:pointer">{{ lk.btn }}</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ lk.alt }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:7px;max-height:46vh;overflow:auto">
+              <sc-for list="{{ lk.users }}" as="x" hint-placeholder-count="2">
+                <button sc-camel-on-click="{{ x.pick }}" style="display:flex;align-items:center;gap:10px;width:100%;border:1px solid #e6ebf3;background:#f8fafc;border-radius:10px;padding:10px 12px;cursor:pointer;font-family:inherit;text-align:right">
+                  <span style="flex:1;font-weight:700;font-size:13.5px;color:#16294a">{{ x.name }}</span>
+                  <span style="font-size:11.5px;color:#7d8aa0">{{ x.role }}</span>
+                </button>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ lk.hasErr }}" hint-placeholder-val="{{ false }}">
+            <div style="background:#fbecea;color:#c0392b;border-radius:9px;padding:8px 12px;font-size:12.5px;font-weight:600;text-align:center">{{ lk.err }}</div>
+          </sc-if>
+          <sc-if value="{{ lk.canAlt }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ lk.altToggle }}" style="padding:6px;border:none;background:transparent;color:#7d8aa0;font-family:inherit;font-size:12.5px;cursor:pointer">{{ lk.altLabel }}</button></sc-if>
+          <sc-if value="{{ lk.canOut }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ lk.out }}" style="padding:6px;border:none;background:transparent;color:#7d8aa0;font-family:inherit;font-size:12.5px;cursor:pointer">خروج من الحساب</button></sc-if>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- المرحلة 9: المدير اللي رقمو 1234 لازم يغيّرو قبل ما يدخل -->
+  <sc-if value="{{ pinF.on }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;background:rgba(15,32,56,.8);z-index:9600;display:flex;align-items:center;justify-content:center;padding:24px">
+      <div style="max-width:380px;width:100%;background:#fff;border-radius:16px;overflow:hidden">
+        <div style="background:#152a4a;color:#fff;padding:16px 22px">
+          <div style="font-weight:700;font-size:15px">تغيير كلمة المرور الافتراضية</div>
+          <div style="font-size:12px;color:#c8a24a;margin-top:3px">{{ pinF.who }}</div>
+        </div>
+        <div style="padding:18px 22px;display:flex;flex-direction:column;gap:10px">
+          <div style="font-size:12.5px;color:#5a6577;line-height:1.8">كلمة المرور 1234 معروفة للجميع. اختر كلمة مرور جديدة من 4 أرقام أو أكثر — تُحفظ مشفّرة ولا تظهر لأحد.</div>
+          <input id="pf-a" value="{{ pinF.a }}" sc-camel-on-input="{{ pinF.setA }}" type="password" inputmode="numeric" autocomplete="new-password" placeholder="كلمة المرور الجديدة" style="padding:11px 13px;border:1px solid #cfd8e6;border-radius:9px;font-size:15px;font-family:'IBM Plex Sans',sans-serif;letter-spacing:3px;text-align:center;outline:none">
+          <input value="{{ pinF.b }}" sc-camel-on-input="{{ pinF.setB }}" sc-camel-on-key-down="{{ pinF.onKey }}" type="password" inputmode="numeric" autocomplete="new-password" placeholder="أعد كتابتها" style="padding:11px 13px;border:1px solid #cfd8e6;border-radius:9px;font-size:15px;font-family:'IBM Plex Sans',sans-serif;letter-spacing:3px;text-align:center;outline:none">
+          <sc-if value="{{ pinF.hasErr }}" hint-placeholder-val="{{ false }}">
+            <div style="background:#fbecea;color:#c0392b;border-radius:9px;padding:8px 12px;font-size:12.5px;font-weight:600;text-align:center">{{ pinF.err }}</div>
+          </sc-if>
+          <div style="display:flex;gap:8px">
+            <button sc-camel-on-click="{{ pinF.save }}" style="flex:1;padding:10px;border:none;background:#152a4a;color:#fff;border-radius:9px;font-family:inherit;font-weight:700;cursor:pointer">{{ pinF.btn }}</button>
+            <button sc-camel-on-click="{{ pinF.cancel }}" style="padding:10px 16px;border:1px solid #cfd8e6;background:#fff;color:#5a6577;border-radius:9px;font-family:inherit;cursor:pointer">إلغاء</button>
+          </div>
         </div>
       </div>
     </div>
@@ -12099,6 +12188,7 @@ class Component extends DCLogic {
     // --- reliability / workflow additions ---
     saveState: 'idle', toast: null, recovered: '', removedPns: [],
     currentUserId: '', loginUserId: '', loginError: false,
+    lockOn: false, lockUid: '', lockAlt: false, lockPin: '', lockErr: '', lockBusy: false, pinForce: null, pinDraft: {}, bkDir: null, bkNeed: false, bkBusy: false, bkTick: 0,
     quoteQuery: '', auditQuery: '', auditFilter: 'الكل', backups: [],
     // --- شاشة الفواتير: مراجعة كل الفواتير وأرقام اليوم ---
     invQuery: '', invPeriod: 'today', invStatus: 'all', invPay: 'all',
@@ -12619,6 +12709,10 @@ class Component extends DCLogic {
         const match = stt.users.find(u => u.role === (patch.role || this.state.role)) || stt.users[0];
         if (match) { patch.currentUserId = match.id; patch.role = match.role; }
       }
+      // S4: الدور من سجل المستخدم نفسو — مش من القيمة المحفوظة براها في المتصفح
+      { const cu0 = stt.users.find(u => u.id === patch.currentUserId); if (cu0 && (cu0.role === 'manager' || cu0.role === 'cashier')) patch.role = cu0.role; }
+      // S3: الشاشة كانت مقفولة لما النظام اتقفل؟ بتفتح مقفولة
+      try { const lk0 = JSON.parse(localStorage.getItem('pos_lock') || 'null'); if (lk0 && lk0.on) patch.lockOn = true; } catch (e) {}
 
       // ---- branches: turn the old comma-separated text into real branches ----
       if (!Array.isArray(stt.branchList) || !stt.branchList.length) {
@@ -12881,6 +12975,8 @@ class Component extends DCLogic {
       }
     };
     window.addEventListener('keydown', this._onPrintKey);
+    // المرحلة 9: قفل بعد الخمول + تشفير الأرقام السرية + النسخة اليومية في مجلد
+    this.secStart();
     this._hourlyTimer = setInterval(() => this.makeBackup('نسخة تلقائية كل ساعة'), 3600000);
     this._dailyTimer = setInterval(() => this.checkDailyBackup(), 300000);
     this.checkDailyBackup();
@@ -13461,6 +13557,7 @@ class Component extends DCLogic {
       if (meta.lastDay !== today) meta.lastDay = today;
       this.writeKey(K.meta, meta);
     } catch (e) {}
+    try { this.bkDaily(); } catch (e) {}
   }
   restoreBackup = (at) => () => {
     if (!this.can('backup')) return this.toast('استعادة النسخ تتطلب صلاحية النسخ الاحتياطي', 'err');
@@ -14921,19 +15018,483 @@ class Component extends DCLogic {
   pickLoginUser = (id) => () => {
     const u = this.userById(id);
     if (!u) return;
-    if (!(u.pin || '').trim()) return this.loginAs(u);      // no password -> straight in
+    if (!this.userHasPin(u)) { this.lockClear(); return this.loginAs(u); }      // no password -> straight in
     this.setState({ loginUserId: id, loginPin: '', loginError: false });
   };
-  submitLogin = () => {
+  submitLogin = async () => {
     const u = this.userById(this.state.loginUserId);
     if (!u) return;
-    if (this.state.loginPin === (u.pin || '')) this.loginAs(u);
-    else this.setState({ loginPin: '', loginError: true });
+    const wait = this.pinWait();
+    if (wait) { this.setState({ loginPin: '', loginError: true }); return this.toast(wait, 'err'); }
+    const pin = this.state.loginPin;
+    // S1: المقارنة مع البصمة المشفّرة (والرقم القديم لو لسه ما اتشفّر)
+    if (!(await this.pinCheck(u, pin))) { this.pinFail(u.name); return this.setState({ loginPin: '', loginError: true }); }
+    this._pinFails = 0;
+    if (u.role === 'manager' && pin === Component.PIN_DEFAULT) return this.pinForceOpen(u, 'login');
+    this.lockClear();
+    this.loginAs(u);
   };
   onPin = (e) => this.setState({ loginPin: e.target.value.replace(/[^0-9]/g, ''), loginError: false });
   onPinKey = (e) => { if (e.key === 'Enter') this.submitLogin(); };
   switchUser = () => this.setState({ showLogin: true, loginPin: '', loginUserId: '', loginError: false });
   closeLogin = () => this.setState({ showLogin: false, loginPin: '', loginUserId: '', loginError: false });
+
+  // =====================================================================
+  //  المرحلة 9 — الحماية والنسخ الاحتياطي (2026-12-05)
+  //  S1 الأرقام السرية بتتحفظ مشفّرة (PBKDF2) وما بتظهر لأي زول؛ المدير اللي رقمو 1234
+  //     لازم يغيّرو أول ما يكتبو. (1234 بيفضل نص عادي لحدي ما يتغيّر — معروف أصلاً،
+  //     والنسخة النظيفة بتقرا منو تلميح «كلمة المرور في البداية 1234».)
+  //  S3 قفل الشاشة بعد دقايق بدون استخدام (الإعدادات ← المستخدمون، الافتراضي 10).
+  //     الموقع: بيطلب كلمة سر الحساب، وبيانات المحل ما بتتمسح.
+  //  S6 مفتاح المساعد والأرقام السرية ما بيطلعو في ملفات النسخ.
+  //  نسخة يومية في مجلد بيختارو المدير (OneDrive): بيانات الجهاز + كل جداول القاعدة.
+  // =====================================================================
+  static get PIN_DEFAULT() { return '1234'; }
+  userHasPin(u) { return !!u && !Component.ONLINE_BUILD && !!(String(u.pin || '').trim() || u.pinH); }
+  async pinHash(pin, salt) {
+    const hex = (b) => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
+    const sl = salt || hex(crypto.getRandomValues(new Uint8Array(8)));
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey('raw', enc.encode(String(pin)), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode('pin|' + sl), iterations: 30000, hash: 'SHA-256' }, key, 256);
+    return 'h1$' + sl + '$' + hex(bits);
+  }
+  async pinCheck(u, pin) {
+    if (!u) return false;
+    const h = String(u.pinH || '');
+    if (h) {
+      const sl = h.split('$')[1];
+      if (!sl) return false;
+      try { return (await this.pinHash(pin, sl)) === h; } catch (e) { return false; }
+    }
+    return String(pin) === String(u.pin || '');
+  }
+  // 5 محاولات غلط ورا بعض = انتظار 30 ثانية، وبيتضاعف لحدي 5 دقايق
+  pinWait() {
+    const t = (this._pinLockUntil || 0) - Date.now();
+    return t > 0 ? 'محاولات خاطئة كثيرة — انتظر ' + Math.ceil(t / 1000) + ' ثانية' : '';
+  }
+  pinFail(who) {
+    this._pinFails = (this._pinFails || 0) + 1;
+    if (this._pinFails < 5) return;
+    this._pinStrikes = (this._pinStrikes || 0) + 1;
+    this._pinLockUntil = Date.now() + Math.min(300, 30 * Math.pow(2, this._pinStrikes - 1)) * 1000;
+    this._pinFails = 0;
+    this.audit('محاولات دخول خاطئة', '5 محاولات خاطئة متتالية' + (who ? ' — ' + who : ''));
+  }
+  pinRule(p, u) {
+    const s = String(p || '');
+    if (s.length < 4) return 'كلمة المرور 4 أرقام على الأقل';
+    if (u && u.role === 'manager') {
+      if (s === Component.PIN_DEFAULT) return 'اختر كلمة مرور غير 1234';
+      if (/^(\d)\1+$/.test(s)) return 'اختر كلمة مرور غير مكررة الأرقام';
+    }
+    return '';
+  }
+  // الأرقام القديمة (نص عادي) بتتشفّر مرة واحدة أول ما النظام يفتح
+  pinMigrate = async () => {
+    if (Component.ONLINE_BUILD || !(typeof crypto !== 'undefined' && crypto.subtle)) return;
+    const st = this.state.settings || {};
+    const todo = (st.users || []).filter(u => { const p = String(u.pin || ''); return p.trim() && p !== Component.PIN_DEFAULT; });
+    const stale = !!String(st.cashierPin || '') || (!!String(st.managerPin || '') && String(st.managerPin) !== Component.PIN_DEFAULT);
+    if (!todo.length && !stale) return;
+    const map = {};
+    try { for (const u of todo) map[u.id] = { from: String(u.pin), h: await this.pinHash(u.pin) }; } catch (e) { return; }
+    this.setState(s => ({ settings: { ...s.settings,
+      managerPin: String(s.settings.managerPin || '') === Component.PIN_DEFAULT ? Component.PIN_DEFAULT : '', cashierPin: '',
+      users: (s.settings.users || []).map(u => map[u.id] && String(u.pin || '') === map[u.id].from ? { ...u, pin: '', pinH: map[u.id].h } : u) } }),
+      this.persistSettingsNow);
+  };
+  // ---- تغيير 1234 (إجباري للمدير) ----
+  pinForceOpen(u, then) {
+    this.setState({ pinForce: { uid: u.id, then, a: '', b: '', err: '' }, showLogin: false, loginPin: '', loginError: false });
+    setTimeout(() => { try { const el = document.getElementById('pf-a'); if (el) el.focus(); } catch (e) {} }, 80);
+  }
+  pfSet = (k) => (e) => {
+    const v = String(e.target.value || '').replace(/[^0-9]/g, '').slice(0, 12);
+    this.setState(s => ({ pinForce: { ...(s.pinForce || {}), [k]: v, err: '' } }));
+  };
+  pfKey = (e) => { if (e.key === 'Enter') this.pfSave(); };
+  pfCancel = () => {
+    const f = this.state.pinForce || {};
+    this.setState({ pinForce: null });
+    if (f.then === 'login') this.setState({ showLogin: true, loginUserId: f.uid, loginPin: '', loginError: false });
+  };
+  pfSave = async () => {
+    const f = this.state.pinForce;
+    if (!f || f.busy) return;
+    const u = this.userById(f.uid);
+    if (!u) return this.setState({ pinForce: null });
+    const bad = this.pinRule(f.a, { role: 'manager' });
+    if (bad) return this.setState(s => ({ pinForce: { ...s.pinForce, err: bad } }));
+    if (f.a !== f.b) return this.setState(s => ({ pinForce: { ...s.pinForce, err: 'كلمتا المرور غير متطابقتين' } }));
+    this.setState(s => ({ pinForce: { ...s.pinForce, busy: true } }));
+    let h = '';
+    try { h = await this.pinHash(f.a); } catch (e) { return this.setState(s => ({ pinForce: { ...s.pinForce, busy: false, err: 'تعذّر حفظ كلمة المرور في هذا المتصفح' } })); }
+    this.setState(s => ({ pinForce: null, settings: { ...s.settings, managerPin: '',
+      users: (s.settings.users || []).map(x => x.id === u.id ? { ...x, pin: '', pinH: h } : x) } }), () => {
+      this.persistSettingsNow();
+      this.audit('تغيير كلمة المرور', 'المستخدم «' + (u.name || '') + '» غيّر كلمة المرور الافتراضية');
+      this.toast('تم حفظ كلمة المرور الجديدة');
+      if (f.then === 'login') { this.lockClear(); this.loginAs(this.userById(u.id) || u); }
+      else if (u.id !== this.state.currentUserId) { this.lockClear(); this.loginAs(this.userById(u.id) || u); }
+      else this.lockClear();
+    });
+  };
+  // ---- الإعدادات ← المستخدمون: كلمة مرور جديدة بدل عرض القديمة ----
+  pinDraftSet = (uid) => (e) => {
+    const v = String(e.target.value || '').replace(/[^0-9]/g, '').slice(0, 12);
+    this.setState(s => ({ pinDraft: { ...(s.pinDraft || {}), [uid]: v } }));
+  };
+  pinSave = (uid) => async () => {
+    if (!this.can('manageUsers') && uid !== this.state.currentUserId) return this.toast('تغيير كلمات المرور يتطلب صلاحية إدارة المستخدمين', 'err');
+    const u = this.userById(uid);
+    if (!u) return;
+    const p = String((this.state.pinDraft || {})[uid] || '');
+    const bad = this.pinRule(p, u);
+    if (bad) return this.toast(bad, 'err');
+    let h = '';
+    try { h = await this.pinHash(p); } catch (e) { return this.toast('تعذّر حفظ كلمة المرور في هذا المتصفح', 'err'); }
+    this.setState(s => {
+      const d = { ...(s.pinDraft || {}) }; delete d[uid];
+      return { pinDraft: d, settings: { ...s.settings, users: (s.settings.users || []).map(x => x.id === uid ? { ...x, pin: '', pinH: h } : x) } };
+    }, this.persistSettingsNow);
+    this.audit('تغيير كلمة المرور', 'المستخدم «' + (u.name || '') + '»');
+    this.toast('تم حفظ كلمة المرور — محفوظة مشفّرة');
+  };
+  pinClear = (uid) => () => {
+    if (!this.can('manageUsers')) return this.toast('تغيير كلمات المرور يتطلب صلاحية إدارة المستخدمين', 'err');
+    const u = this.userById(uid);
+    if (!u || !this.userHasPin(u)) return;
+    if (!confirm('إلغاء كلمة مرور «' + (u.name || '') + '»؟\nسيدخل بدون كلمة مرور، ولن تُقفل شاشته.')) return;
+    this.setState(s => ({ settings: { ...s.settings, users: (s.settings.users || []).map(x => x.id === uid ? { ...x, pin: '', pinH: '' } : x) } }), this.persistSettingsNow);
+    this.audit('تغيير كلمة المرور', 'إلغاء كلمة مرور «' + (u.name || '') + '»');
+  };
+
+  // ---- قفل الشاشة ----
+  lockMinOf() {
+    const v = (this.state.settings || {}).lockMin;
+    if (v === undefined || v === null || v === '') return 10;
+    const n = Number(v);
+    return isFinite(n) && n > 0 ? n : 0;
+  }
+  setLockMin = (e) => {
+    if (!this.can('manageUsers')) return this.toast('إعدادات القفل تتطلب صلاحية إدارة المستخدمين', 'err');
+    const v = Math.max(0, Number(e.target.value) || 0);
+    this.setState(s => ({ settings: { ...s.settings, lockMin: v } }), this.persistSettingsNow);
+    this.audit('إعدادات الحماية', 'قفل الشاشة: ' + (v ? 'بعد ' + v + ' دقيقة بدون استخدام' : 'متوقف'));
+  };
+  lockCan() {
+    if (Component.ONLINE_BUILD) { const s = this.cloudSess(); return !!(s && s.user && s.user.email); }
+    return this.userHasPin(this.userById(this.state.currentUserId));
+  }
+  secStart() {
+    this._lastAct = Date.now();
+    this._onAct = () => { this._lastAct = Date.now(); };
+    ['pointerdown', 'keydown', 'wheel', 'touchstart', 'mousemove'].forEach(ev => window.addEventListener(ev, this._onAct, { passive: true, capture: true }));
+    this._lockTimer = setInterval(() => this.lockTick(), 15000);
+    if (this.state.lockOn) {
+      if (!this.lockCan()) this.lockClear();
+      else setTimeout(() => { try { const el = document.getElementById('lk-pin'); if (el) el.focus(); } catch (e) {} }, 400);
+    }
+    setTimeout(() => this.pinMigrate(), 800);
+    this.bkInit();
+  }
+  lockTick() {
+    const S = this.state;
+    if (S.lockOn || !S.loaded || !this._ready) return;
+    const m = this.lockMinOf();
+    if (!m || Date.now() - (this._lastAct || Date.now()) < m * 60000) return;
+    if (this.lockCan()) this.lockNow(true);
+  }
+  lockNow = (idle) => {
+    if (idle !== true && !this.lockCan()) {
+      return this.toast(Component.ONLINE_BUILD ? 'سجّل الدخول أولاً' : 'ضع كلمة مرور لهذا المستخدم أولاً (الإعدادات ← المستخدمون)', 'err');
+    }
+    try { localStorage.setItem('pos_lock', JSON.stringify({ on: 1, at: Date.now(), uid: this.state.currentUserId })); } catch (e) {}
+    this.setState({ lockOn: true, lockUid: this.state.currentUserId, lockAlt: false, lockPin: '', lockErr: '', lockBusy: false });
+    setTimeout(() => { try { const el = document.getElementById('lk-pin'); if (el) el.focus(); } catch (e) {} }, 80);
+  };
+  lockClear() {
+    try { localStorage.removeItem('pos_lock'); } catch (e) {}
+    this._lastAct = Date.now();
+    if (this.state.lockOn || this.state.lockAlt) this.setState({ lockOn: false, lockUid: '', lockAlt: false, lockPin: '', lockErr: '', lockBusy: false });
+  }
+  lockOnPin = (e) => {
+    const raw = String(e.target.value || '');
+    this.setState({ lockPin: Component.ONLINE_BUILD ? raw : raw.replace(/[^0-9]/g, ''), lockErr: '' });
+  };
+  lockKey = (e) => { if (e.key === 'Enter') this.lockSubmit(); };
+  lockAltToggle = () => this.setState(s => ({ lockAlt: !s.lockAlt, lockErr: '', lockPin: '' }));
+  lockPick = (uid) => () => {
+    const u = this.userById(uid);
+    if (!u) return;
+    if (!this.userHasPin(u)) { this.lockClear(); if (uid !== this.state.currentUserId) this.loginAs(u); return; }
+    this.setState({ lockUid: uid, lockAlt: false, lockPin: '', lockErr: '' });
+    setTimeout(() => { try { const el = document.getElementById('lk-pin'); if (el) el.focus(); } catch (e) {} }, 60);
+  };
+  lockSubmit = async () => {
+    const S = this.state;
+    if (!S.lockOn || S.lockBusy) return;
+    const onl = Component.ONLINE_BUILD;
+    const uid = S.lockUid || S.currentUserId, u = this.userById(uid);
+    if (!onl && !this.userHasPin(u)) { this.lockClear(); if (u && uid !== S.currentUserId) this.loginAs(u); return; }
+    const wait = this.pinWait();
+    if (wait) return this.setState({ lockErr: wait, lockPin: '' });
+    const pin = S.lockPin;
+    if (!pin) return;
+    this.setState({ lockBusy: true });
+    let ok = false, err = '';
+    if (onl) { try { ok = await this.lockCloudCheck(pin); } catch (e) { err = String((e && e.message) || e); } }
+    else ok = await this.pinCheck(u, pin);
+    if (!ok) {
+      if (!err) this.pinFail(u ? u.name : '');
+      return this.setState({ lockBusy: false, lockPin: '', lockErr: err || this.pinWait() || (onl ? 'كلمة السر غير صحيحة' : 'كلمة المرور غير صحيحة') });
+    }
+    this._pinFails = 0;
+    this.setState({ lockBusy: false });
+    if (!onl && u && u.role === 'manager' && pin === Component.PIN_DEFAULT) return this.pinForceOpen(u, uid === S.currentUserId ? 'unlock' : 'login');
+    this.lockClear();
+    if (!onl && u && uid !== S.currentUserId) this.loginAs(u);
+  };
+  // الموقع: كلمة سر الحساب بتتأكد من القاعدة؛ من غير نت بنقارن ببصمتها من آخر دخول في الجلسة دي
+  async lockCloudCheck(pw) {
+    const s = this.cloudSess(), c = this.cloudCfg(), email = s && s.user && s.user.email;
+    if (!email) throw new Error('سجّل الدخول من جديد');
+    let r = null;
+    try {
+      r = await fetch(c.url + '/auth/v1/token?grant_type=password', { method: 'POST',
+        headers: { apikey: c.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: pw }) });
+    } catch (e) { r = null; }
+    if (r) {
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.access_token) { this.cloudSaveSess(this.cloudSessOf(j, s)); this.lockRemember(pw); return true; }
+      if (r.status >= 400 && r.status < 500 && r.status !== 429) return false;
+    }
+    const h = this.lockHashGet();
+    if (!h) throw new Error('لا يوجد اتصال بالإنترنت — حاول بعد قليل');
+    try { return (await this.pinHash(pw, h.split('$')[1])) === h; } catch (e) { return false; }
+  }
+  lockRemember(pw) { this.pinHash(pw).then(h => { try { sessionStorage.setItem('pos_lockpw', h); } catch (e) {} }).catch(() => {}); }
+  lockHashGet() { try { return sessionStorage.getItem('pos_lockpw') || ''; } catch (e) { return ''; } }
+  lockSignedIn(pw) { this.lockClear(); if (Component.ONLINE_BUILD) this.lockRemember(pw); }
+
+  // ---- ملفات النسخ: بدون أسرار (S1/S6) ----
+  // نفس قائمة «تصدير نسخة احتياطية» — كل مخزن فيه بيانات شغل
+  static get BK_KEYS() {
+    return ['pos_products', 'pos_removed', 'pos_pos_invoices', 'pos_advances', 'pos_pricing', 'pos_customers', 'pos_settings', 'pos_audit',
+      'pos_stock_branch', 'pos_transfers', 'pos_reserves', 'pos_staff', 'pos_rivals', 'pos_rival_sheets', 'pos_purchases', 'pos_expenses', 'pos_writeoffs', 'pos_swaps', 'pos_stock_reqs', 'pos_searches', 'pos_ai_reports'];
+  }
+  async bkLocal() {
+    const data = {};
+    Component.BK_KEYS.forEach(k => { try { data[k] = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) {} });
+    const sk = Component.KEYS.settings, st = data[sk];
+    if (st && typeof st === 'object') {
+      const s2 = { ...st };
+      delete s2.aiKey;
+      if (String(s2.managerPin || '') !== Component.PIN_DEFAULT) s2.managerPin = '';
+      s2.cashierPin = '';
+      const users = [];
+      for (const u of (Array.isArray(s2.users) ? s2.users : [])) {
+        const p = String(u.pin || '');
+        if (p && p !== Component.PIN_DEFAULT) {
+          let h = '';
+          try { h = await this.pinHash(p); } catch (e) {}
+          users.push(h ? { ...u, pin: '', pinH: h } : u);
+        } else users.push(u);
+      }
+      s2.users = users;
+      data[sk] = s2;
+    }
+    return data;
+  }
+  async bkReadFile(file) {
+    const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+    const text = head[0] === 0x1f && head[1] === 0x8b
+      ? await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).text()
+      : await file.text();
+    return JSON.parse(text);
+  }
+  async bkGzip(text) {
+    if (typeof CompressionStream === 'undefined') return { blob: new Blob([text], { type: 'application/json' }), ext: '.json' };
+    const blob = await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+    return { blob, ext: '.json.gz' };
+  }
+  // كل جداول القاعدة (قراءة بس) — بصلاحية الحساب الداخل؛ المدير بيشوف كل الفروع
+  async bkCloud() {
+    const out = { tried: false, ok: false, tables: {}, counts: {}, errors: {}, rows: 0, err: '' };
+    const sess = this.cloudSess(), c = this.cloudCfg();
+    if (!sess || !c.url || !c.key) return out;
+    out.tried = true;
+    const pk = { shared_docs: 'key', products: 'pn', customer_ratings: 'key', profiles: 'user_id', memberships: 'user_id,branch_id' };
+    for (const t of Object.keys(Component.CLOUD_TABLES).concat(['profiles', 'memberships'])) {
+      try {
+        const rows = await this.cloudAll('/rest/v1/' + t + '?select=*&order=' + (pk[t] || 'id'));
+        out.tables[t] = rows; out.counts[t] = rows.length; out.rows += rows.length;
+      } catch (e) { out.errors[t] = String((e && e.message) || e); }
+    }
+    const bad = Object.keys(out.errors);
+    out.ok = !bad.length;
+    if (bad.length) out.err = (bad.length === Object.keys(out.counts).length + bad.length ? 'تعذّر الوصول إلى القاعدة المركزية' : 'تعذّر تنزيل ' + bad.length + ' جدول') + ' (' + out.errors[bad[0]] + ')';
+    return out;
+  }
+  async bkPayload() {
+    this.flushSaves(true);
+    const local = await this.bkLocal();
+    const cloud = await this.bkCloud();
+    return { kind: 'pos-backup', v: 1, at: new Date().toISOString(), day: this.localIso(), company: (this.state.settings || {}).companyName || '',
+      device: this.deviceLabel(), user: this.currentUser(), branch: this.currentBranch(), local, cloud };
+  }
+
+  // ---- النسخة اليومية في مجلد (File System Access) ----
+  fsDb() {
+    if (!this._fsDb) {
+      this._fsDb = new Promise((res, rej) => {
+        try {
+          const q = indexedDB.open('pos_fs', 1);
+          q.onupgradeneeded = () => q.result.createObjectStore('kv');
+          q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+        } catch (e) { rej(e); }
+      });
+    }
+    return this._fsDb;
+  }
+  async fsKv(k, v, del) {
+    const db = await this.fsDb();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('kv', v === undefined && !del ? 'readonly' : 'readwrite'), st = tx.objectStore('kv');
+      const q = del ? st.delete(k) : v === undefined ? st.get(k) : st.put(v, k);
+      q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+    });
+  }
+  bkSupported() { return typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function'; }
+  bkInit = async () => {
+    if (!this.bkSupported()) return;
+    try {
+      const h = await this.fsKv('dir');
+      if (!h) return;
+      this._bkDirH = h;
+      const p = await h.queryPermission({ mode: 'readwrite' });
+      this.setState({ bkDir: { name: h.name, perm: p } });
+    } catch (e) {}
+  };
+  bkPick = async () => {
+    if (!this.can('backup')) return this.toast('النسخ الاحتياطي يتطلب صلاحية «النسخ الاحتياطي والاستعادة»', 'err');
+    if (!this.bkSupported()) return this.toast('هذا المتصفح لا يدعم الحفظ في مجلد — استخدم Chrome على الكمبيوتر، أو «تنزيل نسخة كاملة»', 'err');
+    let h;
+    try { h = await window.showDirectoryPicker({ id: 'pos-backup', mode: 'readwrite', startIn: 'documents' }); }
+    catch (e) { if (e && e.name !== 'AbortError') this.toast('تعذّر فتح المجلد: ' + ((e && e.message) || e), 'err'); return; }
+    this._bkDirH = h;
+    try { await this.fsKv('dir', h); } catch (e) {}
+    this.setState({ bkDir: { name: h.name, perm: 'granted' }, bkNeed: false });
+    this.audit('نسخة احتياطية', 'مجلد النسخة اليومية: ' + h.name);
+    this.bkRun('أول نسخة في المجلد');
+  };
+  bkGrant = async () => {
+    const h = this._bkDirH;
+    if (!h) return this.bkPick();
+    let p = 'denied';
+    try { p = await h.requestPermission({ mode: 'readwrite' }); } catch (e) {}
+    this.setState(s => ({ bkDir: { ...(s.bkDir || {}), name: h.name, perm: p }, bkNeed: p !== 'granted' && s.bkNeed }));
+    if (p === 'granted') this.bkRun('نسخة يومية'); else this.toast('لم يُسمح بالكتابة في المجلد', 'err');
+  };
+  bkNow = () => {
+    const bd = this.state.bkDir;
+    if (bd && bd.perm !== 'granted') return this.bkGrant();
+    this.bkRun('نسخة يدوية');
+  };
+  bkForget = async () => {
+    if (!this.can('backup')) return this.toast('النسخ الاحتياطي يتطلب صلاحية «النسخ الاحتياطي والاستعادة»', 'err');
+    if (!confirm('إيقاف النسخة اليومية في المجلد؟\nالملفات الموجودة فيه تبقى كما هي.')) return;
+    this._bkDirH = null;
+    try { await this.fsKv('dir', undefined, true); } catch (e) {}
+    this.setState({ bkDir: null, bkNeed: false });
+    this.audit('نسخة احتياطية', 'إيقاف النسخة اليومية في المجلد');
+  };
+  // كل 5 دقايق (مع checkDailyBackup): نسخة واحدة في اليوم؛ لو القاعدة ما ردّت بيعيد بعد نص ساعة
+  bkDaily = async () => {
+    if (this._bkBusy || !this.bkSupported()) return;
+    const meta = this.readJSON(Component.KEYS.meta, {}) || {};
+    if (meta.bkDay === this.localIso() || (meta.bkTry && Date.now() - meta.bkTry < 1800000)) return;
+    if (!this._bkDirH) { try { this._bkDirH = await this.fsKv('dir'); } catch (e) {} }
+    const h = this._bkDirH;
+    if (!h) return;
+    let p = 'prompt';
+    try { p = await h.queryPermission({ mode: 'readwrite' }); } catch (e) {}
+    if (p !== 'granted') { if (!this.state.bkNeed) this.setState(s => ({ bkNeed: true, bkDir: { ...(s.bkDir || {}), name: h.name, perm: p } })); return; }
+    this.bkRun('نسخة يومية');
+  };
+  bkRun = async (why) => {
+    const h = this._bkDirH;
+    if (this._bkBusy || !h) return;
+    this._bkBusy = true;
+    this.setState({ bkBusy: true });
+    const K = Component.KEYS;
+    try {
+      const pay = await this.bkPayload();
+      const z = await this.bkGzip(JSON.stringify(pay));
+      const name = 'نسخة-احتياطية-' + pay.day + z.ext;
+      const fh = await h.getFileHandle(name, { create: true });
+      const w = await fh.createWritable();
+      await w.write(z.blob);
+      await w.close();
+      let pruned = 0;
+      try { pruned = await this.bkPrune(h, pay.day); } catch (e) {}
+      const cl = pay.cloud, done = cl.ok || !cl.tried;
+      const meta = this.readJSON(K.meta, {}) || {};
+      Object.assign(meta, { bkAt: Date.now(), bkFile: name, bkSize: z.blob.size, bkRows: cl.rows || 0, bkCloud: !!cl.ok, bkErr: done ? '' : cl.err });
+      if (done) { meta.bkDay = pay.day; delete meta.bkTry; } else meta.bkTry = Date.now();
+      this.writeKey(K.meta, meta);
+      this.setState({ bkBusy: false, bkNeed: false, bkTick: Date.now() });
+      if (why !== 'نسخة يومية') this.toast(done ? 'تم حفظ النسخة في المجلد «' + h.name + '»' : 'حُفظت بيانات الجهاز في المجلد، لكن ' + cl.err, done ? undefined : 'err');
+      this.audit('نسخة احتياطية', why + ' في المجلد «' + h.name + '» — ' + name + (cl.ok ? ' (' + cl.rows + ' سجل من القاعدة)' : cl.tried ? ' — ' + cl.err : '') + (pruned ? ' — حُذفت ' + pruned + ' نسخة قديمة' : ''));
+    } catch (e) {
+      const msg = String((e && e.message) || e);
+      const meta = this.readJSON(K.meta, {}) || {};
+      meta.bkErr = msg; meta.bkTry = Date.now();
+      this.writeKey(K.meta, meta);
+      const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+      this.setState(s => ({ bkBusy: false, bkTick: Date.now(), ...(denied ? { bkNeed: true, bkDir: { ...(s.bkDir || {}), perm: 'prompt' } } : {}) }));
+      if (why !== 'نسخة يومية') this.toast('تعذّرت النسخة: ' + msg, 'err');
+    } finally { this._bkBusy = false; }
+  };
+  // بيحتفظ بآخر 30 يوم + أول نسخة في كل شهر؛ ما بيلمس أي ملف تاني في المجلد
+  async bkPrune(h, today) {
+    const re = /^نسخة-احتياطية-(\d{4}-\d{2}-\d{2})\.json(\.gz)?$/;
+    const files = [];
+    for await (const [name, ent] of h.entries()) { const m = ent.kind === 'file' && re.exec(name); if (m) files.push({ name, day: m[1] }); }
+    const p2 = n => String(n).padStart(2, '0');
+    const cut = new Date(today + 'T12:00:00'); cut.setDate(cut.getDate() - 30);
+    const cutIso = cut.getFullYear() + '-' + p2(cut.getMonth() + 1) + '-' + p2(cut.getDate());
+    const first = {};
+    files.forEach(f => { const mo = f.day.slice(0, 7); if (!first[mo] || f.day < first[mo]) first[mo] = f.day; });
+    let n = 0;
+    for (const f of files) {
+      if (f.day >= cutIso || first[f.day.slice(0, 7)] === f.day) continue;
+      try { await h.removeEntry(f.name); n++; } catch (e) {}
+    }
+    return n;
+  }
+  // ملف كامل للتنزيل (الجهاز + القاعدة) — لأي جهاز ما بيدعم المجلد
+  bkDownload = async () => {
+    if (!this.can('backup')) return this.toast('النسخ الاحتياطي يتطلب صلاحية «النسخ الاحتياطي والاستعادة»', 'err');
+    if (this._bkBusy) return this.toast('النسخة قيد التجهيز…');
+    this._bkBusy = true;
+    this.setState({ bkBusy: true });
+    try {
+      this.toast('جارٍ تجهيز النسخة الكاملة…');
+      const pay = await this.bkPayload();
+      const z = await this.bkGzip(JSON.stringify(pay));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(z.blob); a.download = 'نسخة-احتياطية-' + pay.day + z.ext;
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+      const cl = pay.cloud;
+      this.audit('نسخة احتياطية', 'تنزيل نسخة كاملة' + (cl.ok ? ' (' + cl.rows + ' سجل من القاعدة)' : cl.tried ? ' — ' + cl.err : ' (بيانات الجهاز فقط)'));
+      if (cl.tried && !cl.ok) this.toast('نُزّلت بيانات الجهاز، لكن ' + cl.err, 'err');
+    } catch (e) { this.toast('تعذّر تجهيز النسخة: ' + ((e && e.message) || e), 'err'); }
+    finally { this._bkBusy = false; this.setState({ bkBusy: false }); }
+  };
 
   // ---- user management (Settings) ----
   // ---- permission editing (manager only) ----
@@ -15154,23 +15715,30 @@ class Component extends DCLogic {
     this.downloadXlsx(rows, 'سجل-النشاط-' + new Date().toISOString().slice(0, 10) + '.xlsx');
     this.toast('تم تصدير سجل النشاط');
   };
-  exportBackup = () => {
+  exportBackup = async () => {
+    if (!this.can('backup')) return this.toast('تصدير النسخ يتطلب صلاحية «النسخ الاحتياطي والاستعادة»', 'err');
     this.flushSaves(true);
     this.audit('نسخة احتياطية', 'تصدير نسخة احتياطية إلى ملف');
-    const data = {};
-    // كل مخزن فيه بيانات شغل — نسخة ناقصة المخزون أو التحويلات أو الحجوزات
-    // بترجع للمستخدم بأرقام غلط، فالقائمة دي لازم تفضل مطابقة لـ makeBackup.
-    ['pos_products', 'pos_removed', 'pos_pos_invoices', 'pos_advances', 'pos_pricing', 'pos_customers', 'pos_settings', 'pos_audit',
-      'pos_stock_branch', 'pos_transfers', 'pos_reserves', 'pos_staff', 'pos_rivals', 'pos_rival_sheets', 'pos_purchases', 'pos_expenses', 'pos_writeoffs', 'pos_swaps', 'pos_stock_reqs', 'pos_searches', 'pos_ai_reports'].forEach(k => { try { data[k] = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) {} });
+    // المرحلة 9: نفس القائمة في Component.BK_KEYS — من غير مفتاح المساعد، والأرقام السرية مشفّرة
+    const data = await this.bkLocal();
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'نسخة-احتياطية-نقطة-البيع-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
   importBackup = (e) => {
     if (!this.can('backup')) { try { e.target.value = ''; } catch (x) {} return this.toast('استيراد نسخة احتياطية يحتاج صلاحية «النسخ الاحتياطي والاستعادة»', 'err'); }
     const file = e.target.files && e.target.files[0]; if (!file) return;
-    const r = new FileReader();
-    r.onload = () => { try { const d = JSON.parse(r.result); this.makeBackup('قبل استيراد ملف', true, true); Object.keys(d).forEach(k => { if (d[k] != null) localStorage.setItem(k, JSON.stringify(d[k])); }); localStorage.removeItem('pos_draft'); this._ready = false; location.reload(); } catch (err) { alert('ملف غير صالح'); } };
-    r.readAsText(file);
+    try { e.target.value = ''; } catch (x) {}
+    // المرحلة 9: بيقبل كمان ملف النسخة اليومية/الكاملة (.json.gz) — الجهاز بياخد الجزء بتاعو (local)
+    this.bkReadFile(file).then(d0 => {
+      const d = d0 && d0.kind === 'pos-backup' ? d0.local : d0;
+      if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('bad');
+      // مفتاح المساعد ما بيطلع في الملفات (S6) — مفتاح الجهاز ده بيفضل
+      const sk = Component.KEYS.settings, cur = this.state.settings || {};
+      if (d[sk] && typeof d[sk] === 'object' && !d[sk].aiKey && cur.aiKey) d[sk] = { ...d[sk], aiKey: cur.aiKey };
+      this.makeBackup('قبل استيراد ملف', true, true);
+      Object.keys(d).forEach(k => { if (d[k] != null) localStorage.setItem(k, JSON.stringify(d[k])); });
+      localStorage.removeItem('pos_draft'); this._ready = false; location.reload();
+    }).catch(() => alert('ملف غير صالح'));
   };
   clearSales = () => {
     if (!this.can('clearData')) return this.toast('هذه العملية تتطلب صلاحية حذف البيانات', 'err');
@@ -29794,6 +30362,7 @@ class Component extends DCLogic {
         throw new Error(/invalid|credentials/i.test(m) ? 'الاسم أو كلمة السر غلط' : /banned/i.test(m) ? 'الحساب ده موقوف' : m);
       }
       this.cloudSaveSess(this.cloudSessOf(j));
+      this.lockSignedIn(pass);
       this.cloudUi({ pass: '', busy: '', users: null, up: null, check: null });
       this.audit('قاعدة البيانات المركزية', 'تسجيل دخول باسم ' + login);
       await this.cloudLoadMe();
@@ -31264,7 +31833,7 @@ class Component extends DCLogic {
       name: u.name || 'مستخدم',
       roleLabel: u.role === 'manager' ? 'مدير — صلاحيات كاملة' : 'كاشير — بيع وطباعة',
       glyph: u.role === 'manager' ? '⚙' : '◐',
-      locked: !!(u.pin || '').trim(),
+      locked: this.userHasPin(u),
       showPin: S.loginUserId === u.id,
       pick: this.pickLoginUser(u.id),
       isCurrent: u.id === S.currentUserId,
@@ -31274,7 +31843,11 @@ class Component extends DCLogic {
         + (u.role === 'manager' ? 'background:#152a4a;color:#c8a24a' : 'background:#eef2f9;color:#1d3a63')
     }));
     out.usersList = allUsers.map(u => ({
-      name: u.name, pin: u.pin || '', role: u.role,
+      name: u.name, role: u.role,
+      // S1: كلمة المرور ما بتظهر — بيتكتب رقم جديد بس
+      hasPin: this.userHasPin(u), pinPh: this.userHasPin(u) ? '•••• (محفوظة)' : 'بدون',
+      pinDraft: (S.pinDraft || {})[u.id] || '', pinDirty: !!((S.pinDraft || {})[u.id]), canClearPin: this.userHasPin(u) && !((S.pinDraft || {})[u.id]),
+      onPinDraft: this.pinDraftSet(u.id), savePin: this.pinSave(u.id), clearPin: this.pinClear(u.id),
       isManager: u.role === 'manager',
       isCurrent: u.id === S.currentUserId,
       tagLabel: u.role === 'manager' ? 'مدير' : 'كاشير',
@@ -31287,6 +31860,58 @@ class Component extends DCLogic {
     }));
     out.addUser = this.addUser;
     out.usersCount = String(allUsers.length);
+
+    // ---- المرحلة 9: قفل الشاشة، تغيير 1234، النسخة اليومية في مجلد ----
+    {
+      const onl = Component.ONLINE_BUILD, gate = onl && !this.cloudSess();
+      const lkU = this.userById(S.lockUid || S.currentUserId), lkN = (lkU && lkU.name) || '';
+      out.lk = {
+        on: !!S.lockOn && !gate,
+        sub: onl ? 'الشاشة مقفلة' : 'الشاشة مقفلة — ' + lkN,
+        hint: onl ? 'أدخل كلمة سر حسابك (نفس كلمة الدخول)' : 'أدخل كلمة المرور لـ «' + lkN + '»',
+        pin: S.lockPin || '', onPin: this.lockOnPin, onKey: this.lockKey, submit: this.lockSubmit,
+        mode: onl ? 'text' : 'numeric', ph: onl ? 'كلمة السر' : 'كلمة المرور', btn: S.lockBusy ? '…' : 'فتح',
+        hasErr: !!S.lockErr, err: S.lockErr || '',
+        alt: !!S.lockAlt, notAlt: !S.lockAlt,
+        canAlt: !onl && allUsers.length > 1, altToggle: this.lockAltToggle, altLabel: S.lockAlt ? 'رجوع' : 'الدخول بمستخدم آخر',
+        users: S.lockAlt ? allUsers.map(u => ({ name: u.name || 'مستخدم', role: u.role === 'manager' ? 'مدير' : 'كاشير', pick: this.lockPick(u.id) })) : [],
+        canOut: onl, out: this.cloudSignOut,
+        canLock: !S.lockOn && this.lockCan(), lockNow: this.lockNow
+      };
+      const pf = S.pinForce;
+      out.pinF = { on: !!pf, who: pf ? ((this.userById(pf.uid) || {}).name || '') : '', a: (pf && pf.a) || '', b: (pf && pf.b) || '',
+        setA: this.pfSet('a'), setB: this.pfSet('b'), onKey: this.pfKey, save: this.pfSave, cancel: this.pfCancel,
+        hasErr: !!(pf && pf.err), err: (pf && pf.err) || '', btn: pf && pf.busy ? '…' : 'حفظ ودخول' };
+      out.lockMin = String(this.lockMinOf());
+      out.setLockMin = this.setLockMin;
+      out.mgrNoPin = !onl && allUsers.some(u => u.role === 'manager' && !this.userHasPin(u));
+      out.bkNeedChip = !!S.bkNeed && this.can('backup');
+      out.bkGrant = this.bkGrant;
+      if (S.screen === 'settings') {
+        if (this._bkMetaT !== S.bkTick || !this._bkMeta) { this._bkMeta = this.readJSON(Component.KEYS.meta, {}) || {}; this._bkMetaT = S.bkTick; }
+        const m = this._bkMeta, bd = S.bkDir, sup = this.bkSupported(), need = !!bd && bd.perm !== 'granted';
+        const p2 = n => String(n).padStart(2, '0');
+        const at = m.bkAt ? new Date(m.bkAt) : null;
+        const when = at ? at.getFullYear() + '-' + p2(at.getMonth() + 1) + '-' + p2(at.getDate()) + ' ' + p2(at.getHours()) + ':' + p2(at.getMinutes()) : '';
+        const size = m.bkSize ? (m.bkSize >= 1048576 ? (m.bkSize / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(m.bkSize / 1024)) + ' KB') : '';
+        let status, tone;
+        if (!sup) { status = 'هذا المتصفح لا يدعم الحفظ في مجلد. استخدم «تنزيل نسخة كاملة»، أو افتح النظام في Chrome على الكمبيوتر.'; tone = 'mute'; }
+        else if (!bd) { status = 'لم يُختر مجلد بعد.'; tone = 'mute'; }
+        else if (need) { status = 'المجلد «' + bd.name + '» — المتصفح يحتاج إذنك للكتابة فيه. اضغط «السماح بالكتابة في المجلد».'; tone = 'warn'; }
+        else {
+          status = 'المجلد «' + bd.name + '»' + (at ? ' • آخر نسخة: ' + when + ' (' + size + (m.bkCloud ? '، ' + m.bkRows + ' سجل من القاعدة' : '') + ')' : ' • لم تُحفظ نسخة بعد');
+          if (m.bkErr) status += ' • تنبيه: ' + m.bkErr;
+          tone = m.bkErr ? 'warn' : at ? 'ok' : 'mute';
+        }
+        const tones = { ok: 'background:#eaf7f0;border-color:#c6e8d6;color:#1f6b47', warn: 'background:#fff7e9;border-color:#f0dcb4;color:#8a6420', mute: 'background:#f8fafc;border-color:#e6ebf3;color:#5a6577' };
+        out.bk = {
+          sup, hasDir: !!bd, needPerm: need, status, boxStyle: 'border:1px solid;border-radius:9px;padding:9px 12px;font-size:12px;line-height:1.7;' + tones[tone],
+          pick: this.bkPick, pickLabel: bd ? 'تغيير المجلد' : 'اختيار المجلد', grant: this.bkGrant, forget: this.bkForget,
+          runNow: this.bkNow, runLabel: S.bkBusy ? 'جارٍ النسخ…' : 'انسخ الآن',
+          download: this.bkDownload, dlLabel: S.bkBusy ? 'جارٍ التجهيز…' : 'تنزيل نسخة كاملة (الجهاز + القاعدة)'
+        };
+      } else out.bk = {};
+    }
 
     // ---- auto-save indicator (header) ----
     const saveMap = {
