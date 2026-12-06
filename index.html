@@ -1203,6 +1203,12 @@
                   <label style="{{ txnLabelStyle }}">{{ txnLabel }}</label>
                   <textarea value="{{ txnRef }}" sc-camel-on-input="{{ onTxnRef }}" dir="ltr" rows="3" placeholder="1234567890&#10;9876543210" style="{{ txnBoxStyle }}"></textarea>
                   <div style="{{ txnHintStyle }}">{{ txnHint }}</div>
+                  <sc-if value="{{ xaOn }}" hint-placeholder-val="{{ false }}">
+                    <div style="margin-top:8px"><label style="font-size:11.5px;color:#7d8aa0;display:block;margin-bottom:4px">الحساب المستلِم (اختياري)</label>
+                    <sc-raw-select value="{{ txnXa }}" sc-camel-on-change="{{ onTxnXa }}" style="width:100%;padding:8px 10px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:inherit;outline:none;background:#fff">
+                      <sc-for list="{{ xaOpts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.t }}</option></sc-for>
+                    </sc-raw-select></div>
+                  </sc-if>
                 </div>
               </sc-if>
               <div style="display:flex;justify-content:space-between;align-items:center;background:{{ remainBg }};border-radius:8px;padding:8px 12px;margin-bottom:12px"><span style="font-weight:600;font-size:13px;color:{{ remainColor }}">{{ remainLabel }}</span><span style="font-size:16px;font-weight:600;color:{{ remainColor }};font-family:'IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums">{{ posRemaining }}</span></div>
@@ -8196,6 +8202,12 @@
             <div>
               <label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:5px">رقم العملية (اختياري — كل رقم في سطر أو افصل بفاصلة)</label>
               <textarea value="{{ puPayTxn }}" sc-camel-on-input="{{ onPuPayTxn }}" dir="ltr" style="width:100%;height:58px;padding:9px 11px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:'IBM Plex Sans',sans-serif;outline:none;resize:vertical"></textarea>
+              <sc-if value="{{ xaOn }}" hint-placeholder-val="{{ false }}">
+                <div style="margin-top:8px"><label style="font-size:11.5px;color:#7d8aa0;display:block;margin-bottom:4px">حُوِّل من حساب (اختياري)</label>
+                <sc-raw-select value="{{ puPayXa }}" sc-camel-on-change="{{ onPuPayXa }}" style="width:100%;padding:8px 10px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:inherit;outline:none;background:#fff">
+                  <sc-for list="{{ xaOpts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.t }}</option></sc-for>
+                </sc-raw-select></div>
+              </sc-if>
             </div>
           </sc-if>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -8554,7 +8566,12 @@
             <div><label style="font-size:11.5px;color:#7d8aa0;display:block;margin-bottom:4px">دُفع من</label>
               <sc-raw-select value="{{ puPaySrc }}" sc-camel-on-change="{{ setPuPaySrc }}" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:inherit;outline:none;background:#fff">
                 <sc-for list="{{ puPaySrcOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.t }}</option></sc-for>
-              </sc-raw-select></div>
+              </sc-raw-select>
+              <sc-if value="{{ puXaOn }}" hint-placeholder-val="{{ false }}">
+                <sc-raw-select value="{{ puXa }}" sc-camel-on-change="{{ setPuXa }}" title="حُوِّل من حساب (اختياري)" style="width:100%;margin-top:6px;padding:8px 10px;border:1px solid #cfd8e6;border-radius:9px;font-size:12.5px;font-family:inherit;outline:none;background:#fff">
+                  <sc-for list="{{ xaOpts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.t }}</option></sc-for>
+                </sc-raw-select>
+              </sc-if></div>
             <div><label style="font-size:11.5px;color:#7d8aa0;display:block;margin-bottom:4px">ملاحظة</label><input value="{{ puF.note }}" sc-camel-on-input="{{ setPuNote }}" placeholder="مثلاً: الشحنة وصلت ناقصة صنفين — اتعوّضوا في الجاية" style="width:100%;padding:9px 11px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:inherit;outline:none"></div>
           </div>
           <div style="font-size:11.5px;color:#5a6577;margin-top:9px;line-height:1.8">{{ puDueLine }}</div>
@@ -8598,6 +8615,12 @@
             </sc-for>
           </div>
           <div style="font-size:11.5px;color:#7d8aa0;margin-bottom:6px">{{ expSrcNote }}</div>
+          <sc-if value="{{ expXaOn }}" hint-placeholder-val="{{ false }}">
+            <div style="margin-bottom:10px"><label style="font-size:11.5px;color:#7d8aa0;display:block;margin-bottom:4px">حُوِّل من حساب (اختياري)</label>
+            <sc-raw-select value="{{ expXa }}" sc-camel-on-change="{{ setExpXa }}" style="width:100%;padding:8px 10px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:inherit;outline:none;background:#fff">
+              <sc-for list="{{ xaOpts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.t }}</option></sc-for>
+            </sc-raw-select></div>
+          </sc-if>
           <label style="font-size:12px;color:#7d8aa0;display:block;margin-bottom:5px">ملاحظة</label>
           <input value="{{ expF.note }}" sc-camel-on-input="{{ setExpNote }}" placeholder="مثلاً: إيجار شهر سبتمبر" style="width:100%;padding:10px 12px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:inherit;outline:none">
           <div style="font-size:11.5px;color:#8a6d2f;background:#fff8e9;border:1px solid #f0e2bf;border-radius:9px;padding:8px 11px;margin-top:12px;line-height:1.8">💡 الرواتب ما بتتكتب هنا — بتتحسب لوحدها من دفتر الرواتب في شاشة الموظفين، عشان ما تتحسب مرتين.</div>
@@ -9262,6 +9285,12 @@
               <label style="font-size:11.5px;color:#7d8aa0;display:block;margin-bottom:5px">أرقام عمليات التحويل — سطر لكل عملية (إلزامي)</label>
               <textarea value="{{ advForm.txn }}" sc-camel-on-input="{{ onAdvTxn }}" dir="ltr" rows="2" placeholder="1234567890" style="{{ advForm.txnBoxStyle }}"></textarea>
               <div style="{{ advForm.txnHintStyle }}">{{ advForm.txnHint }}</div>
+              <sc-if value="{{ xaOn }}" hint-placeholder-val="{{ false }}">
+                <div style="margin-top:8px"><label style="font-size:11.5px;color:#7d8aa0;display:block;margin-bottom:4px">الحساب المستلِم (اختياري)</label>
+                <sc-raw-select value="{{ advXa }}" sc-camel-on-change="{{ onAdvXa }}" style="width:100%;padding:8px 10px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:inherit;outline:none;background:#fff">
+                  <sc-for list="{{ xaOpts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.t }}</option></sc-for>
+                </sc-raw-select></div>
+              </sc-if>
             </div>
           </sc-if>
 
@@ -9696,6 +9725,12 @@
               <label style="{{ settleTxnLabelStyle }}">أرقام العمليات — سطر لكل عملية (إلزامي)</label>
               <textarea value="{{ settleTxn }}" sc-camel-on-input="{{ onSettleTxn }}" dir="ltr" rows="3" placeholder="1234567890&#10;9876543210" style="{{ settleTxnBoxStyle }}"></textarea>
               <div style="{{ settleTxnHintStyle }}">{{ settleTxnHint }}</div>
+              <sc-if value="{{ xaOn }}" hint-placeholder-val="{{ false }}">
+                <div style="margin-top:8px"><label style="font-size:11.5px;color:#7d8aa0;display:block;margin-bottom:4px">الحساب المستلِم (اختياري)</label>
+                <sc-raw-select value="{{ settleXa }}" sc-camel-on-change="{{ onSettleXa }}" style="width:100%;padding:8px 10px;border:1px solid #cfd8e6;border-radius:9px;font-size:13px;font-family:inherit;outline:none;background:#fff">
+                  <sc-for list="{{ xaOpts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.t }}</option></sc-for>
+                </sc-raw-select></div>
+              </sc-if>
             </div>
           </sc-if>
 
@@ -12122,7 +12157,7 @@ class Component extends DCLogic {
     newBrandOpen: false, newBrandEn: '', newBrandAr: '',   // إضافة ماركة بيد المستخدم
     pfVeh: '',                 // خانة كتابة العربية في «بشتغل مع» (المنتج بيتخزن فيه نص واحد)
     dupOpen: false,            // لوحة «المنتجات المتكررة»
-    discount: '', taxOn: false, payment: 'نقدي', paid: '', txnRef: '',
+    discount: '', taxOn: false, payment: 'نقدي', paid: '', txnRef: '', txnXa: '',
     creditBy: 'كاش',           // آجل مع دفعة مقدّمة: الجزء المدفوع اتدفع كاش ولا تحويل
     payCash: '', payXfer: '',  // «نقدي + تحويل»: كم كاش وكم تحويل في نفس الفاتورة (الفاضية بتاخد الباقي)
     dueDate: '',               // موعد سداد المتبقي — يُكتب على الفاتورة ويغذّي شاشة الديون
@@ -13813,7 +13848,7 @@ class Component extends DCLogic {
       showBranchPicker: false,
       // every screen must show the new branch's numbers immediately
       products: this.applyBranchStock(s.products, s.stock, bid),
-      cart: [], discount: '', paid: '', txnRef: '', dueDate: '', customerName: '', customerPhone: '',
+      cart: [], discount: '', paid: '', txnRef: '', txnXa: '', dueDate: '', customerName: '', customerPhone: '',
       activeInvoice: null, editingInvoice: null, editingProduct: null, editingCustomer: null,
       // الرفوف شي مادي في كل فرع — الرف المفتوح والخانات النص-مكتوبة ما بتتنقل معاك
       shelfLoc: '', shelfOpen: '', shelfQuery: '', shelfDraft: {}
@@ -16647,6 +16682,7 @@ class Component extends DCLogic {
       attDeduct: attD, penDeduct: penD, extraDeduct: extra, loanDeduct: loanD,
       method: f.method || 'نقدي', date: f.date || this.localIso(), note: (f.note || '').trim(),
       user: this.currentUser(), branchId: emp.branchId || this.state.branchId, ts: Date.now() };
+    Object.assign(rec, this.xaKeep((this.state.payroll || []).find(p => p.id === rec.id), undefined));
     this.setState(s => ({
       payForm: null,
       loans: this.loanAllocate(s.loans, emp.id, loanD, rec).loans,
@@ -19045,6 +19081,22 @@ class Component extends DCLogic {
   //  إثبات وصول الفلوس. كل عملية سداد بتتخزّن كسجل مستقل في inv.payments
   //  عشان تفضل في تاريخ الفاتورة وتتطبع معاها وتدخل النسخ الاحتياطية.
   // =====================================================================
+  // تحويلات بنكك (2026-12-06): حسابات التحويل من دليل الحسابات، والحساب المختار بيفضل مع المستند لو اتعدّل
+  xaList() {
+    if (!(window.ACC && window.ACC.xaAccs)) return [];
+    const c = this.state.settings && this.state.settings.acct;
+    if (this._xaL && c === this._xaC) return this._xaL;
+    let L = []; try { L = window.ACC.xaAccs(c || null) || []; } catch (e) { L = []; }
+    this._xaC = c; this._xaL = L; return L;
+  }
+  xaKeep(old, fx) {
+    const xa = fx !== undefined && fx !== null ? String(fx || '') : String((old && old.xa) || '');
+    if (!xa) return {};
+    const o = { xa };
+    if (old && old.xa === xa && old.xaChk) o.xaChk = old.xaChk;
+    return o;
+  }
+  setTxnXa = (e) => this.setState({ txnXa: e && e.target ? e.target.value : String(e || '') });
   payList(inv) { return (((inv && inv.payments) || []).filter(p => p && (Number(p.amount) || 0) > 0)); }
   payMethodTag(m) {
     if (m === 'تحويل') return { label: 'تحويل بنكي', bg: '#eef4fd', fg: '#1d3a63', icon: '⇄' };
@@ -19477,6 +19529,7 @@ class Component extends DCLogic {
       time: now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
       amount: amt, method,
       txnRef: method === 'تحويل' ? lines.join('\n') : '',
+      ...(method === 'تحويل' && f.xa ? { xa: f.xa } : {}),
       note: String(f.note || '').trim(),
       user: this.currentUser(), branchName: this.currentBranch(), bid: this.state.branchId, device: this.deviceLabel()
     });
@@ -19731,7 +19784,7 @@ class Component extends DCLogic {
     const a = this.advById(id); if (!a) return;
     if (a.status === 'refunded') return this.toast('الدفعة دي مستردّة — ما بتتعدّل', 'err');
     this.setState({ advForm: { id: a.id, customer: a.customer || '', phone: a.phone || '',
-      amount: String(this.advAmount(a)), method: a.method || 'كاش', txn: a.txnRef || '',
+      amount: String(this.advAmount(a)), method: a.method || 'كاش', txn: a.txnRef || '', xa: a.xa || '',
       note: a.note || '', date: this.advDay(a), _new: false } });
   };
   closeAdvForm = () => this.setState({ advForm: null });
@@ -19778,6 +19831,7 @@ class Component extends DCLogic {
       txnRef: f.method === 'تحويل' ? lines.join('\n') : '',
       note: String(f.note || '').trim(),
       status: 'open',
+      ...this.xaKeep(old, f.xa),
       links: old ? (old.links || []) : [],
       ts: when.getTime(),
       date: when.toLocaleDateString('ar-EG'),
@@ -22680,6 +22734,7 @@ class Component extends DCLogic {
       walkIn: !this.state.customerName && !custPhone,
       employee: this.state.settings.employee || 'الكاشير', payment: payMethod,
       txnRef: this.payXferOf(payMethod, downBy) ? (this.state.txnRef || '') : '',
+      ...(this.payXferOf(payMethod, downBy) && this.state.txnXa ? { xa: this.state.txnXa } : {}),
       ...(this.isMixPay(payMethod) ? { payCash: mix.cash, payXfer: mix.xfer } : {}),
       ...(downBy ? { downBy } : {}),
       // موعد السداد يُحفظ فقط لو في متبقٍ — هو اللي بيغذّي شاشة الديون
@@ -22698,7 +22753,7 @@ class Component extends DCLogic {
     this.setState({
       invoices, activeInvoice: inv,
       invFormat: this.state.settings.defaultInvoiceFormat || 'a4',
-      cart: [], discount: '', paid: '', payCash: '', payXfer: '', creditBy: 'كاش', txnRef: '', dueDate: '', customerName: '', customerPhone: '', custSugOpen: false,
+      cart: [], discount: '', paid: '', payCash: '', payXfer: '', creditBy: 'كاش', txnRef: '', txnXa: '', dueDate: '', customerName: '', customerPhone: '', custSugOpen: false,
       cartQuery: '', cartFlash: '', cartFull: false, posAdvId: ''
     }, () => { if (approveNow) this.approveInvoice(inv.id); });
     this.saveNow('invoices', 'draft');
@@ -23318,7 +23373,7 @@ class Component extends DCLogic {
         if (!r) return p;
         const a = r.book;
         // دفعة بعملة أجنبية: amount = اللي نقص من الذمّة بسعر الشراء، cash = المدفوع فعلاً بالجنيه
-        const pay = { id: batch + '_' + String(p.id).slice(-5), batch, ts: now, date, amount: a, method, txnRef, note, user: me, bid: s.branchId,
+        const pay = { id: batch + '_' + String(p.id).slice(-5), batch, ts: now, date, amount: a, method, txnRef, note, user: me, bid: s.branchId, ...(method === 'تحويل' && F.xa ? { xa: F.xa } : {}),
           ...(r.fx ? { cash: r.cash, rate: plan.rate, fxAmt: Math.round(r.fxAmt * 100) / 100, cur: p.currency || '₩' } : {}) };
         const paid = (Number(p.paid) || 0) + a;
         return { ...p, payments: [...(p.payments || []), pay], paid, remaining: Math.max(0, this.puSupTotal(p) - paid) };
@@ -23546,6 +23601,13 @@ class Component extends DCLogic {
       ...(f.impFile ? { impFile: f.impFile } : {})
     };
     rec.remaining = Math.max(0, this.puSupTotal(rec) - rec.paid);
+    // تحويلات بنكك: الحساب اللي اتحوّل منو المدفوع مع الفاتورة، ومصاريف الشراء المدفوعة تحويل، بيفضل مع التعديل
+    { const old = f._new ? null : this.puById(f.id);
+      Object.assign(rec, this.xaKeep(old, f.xa));
+      if (old && Array.isArray(rec.extras) && (old.extras || []).some(x => x && x.xa)) {
+        const used = {};
+        rec.extras = rec.extras.map(x => { if (!x || x.pay !== 'xfer') return x; const i = (old.extras || []).findIndex((o, j) => !used[j] && o && o.xa && o.pay === 'xfer' && o.label === x.label); if (i < 0) return x; used[i] = 1; const o = old.extras[i]; return { ...x, xa: o.xa, ...(o.xaChk && Number(o.amount) === Number(x.amount) ? { xaChk: o.xaChk } : {}) }; });
+      } }
     // سجل «💵 سداد» بيفضل مع الفاتورة لو اتعدّلت (خانة المدفوع في النموذج شايلة مجموعه أصلاً)
     { const old = f._new ? null : this.puById(f.id); if (old && (old.payments || []).length) rec.payments = old.payments; }
     // المرحلة 5: سعر صرف الفاتورة اتصلّح بعد سداد بعملتها — الدفعة سدّدت نفس المبلغ بالوون،
@@ -26437,6 +26499,7 @@ class Component extends DCLogic {
       branchId: f.branchId || this.state.branchId, savedTs: Date.now() };
     // المرحلة 3: المصروف المتعدّل بيحفظ نسختو القديمة — الدفاتر بتقيّد الفرق يوم التعديل
     if (f.method) rec.method = f.method;
+    Object.assign(rec, this.xaKeep(oldX, f.xa));
     {
       const old = !f._new ? (this.state.expenses || []).find(x => x.id === rec.id) : null;
       if (old) {
@@ -31911,6 +31974,20 @@ class Component extends DCLogic {
           download: this.bkDownload, dlLabel: S.bkBusy ? 'جارٍ التجهيز…' : 'تنزيل نسخة كاملة (الجهاز + القاعدة)'
         };
       } else out.bk = {};
+    }
+    // ---- تحويلات بنكك: الحساب المستلِم أو المحوِّل (اختياري — يتحدد لاحقاً من «مراجعة التحويلات») ----
+    {
+      const xl = this.xaList(), okXa = v => (v && xl.some(a => a.id === v) ? v : '');
+      out.xaOn = xl.some(a => !a.def);
+      out.xaOpts = [{ v: '', t: 'لم يُحدَّد — يُحدَّد لاحقاً' }].concat(xl.map(a => ({ v: a.id, t: a.name })));
+      out.txnXa = okXa(S.txnXa); out.onTxnXa = this.setTxnXa;
+      out.settleXa = okXa(S.settle && S.settle.xa); out.onSettleXa = this.setSettle('xa');
+      out.advXa = okXa(S.advForm && S.advForm.xa); out.onAdvXa = this.setAdvField('xa');
+      out.puPayXa = okXa(S.puPay && S.puPay.xa); out.onPuPayXa = this.setPuPay('xa');
+      out.puXa = okXa(S.puForm && S.puForm.xa); out.setPuXa = this.setPuField('xa');
+      out.puXaOn = out.xaOn && !!S.puForm && this.paySrcKey(S.puForm.payMethod || S.puForm.method) === 'تحويل';
+      out.expXa = okXa(S.expForm && S.expForm.xa); out.setExpXa = this.setExpField('xa');
+      out.expXaOn = out.xaOn && !!S.expForm && this.paySrcKey(S.expForm.method) === 'تحويل';
     }
 
     // ---- auto-save indicator (header) ----
@@ -38323,6 +38400,10 @@ function build(X) {
   X = X || {};
   const APP = X.app || ACC.app();
   const s = X.s || st(), c = X.c || cfg() || freshCfg(), ev = [], diffs = [];
+  // تحويلات بنكك: التحويل بيدخل (أو بيطلع من) الحساب المختار ليهو في المستند (xa) بتاريخه — الفاضي بيمشي للبنك العام
+  const XAok = {}; (c.accounts || []).forEach(a => { if (a && a.id && a.active !== false && a.type === 'bank' && !String(a.sys || '').startsWith('cash')) XAok[a.id] = 1; });
+  const xAcc = xa => (xa && XAok[xa] ? xa : bankAcc());
+  const pA = (m, b, xa) => (isXfer(m) && xa && XAok[xa] ? xa : payAcc(m, b));
   const finals = safe(() => APP.finals('all'), []).filter(v => v && !v.deleted).concat((s.invoices || []).filter(v => v && v.status === 'void'));   // الملغية: بيعها بتاريخها وعكسها بتاريخ الإلغاء
   const purchases = (s.purchases || []).filter(p => p && p.id);
   const ret = v => safe(() => APP.invReturns(v), []);
@@ -38341,7 +38422,7 @@ function build(X) {
   const own = loc => whB[loc] || loc || mainB;
   const bNm = b => safe(() => APP.branchName(b), b) || b;
   // مصاريف الشراء المستحقة لغير المورّد (N7): جهة تانية، أو اتدفعت كاش/تحويل وقتها
-  const puOff = p => (Array.isArray(p.extras) ? p.extras : []).filter(x => x && x.pay && x.pay !== 'sup' && num(x.amount) > 0).map(x => ({ a: r2(num(x.amount)), pay: x.pay, payee: String(x.payee || '').trim(), label: x.label || '' }));
+  const puOff = p => (Array.isArray(p.extras) ? p.extras : []).filter(x => x && x.pay && x.pay !== 'sup' && num(x.amount) > 0).map(x => ({ a: r2(num(x.amount)), pay: x.pay, payee: String(x.payee || '').trim(), label: x.label || '', xa: x.xa || '' }));
   const label = { sale: 'فاتورة', void: 'إلغاء فاتورة', rp: 'إعادة تسعير', pay: 'سداد دين', ret: 'مرتجع', sd: 'خصم سداد', adv: 'دفعة مقدمة', advr: 'استرداد دفعة مقدمة', pu: 'فاتورة شراء', pupay: 'سداد مورّد', exp: 'مصروف', sal: 'راتب', loan: 'سلفة موظف', loanr: 'سداد سلفة', wo: 'صرف داخلي', je: 'قيد يومية', sr: 'مرتجع لمورّد', open: 'مخزون افتتاحي', adj: 'تسوية المخزون', fix: 'تصحيح بعد القيد', del: 'عكس مستند محذوف', wor: 'إلغاء صرف داخلي',
     xf: 'تحويل مخزون', xfr: 'استلام تحويل', xfc: 'إلغاء تحويل', sw: 'بدل مع جار', swb: 'إرجاع بدل', sws: 'تسوية بدل', swd: 'حذف بدل', cnt: 'جرد', qadj: 'تسوية كمية', xpay: 'سداد شحن وتخليص', zc: 'إقفال اليوم', zcv: 'إلغاء إقفال اليوم', fa: 'شراء أصل ثابت', dep: 'إهلاك', fad: 'بيع أو استبعاد أصل' };
   const E = (ty, d, ts, sid, no, bid, memo, party, fn) => ev.push({ ty, d: isoOk(d) ? d : isoOf(ts), ts: ts || pd(d).getTime(), sid, no: no == null ? '' : String(no), bid: bid || '', memo: memo || '', party: party || '', fn, lbl: label[ty] || ty });
@@ -38372,18 +38453,18 @@ function build(X) {
   const NET = P => { const m = new Map(); return {
     p(a, amt, x) { amt = num(amt); if (!a || !amt) return; const k = a + '|' + (x.bid ?? '') + '|' + (x.party ?? '') + '|' + (x.pn || ''); const o = m.get(k); if (o) o.amt += amt; else m.set(k, { a, amt, x }); },
     go() { m.forEach(o => P(o.a, o.amt, o.x)); } }; };
-  const payTo = (f, bid) => f.via === 'adv' ? S('custadv') : f.via === 'off' ? S('ap') : payAcc(f.m, bid);
+  const payTo = (f, bid, xa) => f.via === 'adv' ? S('custadv') : f.via === 'off' ? S('ap') : pA(f.m, bid, xa);
   // قيد نسخة كاملة (a = null) أو الفرق من النسخة a للنسخة b
-  const postEq = (P, I, a, b, bid) => {
+  const postEq = (P, I, a, b, bid, xx) => { xx = xx || {};
     const A0 = a || { total: 0, tax: 0, disc: 0, cash: 0, xfer: 0, qty: {}, pays: {}, cust: b.cust, bid: b.bid }, N = NET(P);
     [[b, 1], [A0, -1]].forEach(([q, sg]) => {
       const qb = q.bid || bid, ar = num(q.total) - num(q.cash) - num(q.xfer);
-      N.p(cashAcc(qb), sg * num(q.cash), { bid: qb }); N.p(bankAcc(), sg * num(q.xfer), { bid: qb }); N.p(S('ar'), sg * ar, { bid: qb, party: q.cust || '' });
+      N.p(cashAcc(qb), sg * num(q.cash), { bid: qb }); N.p(xAcc(xx.xa), sg * num(q.xfer), { bid: qb }); N.p(S('ar'), sg * ar, { bid: qb, party: q.cust || '' });
       N.p(S('sales'), -sg * (num(q.total) - num(q.tax) + num(q.disc)), { bid: qb }); N.p(S('disc'), sg * num(q.disc), { bid: qb });
     });
     N.go();
     P(S('taxout'), -(num(b.tax) - num(A0.tax)), { tx: 'out', txb: (num(b.total) - num(b.tax)) - (num(A0.total) - num(A0.tax)) });
-    if (a) Object.keys(a.pays || {}).forEach(k => { const f = a.pays[k], g = (b.pays || {})[k], d = r2((g ? num(g.a) : 0) - num(f.a)); if (d) { P(S('ar'), -d, { party: b.cust || '' }); P(payTo(f, f.b || bid), d, { bid: f.b || bid }); } });
+    if (a) Object.keys(a.pays || {}).forEach(k => { const f = a.pays[k], g = (b.pays || {})[k], d = r2((g ? num(g.a) : 0) - num(f.a)); if (d) { P(S('ar'), -d, { party: b.cust || '' }); P(payTo(f, f.b || bid, (xx.px || {})[k]), d, { bid: f.b || bid }); } });
     new Set([...Object.keys(b.qty || {}), ...Object.keys(A0.qty || {})]).forEach(pn => {
       const dq = num((b.qty || {})[pn]) - num((A0.qty || {})[pn]);
       if (dq > 1e-9) { const cost = I.out(pn, dq); P(S('cogs'), cost, { pn }); P(S('inv'), -cost, { pn }); }
@@ -38398,10 +38479,11 @@ function build(X) {
     const rps = (Array.isArray(v.reprices) ? v.reprices : []).filter(x => x && !x.onQuote);
     const revs = (Array.isArray(v.revs) ? v.revs : []).filter(x => x && x.eq && x.ts);
     const vers = revs.map(x => x.eq).concat([saleEq(v, APP)]), q0 = vers[0], c0 = q0.cust || cust, saleTs = FL(v.ts);
-    E('sale', '', saleTs, v.id, no, bid, c0 ? 'بيع — ' + c0 : 'بيع', c0, (P, I) => postEq(P, I, null, q0, bid));
+    const px = {}; pays(v).forEach(p => { px[String(p.id || p.ts)] = p.xa || ''; });
+    E('sale', '', saleTs, v.id, no, bid, c0 ? 'بيع — ' + c0 : 'بيع', c0, (P, I) => postEq(P, I, null, q0, bid, { xa: v.xa, px }));
     revs.forEach((rv, i) => {
       const b = vers[i + 1];
-      E('fix', '', Math.max(FL(rv.ts), saleTs + 1), v.id + ':fix' + i, no, bid, 'تصحيح فاتورة بعد القيد' + (rv.by ? ' — ' + rv.by : ''), b.cust || cust, (P, I) => postEq(P, I, vers[i], b, bid));
+      E('fix', '', Math.max(FL(rv.ts), saleTs + 1), v.id + ':fix' + i, no, bid, 'تصحيح فاتورة بعد القيد' + (rv.by ? ' — ' + rv.by : ''), b.cust || cust, (P, I) => postEq(P, I, vers[i], b, bid, { xa: v.xa, px }));
     });
     // السداد: كل دفعة بمبلغها في أول نسخة ظهرت فيها؛ أي تغيير بعدها جوّه قيد التصحيح
     const pNow = {}; pays(v).forEach(p => { pNow[String(p.id || p.ts)] = p; });
@@ -38410,7 +38492,7 @@ function build(X) {
       const f = pFirst[k], p = pNow[k];
       // المرحلة 6: الفلوس بتدخل درج الفرع اللي استلمها (f.b)، والدين بينقص في فرع الفاتورة
       E('pay', '', FL((p && p.ts) || f.ts), v.id + ':' + k, no, bid, 'تحصيل من ' + cust + (f.via === 'adv' ? ' (من الأمانة)' : f.via === 'off' ? ' (مقاصة)' : '') + (f.b && f.b !== bid ? ' — استلمها ' + bNm(f.b) : ''), cust, P => {
-        P(S('ar'), -num(f.a), { party: cust }); P(payTo(f, f.b || bid), num(f.a), { bid: f.b || bid });
+        P(S('ar'), -num(f.a), { party: cust }); P(payTo(f, f.b || bid, p && p.xa), num(f.a), { bid: f.b || bid });
       });
     });
     sds.forEach((x, i) => E('sd', '', FL(x.ts), v.id + ':sd' + i, no, bid, 'خصم عند السداد — ' + cust, cust, P => { P(S('disc'), num(x.amount)); P(S('ar'), -num(x.amount), { party: cust }); }));
@@ -38420,7 +38502,7 @@ function build(X) {
     }));
     rs.forEach(r => E('ret', '', FL(r.ts), v.id + ':' + r.id, (r.no ? 'مرتجع #' + r.no + ' — ' : '') + no, bid, 'مرتجع من ' + cust, cust, (P, I) => {
       const val = num(r.value), cut = num(r.debtCut), ref = num(r.refund);
-      P(S('ret'), val); P(S('ar'), -cut, { party: cust }); P(payAcc(r.method, r.bid || bid), -ref, { bid: r.bid || bid }); P(S('custadv'), -(val - cut - ref));
+      P(S('ret'), val); P(S('ar'), -cut, { party: cust }); P(pA(r.method, r.bid || bid, r.xa), -ref, { bid: r.bid || bid }); P(S('custadv'), -(val - cut - ref));
       if (r.restock) (r.rows || []).forEach(x => { const q = num(x.qty); if (x.pn && q > 0) { const cost = I.in(x.pn, q); P(S('inv'), cost, { pn: x.pn }); P(S('cogs'), -cost, { pn: x.pn }); } });
     }));
   });
@@ -38428,10 +38510,10 @@ function build(X) {
   (s.advances || []).forEach(a => {
     if (!a || !a.id) return;
     const bid = a.branchId || '', who = a.customer || a.name || '';
-    E('adv', '', a.ts, a.id, a.no ? 'دفعة #' + a.no : '', bid, 'دفعة مقدمة من ' + who, who, P => { const x = num(a.amount); P(payAcc(a.method, bid), x); P(S('custadv'), -x); });
+    E('adv', '', a.ts, a.id, a.no ? 'دفعة #' + a.no : '', bid, 'دفعة مقدمة من ' + who, who, P => { const x = num(a.amount); P(pA(a.method, bid, a.xa), x); P(S('custadv'), -x); });
     if (a.status === 'refunded' || Array.isArray(a.refunds)) {
-      const hist = Array.isArray(a.refunds) ? a.refunds : [{ ts: a.refundTs || a.ts, amount: safe(() => APP.advRefundLast(a), 0), method: a.refundMethod || a.method }];
-      hist.forEach((r, i) => E('advr', '', r.ts, a.id + ':r' + i, a.no ? 'دفعة #' + a.no : '', bid, 'استرداد أمانة لـ' + who, who, P => { const x = num(r.amount); P(S('custadv'), x); P(payAcc(r.method || a.refundMethod || a.method, bid), -x); }));
+      const hist = Array.isArray(a.refunds) ? a.refunds : [{ ts: a.refundTs || a.ts, amount: safe(() => APP.advRefundLast(a), 0), method: a.refundMethod || a.method, xa: a.refXa }];
+      hist.forEach((r, i) => E('advr', '', r.ts, a.id + ':r' + i, a.no ? 'دفعة #' + a.no : '', bid, 'استرداد أمانة لـ' + who, who, P => { const x = num(r.amount); P(S('custadv'), x); P(pA(r.method || a.refundMethod || a.method, bid, r.xa), -x); }));
     }
   });
   // ---- الفواتير الملغية (المرحلة 2): كل قيودها بتتعكس بتاريخ الإلغاء ----
@@ -38482,7 +38564,7 @@ function build(X) {
         puOff(p).forEach(x => {
           sup = r2(sup - x.a);
           if (x.pay === 'other') P(S('apx'), -x.a, { party: x.payee || 'جهة أخرى', bid, memo: (x.label || 'مصروف شراء') + ' — ' + who });
-          else P(payAcc(x.pay === 'xfer' ? 'تحويل' : 'كاش', bid), -x.a, { bid, memo: 'مصروف شراء مدفوع — ' + (x.label || '') });
+          else P(pA(x.pay === 'xfer' ? 'تحويل' : 'كاش', bid, x.xa), -x.a, { bid, memo: 'مصروف شراء مدفوع — ' + (x.label || '') });
         });
         P(S('ap'), -sup, { party: who, bid });
         if (preAmt > 0) { P(S('ap'), preAmt, { party: who, bid, memo: PRE_MEMO }); P(sPre, -preAmt, { party: who, bid, memo: PRE_MEMO }); }
@@ -38490,7 +38572,7 @@ function build(X) {
     }
     const pl = Array.isArray(p.payments) ? p.payments : [];
     const first = r2(num(p.paid) - sum(pl, x => num(x.amount)));
-    if (first > 0) { const pre = isPre(p.ts); E('pupay', d, p.ts, p.id + ':0', no, bid, (pre ? 'دفعة مقدمة للمورّد ' : 'دفع للمورّد ') + who + ' مع الفاتورة', who, P => { P(pre ? sPre : S('ap'), first, { party: who }); P(payAcc(p.payMethod || p.method, bid), -first); }); }
+    if (first > 0) { const pre = isPre(p.ts); E('pupay', d, p.ts, p.id + ':0', no, bid, (pre ? 'دفعة مقدمة للمورّد ' : 'دفع للمورّد ') + who + ' مع الفاتورة', who, P => { P(pre ? sPre : S('ap'), first, { party: who }); P(pA(p.payMethod || p.method, bid, p.xa), -first); }); }
     pl.forEach(x => {
       if (x.method === 'مقاصة' || x.offsetId) return;   // المقاصة اتقيّدت من جهة الفاتورة
       if (x.method === 'مرتجع' || x.returnId) return;   // المرتجع للمورّد اتقيّد من مستند المرتجع نفسه
@@ -38498,7 +38580,7 @@ function build(X) {
       // فعلاً بسعر يوم الدفع (cash)، والفرق ربح أو خسارة في «فروق العملة» (7100). مافي إعادة تقييم آخر الشهر.
       const xa = num(x.amount), xc = x.fxAmt != null && x.cash != null ? num(x.cash) : xa, xd = r2(xc - xa);
       E('pupay', isoOk(x.date) ? x.date : '', x.ts, p.id + ':' + (x.id || x.ts), no, bid, (isPre(x.ts) ? 'دفعة مقدمة للمورّد ' : 'سداد للمورّد ') + who + (x.fxAmt != null ? ' — ' + (x.cur || p.currency || '₩') + fmt(x.fxAmt) + ' بسعر ' + num(x.rate) : ''), who, P => {
-        P(isPre(x.ts) ? sPre : S('ap'), xa, { party: who }); P(payAcc(x.method, x.bid || bid), -xc, { bid: x.bid || bid });
+        P(isPre(x.ts) ? sPre : S('ap'), xa, { party: who }); P(pA(x.method, x.bid || bid, x.xa), -xc, { bid: x.bid || bid });
         if (Math.abs(xd) >= 0.005) P(S('fx') || S('susp'), xd, { party: who, memo: (xd > 0 ? 'خسارة' : 'ربح') + ' فرق عملة — سعر الشراء ' + num(p.fx) + '، سعر الدفع ' + num(x.rate) });
       });
     });
@@ -38509,7 +38591,7 @@ function build(X) {
     E('sr', r.date, r.ts, r.id, 'مرتجع مورّد #' + r.no, r.bid, 'مرتجع لـ' + (r.supplier || ''), r.supplier, (P, I) => {
       let v = 0; (r.rows || []).forEach(x => { const q = num(x.qty); if (x.pn && q > 0) { const cost = num(x.cost) > 0 ? r2(q * num(x.cost)) : null; const out = I.out(x.pn, q, cost); P(S('inv'), -out, { pn: x.pn }); v += out; } });
       const amt = num(r.amount) || r2(v), diff = r2(amt - v);
-      if (r.settle === 'cash' || r.settle === 'xfer') P(payAcc(r.settle === 'xfer' ? 'تحويل' : 'كاش', r.bid), amt); else P(S('ap'), amt, { party: r.supplier });
+      if (r.settle === 'cash' || r.settle === 'xfer') P(pA(r.settle === 'xfer' ? 'تحويل' : 'كاش', r.bid, r.xa), amt); else P(S('ap'), amt, { party: r.supplier });
       if (diff) P(S('invadj'), -diff);
     });
   });
@@ -38522,18 +38604,18 @@ function build(X) {
     if (!x || !x.id || x.kind === 'asset') return;   // الأصول الثابتة ليها قيود براها (تحت)
     const revs = (Array.isArray(x.revs) ? x.revs : []).filter(r => r && r.x && r.ts), vers = revs.map(r => r.x).concat([expV(x)]), v0 = vers[0];
     const nm = k => safe(() => APP.expKindLabel(k), k), t0 = num(x.ts) || pd(x.date).getTime();
-    E('exp', x.date, x.ts, x.id, '', v0.b, nm(v0.k) + (x.note ? ' — ' + x.note : ''), '', P => { P(expAcc(v0.k), v0.a); P(payAcc(v0.m, v0.b), -v0.a); });
+    E('exp', x.date, x.ts, x.id, '', v0.b, nm(v0.k) + (x.note ? ' — ' + x.note : ''), '', P => { P(expAcc(v0.k), v0.a); P(pA(v0.m, v0.b, x.xa), -v0.a); });
     revs.forEach((rv, i) => {
       const a = vers[i], b = vers[i + 1];
       E('fix', '', Math.max(num(rv.ts), t0 + 1), x.id + ':fix' + i, '', b.b, 'تصحيح مصروف بعد القيد — ' + nm(b.k) + (rv.by ? ' — ' + rv.by : ''), '', P => {
         const N = NET(P);
-        N.p(expAcc(b.k), b.a, { bid: b.b }); N.p(payAcc(b.m, b.b), -b.a, { bid: b.b }); N.p(expAcc(a.k), -a.a, { bid: a.b }); N.p(payAcc(a.m, a.b), a.a, { bid: a.b });
+        N.p(expAcc(b.k), b.a, { bid: b.b }); N.p(pA(b.m, b.b, x.xa), -b.a, { bid: b.b }); N.p(expAcc(a.k), -a.a, { bid: a.b }); N.p(pA(a.m, a.b, x.xa), a.a, { bid: a.b });
         N.go();
       });
     });
     if (x._del) {
       const z = vers[vers.length - 1];
-      E('del', '', Math.max(num(x._del.ts), t0 + 1), x.id + ':del', '', z.b, 'حذف مصروف — عكس قيده: ' + nm(z.k) + (x._del.by ? ' — ' + x._del.by : ''), '', P => { P(expAcc(z.k), -z.a); P(payAcc(z.m, z.b), z.a); });
+      E('del', '', Math.max(num(x._del.ts), t0 + 1), x.id + ':del', '', z.b, 'حذف مصروف — عكس قيده: ' + nm(z.k) + (x._del.by ? ' — ' + x._del.by : ''), '', P => { P(expAcc(z.k), -z.a); P(pA(z.m, z.b, x.xa), z.a); });
     }
   });
   // ---- الأصول الثابتة (المرحلة 7) ----
@@ -38548,12 +38630,12 @@ function build(X) {
     (s.expenses || []).filter(x => x && x.id && x.kind === 'asset').concat((c.voidExp || []).filter(x => x && x.id && x.kind === 'asset' && x._del && !faIds[x.id])).forEach(x => {
       const revs = (Array.isArray(x.revs) ? x.revs : []).filter(r => r && r.x && r.ts), vers = revs.map(r => r.x).concat([faV(x)]), v0 = vers[0], z = vers[vers.length - 1];
       const nm = x.name || 'أصل ثابت', t0 = num(x.ts) || pd(x.date).getTime();
-      E('fa', x.date, x.ts, x.id, '', v0.b, 'شراء أصل ثابت — ' + nm + (x.note ? ' — ' + x.note : ''), '', P => { P(sFa, v0.a); P(payAcc(v0.m, v0.b), -v0.a); });
+      E('fa', x.date, x.ts, x.id, '', v0.b, 'شراء أصل ثابت — ' + nm + (x.note ? ' — ' + x.note : ''), '', P => { P(sFa, v0.a); P(pA(v0.m, v0.b, x.xa), -v0.a); });
       revs.forEach((rv, i) => {
         const a = vers[i], b = vers[i + 1];
         E('fix', '', Math.max(num(rv.ts), t0 + 1), x.id + ':fix' + i, '', b.b, 'تصحيح أصل ثابت بعد القيد — ' + nm + (rv.by ? ' — ' + rv.by : ''), '', P => {
           const N = NET(P);
-          N.p(sFa, b.a, { bid: b.b }); N.p(payAcc(b.m, b.b), -b.a, { bid: b.b }); N.p(sFa, -a.a, { bid: a.b }); N.p(payAcc(a.m, a.b), a.a, { bid: a.b });
+          N.p(sFa, b.a, { bid: b.b }); N.p(pA(b.m, b.b, x.xa), -b.a, { bid: b.b }); N.p(sFa, -a.a, { bid: a.b }); N.p(pA(a.m, a.b, x.xa), a.a, { bid: a.b });
           N.go();
         });
       });
@@ -38562,12 +38644,12 @@ function build(X) {
       if (x.disp && !x._del) {
         const dp = x.disp, pr = r2(num(dp.amount)), g = r2(pr - F.book);
         E('fad', dp.date, Math.max(num(dp.ts) || pd(dp.date).getTime(), t0 + 1), x.id + ':x', '', z.b, (pr > 0 ? 'بيع أصل ثابت — ' : 'استبعاد أصل ثابت — ') + nm + (dp.note ? ' — ' + dp.note : ''), '', P => {
-          P(sDep, F.acc); if (pr > 0) P(payAcc(dp.method, z.b), pr); P(sFa, -z.a);
+          P(sDep, F.acc); if (pr > 0) P(pA(dp.method, z.b, dp.xa), pr); P(sFa, -z.a);
           if (g < 0) P(S('faloss') || S('susp'), -g); else if (g > 0) P(S('oinc') || S('susp'), -g);
         });
       }
       if (x._del) E('del', '', Math.max(num(x._del.ts), t0 + 1), x.id + ':del', '', z.b, 'حذف أصل ثابت — عكس قيده: ' + nm + (x._del.by ? ' — ' + x._del.by : ''), '', P => {
-        P(sFa, -z.a); P(payAcc(z.m, z.b), z.a); if (F.acc) { P(sDep, F.acc); P(sDx, -F.acc); }
+        P(sFa, -z.a); P(pA(z.m, z.b, x.xa), z.a); if (F.acc) { P(sDep, F.acc); P(sDx, -F.acc); }
       });
     });
   }
@@ -38576,13 +38658,13 @@ function build(X) {
   (s.payroll || []).forEach(r => {
     if (!r || !r.paid) return;
     const net = num(r.net), loan = num(r.loanDeduct);
-    E('sal', r.date, r.ts, r.id, '', r.branchId, 'راتب ' + emp(r.empId) + (r.month ? ' — ' + r.month : ''), emp(r.empId), P => { P(S('wages'), net + loan); P(payAcc(r.method, r.branchId), -net); P(S('adv'), -loan, { party: emp(r.empId) }); });
+    E('sal', r.date, r.ts, r.id, '', r.branchId, 'راتب ' + emp(r.empId) + (r.month ? ' — ' + r.month : ''), emp(r.empId), P => { P(S('wages'), net + loan); P(pA(r.method, r.branchId, r.xa), -net); P(S('adv'), -loan, { party: emp(r.empId) }); });
   });
   (s.loans || []).forEach(l => {
     if (!l || !l.id) return;
-    E('loan', l.date, l.ts, l.id, '', l.branchId, 'سلفة لـ' + emp(l.empId), emp(l.empId), P => { P(S('adv'), num(l.amount), { party: emp(l.empId) }); P(payAcc(l.method, l.branchId), -num(l.amount)); });
+    E('loan', l.date, l.ts, l.id, '', l.branchId, 'سلفة لـ' + emp(l.empId), emp(l.empId), P => { P(S('adv'), num(l.amount), { party: emp(l.empId) }); P(pA(l.method, l.branchId, l.xa), -num(l.amount)); });
     (l.repaid || []).forEach((r, i) => { if (r.kind !== 'cash') return;
-      E('loanr', isoOk(r.date) ? r.date : (r.month ? r.month + '-01' : ''), r.ts, l.id + ':' + i, '', l.branchId, 'سداد سلفة كاش — ' + emp(l.empId), emp(l.empId), P => { P(payAcc(r.method, l.branchId), num(r.amount)); P(S('adv'), -num(r.amount), { party: emp(l.empId) }); }); });
+      E('loanr', isoOk(r.date) ? r.date : (r.month ? r.month + '-01' : ''), r.ts, l.id + ':' + i, '', l.branchId, 'سداد سلفة كاش — ' + emp(l.empId), emp(l.empId), P => { P(pA(r.method, l.branchId, r.xa), num(r.amount)); P(S('adv'), -num(r.amount), { party: emp(l.empId) }); }); });
   });
   // ---- الصرف الداخلي (استخدام / هدية / تالف) ----
   // المرحلة 3: الصرف الملغي بيفضل بقيده يوم الصرف، وبيتعكس يوم الإلغاء (قبل كدا
@@ -38690,9 +38772,9 @@ function build(X) {
         const L0 = left(), lv = r2(sum(Object.values(L0), x => x.v));
         if (out) {
           Object.keys(L0).forEach(pn => P(m > 0 ? S('cogs') : S('invadj'), L0[pn].v, { pn }));
-          if (m > 0) { P(payAcc(meth, b), m); P(S('sales'), -m); }
+          if (m > 0) { P(pA(meth, b, cl.xa), m); P(S('sales'), -m); }
           P(side, -lv);
-        } else { P(side, lv); if (m > 0) P(payAcc(meth, b), -m); P(S('invadj'), r2(m - lv)); }
+        } else { P(side, lv); if (m > 0) P(pA(meth, b, cl.xa), -m); P(S('invadj'), r2(m - lv)); }
       });
     }
     if (sw._del) E('swd', '', Math.max(num(sw._del.ts), t0 + 1), sw.id + ':d', no, b, 'حذف بدل — عكس قيده' + (sw._del.by ? ' — ' + sw._del.by : ''), nb, (P, I) => {
@@ -38704,7 +38786,7 @@ function build(X) {
   // ---- المرحلة 4: سداد مستحقات الشحن والتخليص (جهات غير المورّد) ----
   (c.xpays || []).forEach(x => {
     if (!x || !x.id || x.void || !(num(x.amount) > 0)) return;
-    E('xpay', x.date, x.ts, x.id, x.no ? 'سداد #' + x.no : '', x.bid, 'سداد لـ' + (x.payee || '') + (x.note ? ' — ' + x.note : ''), x.payee || '', P => { P(S('apx'), num(x.amount), { party: x.payee || '' }); P(payAcc(x.method, x.bid), -num(x.amount)); });
+    E('xpay', x.date, x.ts, x.id, x.no ? 'سداد #' + x.no : '', x.bid, 'سداد لـ' + (x.payee || '') + (x.note ? ' — ' + x.note : ''), x.payee || '', P => { P(S('apx'), num(x.amount), { party: x.payee || '' }); P(pA(x.method, x.bid, x.xa), -num(x.amount)); });
   });
   // ---- المرحلة 6: إقفال اليوم (عدّ الدرج) ----
   // الفرق بين المعدود والمتوقع: عجز (مصروف «عجز وزيادة الخزنة»، أو سلفة على موظف — والسلفة
@@ -38722,7 +38804,7 @@ function build(X) {
         P(ca, df, { memo: z.first ? 'رصيد الدرج قبل أول إقفال' : df < 0 ? 'عجز في الدرج' : 'زيادة في الدرج' });
         P(to || S('susp'), -df, { memo: (z.first ? 'فرق أول إقفال' : df < 0 ? 'عجز' : 'زيادة') + ' — درج ' + bNm(b) });
       }
-      if (ha > 0) { P(ca, -ha, { memo: 'تسليم نقدية' + (h.note ? ' — ' + h.note : '') }); P(zTo(h.to) || S('cash'), ha, { memo: 'استلام من درج ' + bNm(b) + (h.note ? ' — ' + h.note : '') }); }
+      if (ha > 0) { P(ca, -ha, { memo: 'تسليم نقدية' + (h.note ? ' — ' + h.note : '') }); P(h.to === 'bank' ? xAcc(h.xa) : (zTo(h.to) || S('cash')), ha, { memo: 'استلام من درج ' + bNm(b) + (h.note ? ' — ' + h.note : '') }); }
     });
     if (z.voidTs) E('zcv', '', Math.max(num(z.voidTs), num(z.ts) + 1), z.id + ':v', no, b, 'إلغاء إقفال اليوم' + (z.voidBy ? ' — ' + z.voidBy : '') + (z.voidReason ? ' — ' + z.voidReason : ''), '', P => {
       posts.forEach(p => { if (p.sid === z.id) P(p.acc, -p.a, { bid: p.bid, party: p.party, memo: 'عكس: ' + (p.memo || '') }); });
@@ -39041,7 +39123,7 @@ const startObs = () => obs.observe(document.body, { childList: true, subtree: tr
 if (document.body) startObs(); else document.addEventListener('DOMContentLoaded', startObs);
 A.refreshDash = () => { const d = document.getElementById('pos-acc-dash'); if (d && A.dashHTML) d.innerHTML = '<div class="acx">' + A.dashHTML() + '</div>'; };
 
-const TABS = [['home', 'نظرة عامة'], ['health', 'سلامة الحسابات'], ['banks', 'الخزنة والبنوك'], ['zclose', 'إقفال اليوم'], ['assets', 'الأصول الثابتة'], ['stock', 'المخزون والجرد'], ['journal', 'القيود'], ['coa', 'دليل الحسابات'], ['reports', 'التقارير المالية'], ['tax', 'الضرائب'], ['budget', 'الموازنات'], ['recur', 'المتكررة'], ['close', 'إقفال الدفاتر'], ['settings', 'الإعدادات']];
+const TABS = [['home', 'نظرة عامة'], ['health', 'سلامة الحسابات'], ['banks', 'الخزنة والبنوك'], ['xrev', 'مراجعة التحويلات'], ['zclose', 'إقفال اليوم'], ['assets', 'الأصول الثابتة'], ['stock', 'المخزون والجرد'], ['journal', 'القيود'], ['coa', 'دليل الحسابات'], ['reports', 'التقارير المالية'], ['tax', 'الضرائب'], ['budget', 'الموازنات'], ['recur', 'المتكررة'], ['close', 'إقفال الدفاتر'], ['settings', 'الإعدادات']];
 const PAGES = A.PAGES = {};
 function go(v, arg = '') { UI.view = v; UI.arg = arg; render(); const r = ROOT; if (r && r.scrollIntoView) { try { window.scrollTo({ top: 0 }); } catch (e) {} } }
 A.go = go;
@@ -39053,7 +39135,7 @@ function render() {
   try { body = (PAGES[UI.view] || PAGES.home)(UI.arg); } catch (e) { console.error(e); body = `<div class="warn">حصل خطأ في عرض الصفحة: ${esc(e.message)}</div>`; }
   const tabsOn = UI.view.startsWith('report') ? 'reports' : UI.view === 'register' || UI.view === 'reconcile' ? 'banks' : UI.view === 'count' ? 'stock' : UI.view;
   ROOT.innerHTML = `<div class="acx">${only ? '' : `<div class="hd"><div class="tt"><b>💼</b> الحسابات والمالية <span class="sp"></span><span class="sm" style="color:#a9bcd8;font-weight:500">القيود بتتولّد لوحدها من فواتيرك ومشترياتك ومصاريفك ورواتبك</span></div>
-  <div class="tabs">${TABS.map(([k, n]) => `<a class="${tabsOn === k ? 'on' : ''}" onclick="ACC.go('${k}')">${n}</a>`).join('')}</div></div>`}${body}</div>`;
+  <div class="tabs">${TABS.filter(([k]) => k !== 'xrev' || (A.xrOk && A.xrOk())).map(([k, n]) => `<a class="${tabsOn === k ? 'on' : ''}" onclick="ACC.go('${k}')">${n}</a>`).join('')}</div></div>`}${body}</div>`;
   if (fid) { const e = document.getElementById(fid); if (e) { e.focus(); try { if (sel != null) e.setSelectionRange(sel, sel); } catch (x) {} } }
 }
 A.render = render;
@@ -39082,8 +39164,8 @@ PAGES.home = () => {
   const adj = L.docs.find(d => d.ty === 'adj'), opens = L.docs.filter(d => d.ty === 'open'), open = opens.length ? { d: opens[0].d, amt: sum(opens, d => d.amt) } : null;
   const card = (l, v, sub, cls = '') => `<div class="card"><div class="sm mut">${l}</div><div class="kpi ${cls}">${fmt(v)}</div>${sub ? `<div class="sm mut">${sub}</div>` : ''}</div>`;
   return `<div class="grid g4" style="margin-bottom:12px">
-   ${card('الكاش في الخزن', sum(banks.filter(a => a.sys !== 'bank' && !/بنك/.test(a.name)), a => A.bal(a.id)), 'كل الفروع')}
-   ${card('البنك والتحويلات', sum(banks.filter(a => a.sys === 'bank' || /بنك/.test(a.name)), a => A.bal(a.id)))}
+   ${card('الكاش في الخزن', sum(banks.filter(a => a.sys !== 'bank' && !a.xfer && !/بنك/.test(a.name)), a => A.bal(a.id)), 'كل الفروع')}
+   ${card('البنك والتحويلات', sum(banks.filter(a => a.sys === 'bank' || a.xfer || /بنك/.test(a.name)), a => A.bal(a.id)))}
    ${card('ديون العملاء', A.bal(S('ar')), 'ذمم مدينة')}
    ${card('المستحق للموردين', A.bal(S('ap')), 'ذمم دائنة', A.bal(S('ap')) > 0 ? 'red' : '')}
   </div>
@@ -39269,8 +39351,8 @@ function recBegin(id) { const cl = cleared(id); return sum((A.L().byAcc[id] || [
 PAGES.banks = () => {
   const c = A.cfg(), accs = c.accounts.filter(a => a.active !== false && bankLike(a)).sort(accSort);
   return `<div class="row" style="margin-bottom:12px"><div class="sp"></div><button class="ab" onclick="ACC.accForm(null,{type:'bank'})">＋ خزنة أو حساب بنكي</button><button class="ab pri" onclick="ACC.xferForm()">⇄ تحويل / إيداع في البنك</button></div>
-  <div class="grid g3">${accs.map(a => { const last = (c.recons || []).filter(r => r.acc === a.id).sort((x, y) => x.date < y.date ? 1 : -1)[0], cl = cleared(a.id), unc = new Set((A.L().byAcc[a.id] || []).filter(p => !cl[recKey(p)]).map(recKey)).size, b = A.bal(a.id);
-    return `<div class="card"><div class="row"><h3 style="margin:0">${esc(a.name)}</h3><span class="sp"></span>${a.sys === 'bank' || /بنك/.test(a.name) ? '<span class="bdg b">بنك</span>' : '<span class="bdg g">خزنة</span>'}</div>
+  ${A.xrNote ? A.xrNote() : ''}<div class="grid g3">${accs.map(a => { const last = (c.recons || []).filter(r => r.acc === a.id).sort((x, y) => x.date < y.date ? 1 : -1)[0], cl = cleared(a.id), unc = new Set((A.L().byAcc[a.id] || []).filter(p => !cl[recKey(p)]).map(recKey)).size, b = A.bal(a.id);
+    return `<div class="card"><div class="row"><h3 style="margin:0">${esc(a.name)}</h3><span class="sp"></span>${a.sys === 'bank' || a.xfer || /بنك/.test(a.name) ? '<span class="bdg b">بنك</span>' : '<span class="bdg g">خزنة</span>'}</div>
     <div class="sm mut" style="margin-top:8px">الرصيد في الدفاتر</div><div class="kpi ${b < 0 ? 'red' : ''}">${fmt(b)}</div>
     <div class="sm mut">${last ? 'آخر تسوية ' + fdt(last.date) + ' — رصيد الكشف ' + fmt(last.end) : 'ما اتسوّى لسه'} · ${unc} حركة ما اتسوّت</div>
     <div class="row" style="margin-top:10px"><button class="ab sm" onclick="ACC.go('register','${a.id}')">الحركة</button><button class="ab sm" onclick="ACC.go('reconcile','${a.id}')">تسوية مع الكشف</button><button class="ab sm" onclick="ACC.xferForm('${a.id}')">تحويل منه</button></div></div>`; }).join('')}</div>
@@ -40743,6 +40825,25 @@ function T() {
     eq(r, 'درج الفرع', raw(L, cash()), -100); eq(r, 'الخزنة الرئيسية', raw(L, S('cash')), -1200); eq(r, 'البنك', raw(L, bank()), -300);
     eq(r, 'من جيب المالك (يقلّل المسحوبات)', raw(L, S('draw')), -4400); eq(r, 'ذمم المورّد', -raw(L, S('ap')), 5000);
   });
+  t('تحويلات بنكك: كل تحويل في حسابه المختار (2026-12-06)', r => {
+    const XA = 'acXT1', acs = JSON.parse(JSON.stringify((A.cfg() || A.freshCfg()).accounts || [])).concat([{ id: XA, code: '1091', name: 'بنكك اختبار', type: 'bank', parent: '', desc: '', sys: '', active: true, xfer: true }]);
+    // فاتورة تحويل اتعدّلت بعد القيد + سداد دين بالتحويل + دفعة مقدمة + سداد مورّد + مصروف — كلهم للحساب المختار
+    const v0 = INV({ id: 'tv81', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 2, price: 1500 }], payment: 'تحويل', txnRef: '81' }), v1 = INV({ id: 'tv81', d: '2026-01-03', rows: [{ pn: 'TST-1', qty: 3, price: 1500 }], payment: 'تحويل', txnRef: '81', xa: XA });
+    v1.revs = [{ ts: tsOf('2026-02-05'), by: 'اختبار', eq: A.saleEq(v0) }];
+    const v2 = INV({ id: 'tv82', d: '2026-01-04', rows: [{ pn: 'TST-1', qty: 1, price: 2000 }], payment: 'آجل', dueDate: '2026-02-01', paid: 2000, payments: [{ id: 'py81', ts: tsOf('2026-01-10'), amount: 1200, method: 'تحويل', txnRef: '82', xa: XA }, { id: 'py82', ts: tsOf('2026-01-11'), amount: 800, method: 'تحويل', txnRef: '83' }] });
+    const adv = { id: 'ta81', no: 1, branchId: B1, customer: 'زبون اختبار', amount: 700, used: 0, method: 'تحويل', txnRef: '84', status: 'open', links: [], ts: tsOf('2026-01-06'), xa: XA };
+    const p = base(10000, { id: 'tp81', payMethod: 'تحويل', xa: XA });
+    const ex = { id: 'te81', date: '2026-01-12', ts: tsOf('2026-01-12'), kind: 'rent', amount: 300, branchId: B1, method: 'تحويل', xa: XA };
+    const ex2 = { id: 'te82', date: '2026-01-12', ts: tsOf('2026-01-12'), kind: 'rent', amount: 50, branchId: B1, method: 'كاش', xa: XA };
+    const [X, L] = go({ purchases: [p], invoices: [v1, v2], advances: [adv], expenses: [ex, ex2], stock: ST({ 'TST-1': 6 }) }, { accounts: acs });
+    common(r, X, L, { qty: { 'TST-1': 6 } });
+    eq(r, 'حساب بنكك المختار', raw(L, XA), 4500 + 1200 + 700 - 10000 - 300);
+    eq(r, 'البنك العام (السداد الذي لم يُحدد)', raw(L, bank()), 800);
+    eq(r, 'الحساب المختار آخر يناير (الفاتورة بنسختها الأولى)', rawTo(L, XA, '2026-01-31'), 3000 + 1200 + 700 - 10000 - 300);
+    eq(r, 'خزنة الفرع (المصروف الكاش فقط)', raw(L, cash()), -50);
+    const [, L2] = go({ invoices: [Object.assign({}, v0, { xa: 'ac-missing' })], purchases: [base()], stock: ST({ 'TST-1': 8 }) }, { accounts: acs });
+    eq(r, 'حساب غير موجود يرجع للبنك العام', raw(L2, bank()), 3000);
+  });
   t('دفعة مقدمة للمورّد قبل وصول البضاعة ثم الاستلام (المرحلة 7)', r => {
     const ord = base(0, { id: 'tp72', status: 'ordered', paid: 5000, payments: [{ id: 'py73', ts: tsOf('2026-01-05'), date: '2026-01-05', amount: 2000, method: 'تحويل', bid: B1 }] });
     const [X, L] = go({ purchases: [ord] });
@@ -40826,6 +40927,316 @@ A.profitRange = (from, to, bid, LL) => {
   r.gross = r2(r.inc - r.cogs); r.opex = r2(r.exp + r.oe - r.oi); r.net = r2(r.gross - r.opex);
   return r;
 };
+})();
+
+/* =====================================================================
+   مراجعة التحويلات (2026-12-06): كل تحويل دخل أو طلع، في أنهو حساب، واتأكد منو
+   الحساب بيتحفظ في المستند نفسه (xa) — الفاتورة، السداد، الدفعة، المصروف…
+   فبيتزامن معاه. الدفاتر بتنقل التحويل للحساب ده بتاريخه هو (مجموع البنك ما
+   بيتغيّر، بيتقسّم بس). الفاضي بيفضل في الحساب العام «البنك — التحويلات».
+   علامة التأكد (xaChk: by, ts) يعني المدير لقاهو في كشف الحساب.
+   ===================================================================== */
+(function () {
+'use strict';
+const A = window.ACC; if (!A || A.XREV) return;
+A.XREV = 1;
+const { esc, r2, num, sum, fmt, N, fdt, isoOf, uid, accSort, PAGES } = A;
+const app = () => A.app();
+const safe = (fn, d) => { try { return fn(); } catch (e) { return d; } };
+const isMgr = () => { try { return app().state.role === 'manager'; } catch (e) { return false; } };
+const isX = m => A.isXfer(m);
+A.xrOk = isMgr;
+
+// حسابات التحويل: حسابات «بنك» في الدليل (مش أدراج الفروع ولا خزنة كاش)
+A.xaAccs = c0 => {
+  const c = c0 || A.cfg(); if (!c) return [];
+  const def = safe(() => A.bankAcc(), '');
+  return (c.accounts || []).filter(a => a && a.id && a.active !== false && a.type === 'bank' && !String(a.sys || '').startsWith('cash')
+    && (a.sys === 'bank' || a.xfer || /بنك/.test(a.name || '') || !/خزن|درج|كاش|نقد/.test(a.name || '')))
+    .sort(accSort).map(a => ({ id: a.id, name: a.name || a.code || a.id, code: a.code || '', desc: a.desc || '', def: a.id === def }));
+};
+
+// كل حركة تحويل في النظام — نفس شروط المحرّك بالظبط
+function items() {
+  const a = app(), s = (a && a.state) || {}, c = A.cfg() || {};
+  const L = safe(() => A.L(), null), D = {};
+  if (L) L.docs.forEach((d, i) => { if (!D[d.sid]) D[d.sid] = { d: d.d, k: i, no: d.no }; });
+  const out = [];
+  const tx = o => (safe(() => a.txnLines(o), []) || []).filter(Boolean);
+  const add = (sid, o) => {
+    const dd = D[o.dsid || sid];
+    o.sid = sid; o.k = 'x:' + sid; o.amt = r2(num(o.amt));
+    if (!(o.amt > 0)) return;
+    if (dd) { o.d = dd.d; o.dk = dd.k; if (!o.no) o.no = dd.no; }
+    if (!o.d) o.d = isoOf(num(o.ts) || Date.now());
+    o.xa = o.xa || ''; o.chk = o.chk && o.chk.ts ? o.chk : null; o.txn = o.txn || [];
+    out.push(o);
+  };
+  // المبيعات: جزء التحويل في الفاتورة + سداد الديون بالتحويل + رد المرتجع بالتحويل
+  (safe(() => a.finals('all'), []) || []).forEach(v => {
+    if (!v || !v.id || v.deleted || v.status === 'void') return;
+    const no = safe(() => a.invLabel(v), v.no) || '', cust = v.customer || '', bid = v.branchId || '';
+    const sp = safe(() => a.invPaySplit(v), null) || { xfer: 0 };
+    add(v.id, { dir: 1, ty: 'بيع', no, party: cust, bid, ts: v.ts, amt: sp.xfer, txn: tx(v), xa: v.xa, chk: v.xaChk, loc: { st: 'invoices', id: v.id } });
+    (safe(() => a.payList(v), []) || []).forEach(p => {
+      if (!p || !isX(p.method) || p.advanceId || p.offsetId || p.method === 'دفعة مقدمة' || p.method === 'مقاصة') return;
+      const key = String(p.id || p.ts);
+      add(v.id + ':' + key, { dir: 1, ty: 'سداد دين', no, party: cust, bid: p.bid || bid, ts: p.ts, amt: p.amount, txn: tx(p), xa: p.xa, chk: p.xaChk, loc: { st: 'invoices', id: v.id, sub: 'payments', sk: key } });
+    });
+    (safe(() => a.invReturns(v), []) || []).forEach(r => {
+      if (!r || !r.id || !isX(r.method) || !(num(r.refund) > 0)) return;
+      add(v.id + ':' + r.id, { dir: -1, ty: 'رد مرتجع', no: (r.no ? 'مرتجع #' + r.no + ' — ' : '') + no, party: cust, bid: r.bid || bid, ts: r.ts, amt: r.refund, xa: r.xa, chk: r.xaChk, loc: { st: 'invoices', id: v.id, sub: 'returns', sk: String(r.id) } });
+    });
+  });
+  // الدفعات المقدمة واستردادها
+  (s.advances || []).forEach(x => {
+    if (!x || !x.id) return;
+    const who = x.customer || x.name || '', no = x.no ? 'دفعة #' + x.no : '', bid = x.branchId || '';
+    if (isX(x.method)) add(x.id, { dir: 1, ty: 'دفعة مقدمة', no, party: who, bid, ts: x.ts, amt: x.amount, txn: tx(x), xa: x.xa, chk: x.xaChk, loc: { st: 'advances', id: x.id } });
+    if (Array.isArray(x.refunds)) x.refunds.forEach((r, i) => {
+      if (r && isX(r.method || x.refundMethod || x.method)) add(x.id + ':r' + i, { dir: -1, ty: 'رد دفعة مقدمة', no, party: who, bid, ts: r.ts, amt: r.amount, txn: tx(r), xa: r.xa, chk: r.xaChk, loc: { st: 'advances', id: x.id, sub: 'refunds', sk: i } });
+    });
+    else if (x.status === 'refunded' && isX(x.refundMethod || x.method)) add(x.id + ':r0', { dir: -1, ty: 'رد دفعة مقدمة', no, party: who, bid, ts: x.refundTs || x.ts, amt: safe(() => a.advRefundLast(x), 0), xa: x.refXa, chk: x.refXaChk, loc: { st: 'advances', id: x.id, sub: 'refund1' } });
+  });
+  // المشتريات: المدفوع مع الفاتورة، السداد بعدها، مصاريف الشراء المدفوعة تحويل
+  (s.purchases || []).forEach(p => {
+    if (!p || !p.id) return;
+    const who = p.supplier || '', no = p.no ? 'شراء #' + p.no : '', bid = p.branchId || '';
+    const pl = Array.isArray(p.payments) ? p.payments : [];
+    const first = r2(num(p.paid) - sum(pl, x => num(x.amount)));
+    if (first > 0 && isX(p.payMethod || p.method)) add(p.id + ':0', { dir: -1, ty: 'دفع لمورّد', no, party: who, bid, ts: p.ts, amt: first, txn: tx(p), xa: p.xa, chk: p.xaChk, loc: { st: 'purchases', id: p.id } });
+    pl.forEach(x => {
+      if (!x || x.method === 'مقاصة' || x.offsetId || x.method === 'مرتجع' || x.returnId || !isX(x.method)) return;
+      const key = String(x.id || x.ts);
+      add(p.id + ':' + key, { dir: -1, ty: 'سداد مورّد', no, party: who, bid: x.bid || bid, ts: x.ts, amt: x.fxAmt != null && x.cash != null ? x.cash : x.amount, txn: tx(x), xa: x.xa, chk: x.xaChk, loc: { st: 'purchases', id: p.id, sub: 'payments', sk: key } });
+    });
+    if (p.status === 'received' && num(p.totalSdg) > 0) (Array.isArray(p.extras) ? p.extras : []).forEach((x, i) => {
+      if (!x || x.pay !== 'xfer' || !(num(x.amount) > 0)) return;
+      add(p.id + ':ex' + i, { dsid: p.id, dir: -1, ty: 'مصروف شراء', no, party: (x.label || 'مصروف') + (who ? ' — ' + who : ''), bid, ts: num(p.recvTs) || p.ts, amt: x.amount, xa: x.xa, chk: x.xaChk, loc: { st: 'purchases', id: p.id, sub: 'extras', sk: i } });
+    });
+  });
+  // مرتجع لمورّد رجّع فلوسنا تحويل
+  (c.supRets || []).forEach(r => {
+    if (r && r.id && !r.void && r.settle === 'xfer') add(r.id, { dir: 1, ty: 'مرتجع لمورّد', no: 'مرتجع مورّد #' + (r.no || ''), party: r.supplier || '', bid: r.bid, ts: r.ts, amt: r.amount, xa: r.xa, chk: r.xaChk, loc: { st: 'acct:supRets', id: r.id } });
+  });
+  // المصاريف والأصول الثابتة
+  (s.expenses || []).forEach(x => {
+    if (!x || !x.id) return;
+    const bid = x.branchId || '';
+    if (x.kind === 'asset') {
+      if (isX(x.method)) add(x.id, { dir: -1, ty: 'شراء أصل', party: x.name || 'أصل ثابت', bid, ts: x.ts, amt: x.amount, xa: x.xa, chk: x.xaChk, loc: { st: 'expenses', id: x.id } });
+      const dp = x.disp;
+      if (dp && num(dp.amount) > 0 && isX(dp.method)) add(x.id + ':x', { dir: 1, ty: 'بيع أصل', party: x.name || '', bid, ts: dp.ts, amt: dp.amount, xa: dp.xa, chk: dp.xaChk, loc: { st: 'expenses', id: x.id, sub: 'disp' } });
+      return;
+    }
+    if (isX(x.method)) add(x.id, { dir: -1, ty: 'مصروف', party: (safe(() => a.expKindLabel(x.kind), x.kind) || '') + (x.note ? ' — ' + x.note : ''), bid, ts: x.ts, amt: x.amount, xa: x.xa, chk: x.xaChk, loc: { st: 'expenses', id: x.id } });
+  });
+  // الرواتب والسلف
+  const emp = id => safe(() => a.empName(id), '') || '';
+  (s.payroll || []).forEach(r => {
+    if (r && r.id && r.paid && isX(r.method)) add(r.id, { dir: -1, ty: 'راتب', party: emp(r.empId), bid: r.branchId, ts: r.ts, amt: r.net, xa: r.xa, chk: r.xaChk, loc: { st: 'payroll', id: r.id } });
+  });
+  (s.loans || []).forEach(l => {
+    if (!l || !l.id) return;
+    if (isX(l.method)) add(l.id, { dir: -1, ty: 'سلفة موظف', party: emp(l.empId), bid: l.branchId, ts: l.ts, amt: l.amount, xa: l.xa, chk: l.xaChk, loc: { st: 'loans', id: l.id } });
+    (l.repaid || []).forEach((r, i) => {
+      if (r && r.kind === 'cash' && isX(r.method)) add(l.id + ':' + i, { dir: 1, ty: 'سداد سلفة', party: emp(l.empId), bid: l.branchId, ts: r.ts, amt: r.amount, xa: r.xa, chk: r.xaChk, loc: { st: 'loans', id: l.id, sub: 'repaid', sk: i } });
+    });
+  });
+  // تسوية البدل مع الجيران بفلوس
+  (s.swaps || []).forEach(w => {
+    const cl = w && w.closed;
+    if (!cl || !num(cl.ts) || !(num(cl.amount) > 0) || !isX(cl.method || 'كاش')) return;
+    add(w.id + ':s', { dir: w.dir === 'out' ? 1 : -1, ty: 'تسوية بدل', no: w.no ? 'بدل #' + w.no : '', party: w.neighbor || '', bid: w.branchId, ts: cl.ts, amt: cl.amount, xa: cl.xa, chk: cl.xaChk, loc: { st: 'swaps', id: w.id, sub: 'closed' } });
+  });
+  // سداد الشحن والتخليص
+  (c.xpays || []).forEach(x => {
+    if (x && x.id && !x.void && isX(x.method)) add(x.id, { dir: -1, ty: 'سداد شحن وتخليص', no: x.no ? 'سداد #' + x.no : '', party: x.payee || '', bid: x.bid, ts: x.ts, amt: x.amount, xa: x.xa, chk: x.xaChk, loc: { st: 'acct:xpays', id: x.id } });
+  });
+  // إقفال اليوم: الكاش المسلَّم للبنك
+  (s.writeoffs || []).forEach(z => {
+    if (!z || !z.id || z.kind !== 'zclose' || z.voidTs) return;
+    const h = z.hand || {};
+    if (h.to === 'bank' && num(h.amount) > 0) add(z.id, { dir: 1, ty: 'إيداع من الدرج', no: 'إقفال #' + (z.zno || ''), party: 'درج ' + (A.bName(z.branchId) || ''), bid: z.branchId, ts: z.ts, amt: h.amount, xa: h.xa, chk: h.xaChk, loc: { st: 'writeoffs', id: z.id, sub: 'hand' } });
+  });
+  return out;
+}
+A.xferItems = items;
+
+function applyLoc(d, loc, fn) {
+  if (!d || typeof d !== 'object') return d;
+  if (!loc.sub) return fn(d);
+  if (loc.sub === 'disp' || loc.sub === 'closed' || loc.sub === 'hand') return d[loc.sub] && typeof d[loc.sub] === 'object' ? Object.assign({}, d, { [loc.sub]: fn(d[loc.sub]) }) : d;
+  if (loc.sub === 'refund1') {
+    const r = fn({ xa: d.refXa, xaChk: d.refXaChk }), o = Object.assign({}, d);
+    delete o.refXa; delete o.refXaChk; if (r.xa) o.refXa = r.xa; if (r.xaChk) o.refXaChk = r.xaChk; return o;
+  }
+  const arr = d[loc.sub]; if (!Array.isArray(arr)) return d;
+  return Object.assign({}, d, { [loc.sub]: arr.map((x, i) => (typeof loc.sk === 'number' ? i === loc.sk : !!x && String(x.id || x.ts) === loc.sk) ? fn(x) : x) });
+}
+const SAVEK = { invoices: 'invoices', advances: 'advances', purchases: 'purchases', expenses: 'expenses', payroll: 'staff', loans: 'staff', swaps: 'swaps', writeoffs: 'writeoffs' };
+
+// patch: { xa: id | '' } أو { chk: true | false }. تغيير الحساب بيشيل علامة التأكد.
+// الفترة المقفولة: الحساب ما بيتغيّر (التأكد بس مسموح).
+A.xaSet = (keys, patch) => {
+  if (!isMgr()) { A.toast('مراجعة التحويلات للمدير فقط', 'err'); return 0; }
+  const want = new Set(keys || []), cd = (A.cfg() || {}).closeDate || '', okAcc = {};
+  A.xaAccs().forEach(x => { okAcc[x.id] = 1; });
+  if ('xa' in patch && patch.xa && !okAcc[patch.xa]) { A.toast('الحساب ده غير موجود', 'err'); return 0; }
+  let skipped = 0;
+  const sel = items().filter(it => {
+    if (!want.has(it.k)) return false;
+    if ('xa' in patch && (it.xa || '') !== (patch.xa || '') && cd && it.d <= cd) { skipped++; return false; }
+    return true;
+  });
+  if (!sel.length) { A.toast(skipped ? 'التحويلات المحددة في فترة مقفولة — لا يمكن تغيير حسابها' : 'لم يُحدد أي تحويل', 'err'); return 0; }
+  const me = safe(() => app().currentUser(), '') || '', now = Date.now();
+  let changed = 0;
+  const fn = x => {
+    const o = Object.assign({}, x);
+    if ('xa' in patch) { const nv = patch.xa || ''; if ((o.xa || '') !== nv) { delete o.xa; delete o.xaChk; if (nv) o.xa = nv; changed++; } }
+    if ('chk' in patch) { if (patch.chk) { if (!o.xaChk) { o.xaChk = { by: me, ts: now }; changed++; } } else if (o.xaChk) { delete o.xaChk; changed++; } }
+    return o;
+  };
+  const by = {};
+  sel.forEach(it => { const g = by[it.loc.st] || (by[it.loc.st] = {}); (g[it.loc.id] || (g[it.loc.id] = [])).push(it.loc); });
+  const appSt = Object.keys(by).filter(k => k.indexOf('acct:') !== 0), acSt = Object.keys(by).filter(k => k.indexOf('acct:') === 0);
+  const run = (list, m) => (list || []).map(d => (d && m[d.id] ? m[d.id].reduce((z, loc) => applyLoc(z, loc, fn), d) : d));
+  if (appSt.length) {
+    const cur = app().state, next = {};
+    appSt.forEach(k => { next[k] = run(cur[k], by[k]); });
+    app().setState(next, () => { new Set(appSt.map(k => SAVEK[k]).filter(Boolean)).forEach(k => { try { app().saveNow(k); } catch (e) {} }); });
+  }
+  if (acSt.length) A.mutate(cf => { acSt.forEach(k => { const f = k.slice(5); cf[f] = run(cf[f], by[k]); }); });
+  if (changed) {
+    const what = 'xa' in patch ? ('الحساب: ' + (patch.xa ? (A.xaAccs().find(x => x.id === patch.xa) || {}).name || '' : 'لم يُحدد')) : (patch.chk ? 'تم التأكد' : 'إلغاء التأكد');
+    try { app().audit('مراجعة التحويلات', sel.length + ' تحويل — ' + what + ' — ' + fmt(sum(sel, x => x.amt))); } catch (e) {}
+  }
+  if (skipped) A.toast(skipped + ' تحويل في فترة مقفولة — لم يتغيّر حسابها', 'err');
+  if (A.invalidate) A.invalidate();
+  setTimeout(A.render, 40);
+  return sel.length;
+};
+
+// ---- الشاشة ----
+let SEL = new Set(), LAST = [], LIM = 300;
+const sv = k => A.fv(k, '');
+function filtered() {
+  const accs = A.xaAccs(), aNm = {}; accs.forEach(x => { aNm[x.id] = x.name; });
+  const xaOf = it => (it.xa && aNm[it.xa] ? it.xa : '');
+  const all = items().sort((x, y) => (y.d || '').localeCompare(x.d || '') || num(y.ts) - num(x.ts));
+  const df = A.dateFilter('all'), fb = sv('b'), fd = sv('dir'), fa = sv('acc'), fs = sv('st'), q = String(sv('q')).trim().toLowerCase();
+  const base = all.filter(it => (!df.from || it.d >= df.from) && (!df.to || it.d <= df.to) && (!fb || it.bid === fb) && (!fd || (fd === 'in' ? it.dir > 0 : it.dir < 0)));
+  const rows = base.filter(it => {
+    if (fa === '-' ? xaOf(it) : fa && xaOf(it) !== fa) return false;
+    if (fs === 'no' && it.chk) return false; if (fs === 'ok' && !it.chk) return false;
+    if (q) { const h = [it.party, it.no, it.ty, it.txn.join(' '), String(Math.round(it.amt)), fmt(it.amt), aNm[xaOf(it)] || ''].join(' ').toLowerCase(); if (h.indexOf(q) < 0) return false; }
+    return true;
+  });
+  return { accs, aNm, xaOf, df, base, rows };
+}
+PAGES.xrev = () => {
+  if (!isMgr()) return '<div class="empty">مراجعة التحويلات متاحة للمدير فقط.</div>';
+  const { accs, aNm, xaOf, df, base, rows } = filtered();
+  const fb = sv('b'), fd = sv('dir'), fa = sv('acc'), fs = sv('st');
+  const known = new Set(rows.map(r => r.k)); SEL = new Set([...SEL].filter(k => known.has(k)));
+  LAST = rows.slice(0, LIM);
+  // بطاقة لكل حساب + «لم يُحدد»: داخل وطالع وصافي الفترة، وكم واحد لسه ما اتأكد
+  const st = {}; const bump = (k, it) => { const o = st[k] || (st[k] = { i: 0, o: 0, n: 0, un: 0 }); if (it.dir > 0) o.i += it.amt; else o.o += it.amt; o.n++; if (!it.chk) o.un++; };
+  base.forEach(it => bump(xaOf(it) || '-', it));
+  const cardOf = (k, name, sub) => { const o = st[k] || { i: 0, o: 0, n: 0, un: 0 }, on = fa === k, warn = k === '-' && o.n > 0;
+    return `<div class="card ck" style="cursor:pointer;${on ? 'outline:2px solid #c8a24a;' : ''}${warn ? 'background:#fff6e6;border-color:#f0e2bf;' : ''}" onclick="ACC.setf('acc','${on ? '' : esc(k)}')">
+      <div class="row"><b style="font-size:13px">${esc(name)}</b><span class="sp"></span>${o.un ? `<span class="bdg o">${o.un} لم يُتأكد</span>` : o.n ? '<span class="bdg g">✓ الكل</span>' : ''}</div>
+      ${sub ? `<div class="sm mut" dir="auto">${esc(sub)}</div>` : ''}
+      <div class="sm" style="margin-top:6px">وارد ${N(o.i)} · صادر ${N(o.o)}</div><div class="sm mut">${o.n} حركة · الصافي ${N(o.i - o.o)}</div></div>`; };
+  const cards = cardOf('-', 'لم يُحدَّد', 'يُقيَّد في «' + (aNm[safe(() => A.bankAcc(), '')] || 'البنك — التحويلات') + '» حتى تحدده') + accs.map(x => cardOf(x.id, x.name, x.desc || (x.def ? 'الحساب العام للتحويلات' : ''))).join('');
+  const brs = safe(() => A.branchesAll(), []) || [];
+  const opt = (v, t, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(t)}</option>`;
+  const accOpt = (cur, blank) => opt('', blank, cur) + accs.map(x => opt(x.id, x.name, cur)).join('');
+  const selItems = rows.filter(r => SEL.has(r.k)), selIn = sum(selItems.filter(r => r.dir > 0), r => r.amt), selOut = sum(selItems.filter(r => r.dir < 0), r => r.amt);
+  const allOn = LAST.length > 0 && LAST.every(r => SEL.has(r.k));
+  const tbl = LAST.map((r, i) => {
+    const xa = xaOf(r), chk = r.chk, when = chk ? new Date(num(chk.ts)) : null;
+    const whenT = when ? when.getFullYear() + '-' + String(when.getMonth() + 1).padStart(2, '0') + '-' + String(when.getDate()).padStart(2, '0') : '';
+    return `<tr${SEL.has(r.k) ? ' style="background:#fffbea"' : ''}><td><input type="checkbox" style="width:16px" ${SEL.has(r.k) ? 'checked' : ''} onchange="ACC.xrTog(${i},this.checked)"></td>
+      <td>${fdt(r.d)}</td><td class="sm">${esc(A.bName(r.bid) || '')}</td>
+      <td><span class="bdg ${r.dir > 0 ? 'g' : 'r'}">${r.dir > 0 ? 'وارد' : 'صادر'}</span> <span class="sm">${esc(r.ty)}</span></td>
+      <td class="an sm">${esc(r.no || '')}</td><td class="sm">${esc(r.party || '')}</td>
+      <td class="an sm" dir="ltr" style="text-align:right">${esc(r.txn.join(' / '))}</td>
+      <td class="n">${N(r.amt)}</td>
+      <td><select style="min-width:150px;padding:5px 7px;font-size:12px${xa ? '' : ';background:#fff6e6;border-color:#f0e2bf'}" onchange="ACC.xrSet(${i},this.value)">${accOpt(xa, '— لم يُحدد —')}</select></td>
+      <td>${chk ? `<a class="bdg g" style="cursor:pointer" title="${esc((chk.by || '') + ' ' + whenT)} — اضغط للإلغاء" onclick="ACC.xrChk(${i},0)">✓ ${esc(chk.by || 'تم')} <span style="font-weight:500">${whenT}</span></a>` : `<button class="ab sm" onclick="ACC.xrChk(${i},1)">تأكيد</button>`}</td>
+      <td>${r.dk != null ? `<a class="lk sm" onclick="ACC.showDoc(${r.dk})">القيد</a>` : ''}</td></tr>`;
+  }).join('');
+  return `<div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:8px"><h3 style="margin:0">مراجعة التحويلات</h3><span class="sp"></span>
+    <button class="ab" onclick="ACC.xrAcc()">＋ حساب تحويل</button><button class="ab" onclick="ACC.xrX(0)">Excel</button><button class="ab" onclick="ACC.xrX(1)">PDF</button></div>
+  <p class="sm mut" style="margin:0 0 10px;line-height:1.8">حدّد لكل تحويل الحساب الذي دخل فيه أو خرج منه، ثم اضغط «تأكيد» بعد أن تجده في كشف ذلك الحساب. يُنقل القيد إلى الحساب المحدد بتاريخ التحويل نفسه، ولا يتغيّر مجموع البنك.</p>
+  <div class="grid g4" style="margin-bottom:12px">${cards}</div>
+  <div class="flt">${df.html}
+    <div><label class="f">الفرع</label><select onchange="ACC.setf('b',this.value)">${opt('', 'كل الفروع', fb)}${brs.map(b => opt(b.id, b.name, fb)).join('')}</select></div>
+    <div><label class="f">الاتجاه</label><select onchange="ACC.setf('dir',this.value)">${opt('', 'الكل', fd)}${opt('in', 'وارد', fd)}${opt('out', 'صادر', fd)}</select></div>
+    <div><label class="f">الحساب</label><select onchange="ACC.setf('acc',this.value)">${opt('', 'كل الحسابات', fa)}${opt('-', 'لم يُحدد', fa)}${accs.map(x => opt(x.id, x.name, fa)).join('')}</select></div>
+    <div><label class="f">التأكد</label><select onchange="ACC.setf('st',this.value)">${opt('', 'الكل', fs)}${opt('no', 'لم يُتأكد بعد', fs)}${opt('ok', 'تم التأكد', fs)}</select></div>
+    ${A.searchBox('اسم، رقم مستند، رقم عملية، مبلغ…')}</div>
+  ${SEL.size ? `<div class="card" style="margin:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fffbea;border-color:#f0e2bf">
+    <b>${SEL.size} محدد</b><span class="sm">وارد ${N(selIn)} · صادر ${N(selOut)}</span><span class="sp"></span>
+    <select id="xr-ba" style="min-width:170px">${accOpt('', '— اختر الحساب —')}</select>
+    <button class="ab pri" onclick="ACC.xrBulk()">نقل المحدد إلى الحساب</button>
+    <button class="ab" onclick="ACC.xrBulkChk(1)">✓ تأكيد المحدد</button><button class="ab" onclick="ACC.xrBulkChk(0)">إلغاء التأكيد</button>
+    <button class="ab" onclick="ACC.xrClear()">إلغاء التحديد</button></div>` : ''}
+  <div class="sm mut" style="margin:8px 0">${rows.length} حركة · وارد ${N(sum(rows.filter(r => r.dir > 0), r => r.amt))} · صادر ${N(sum(rows.filter(r => r.dir < 0), r => r.amt))}${rows.length > LAST.length ? ' · المعروض أول ' + LAST.length : ''}</div>
+  <div class="tw"><table class="t"><thead><tr><th style="width:30px"><input type="checkbox" style="width:16px" ${allOn ? 'checked' : ''} onchange="ACC.xrAll(this.checked)" title="تحديد المعروض"></th><th>التاريخ</th><th>الفرع</th><th>النوع</th><th>المستند</th><th>الجهة</th><th>رقم العملية</th><th class="n">المبلغ</th><th>الحساب</th><th>التأكد</th><th></th></tr></thead>
+  <tbody>${tbl || `<tr><td colspan="11" class="empty">${accs.length ? 'لا توجد تحويلات بهذه الفلاتر' : 'لا توجد تحويلات'}</td></tr>`}</tbody></table></div>
+  ${rows.length > LAST.length ? `<div class="row" style="margin-top:10px"><button class="ab" onclick="ACC.xrMore()">عرض ${Math.min(300, rows.length - LAST.length)} أخرى</button></div>` : ''}`;
+};
+const at = i => LAST[i];
+A.xrTog = (i, on) => { const r = at(i); if (!r) return; if (on) SEL.add(r.k); else SEL.delete(r.k); A.render(); };
+A.xrAll = on => { LAST.forEach(r => { if (on) SEL.add(r.k); else SEL.delete(r.k); }); A.render(); };
+A.xrClear = () => { SEL = new Set(); A.render(); };
+A.xrMore = () => { LIM += 300; A.render(); };
+A.xrSet = (i, v) => { const r = at(i); if (r) A.xaSet([r.k], { xa: v || '' }); };
+A.xrChk = (i, on) => { const r = at(i); if (r) A.xaSet([r.k], { chk: !!on }); };
+A.xrBulk = () => {
+  const v = (document.getElementById('xr-ba') || {}).value || '';
+  if (!v) return A.toast('اختر الحساب أولاً', 'err');
+  const n = A.xaSet([...SEL], { xa: v }); if (n) { A.toast('نُقل ' + n + ' تحويل إلى «' + ((A.xaAccs().find(x => x.id === v) || {}).name || '') + '»'); SEL = new Set(); }
+};
+A.xrBulkChk = on => { const n = A.xaSet([...SEL], { chk: !!on }); if (n) { A.toast((on ? 'تم تأكيد ' : 'أُلغي تأكيد ') + n + ' تحويل'); SEL = new Set(); } };
+// حساب تحويل جديد: حساب «بنك» في الدليل (رقم 102x)
+A.xrAcc = () => {
+  if (!isMgr()) return A.toast('إضافة الحسابات للمدير فقط', 'err');
+  const ov = A.modal({ title: 'حساب تحويل جديد', body: `<div class="fg"><div class="wa"><label class="f">اسم الحساب *</label><input id="xa-n" placeholder="مثلاً: بنكك — طارق موسى" autofocus></div>
+    <div class="wa"><label class="f">رقم الحساب أو اسم صاحبه (اختياري)</label><input id="xa-d" placeholder="مثلاً: 1234567 — باسم طارق موسى"></div></div>
+    <p class="sm mut" style="line-height:1.8">يظهر الحساب للكاشير عند البيع بالتحويل، وفي هذه الشاشة، وفي «الخزنة والبنوك» برصيده وحركته وتسويته مع الكشف.</p>`,
+    foot: `<button class="ab pri" id="xa-s">حفظ</button><button class="ab" onclick="ACC.close()">إلغاء</button>` });
+  ov.querySelector('#xa-s').onclick = () => {
+    const name = (ov.querySelector('#xa-n').value || '').trim(), desc = (ov.querySelector('#xa-d').value || '').trim();
+    if (!name) return A.toast('اكتب اسم الحساب', 'err');
+    const c = A.ensureCfg();
+    if ((c.accounts || []).some(x => x.type === 'bank' && String(x.name || '').trim() === name)) return A.toast('يوجد حساب بهذا الاسم', 'err');
+    const used = new Set((c.accounts || []).map(x => String(x.code))); let code = 1021; while (used.has(String(code))) code++;
+    A.mutate(cf => { cf.accounts.push({ id: 'ac' + uid(), code: String(code), name, type: 'bank', parent: '', desc, sys: '', active: true, xfer: true }); }, 'حساب تحويل جديد', name);
+    A.close(true); A.toast('أُضيف الحساب «' + name + '»'); setTimeout(A.render, 50);
+  };
+};
+A.xrX = pdf => {
+  const { aNm, xaOf, df, rows } = filtered();
+  const co = safe(() => app().state.settings.companyName, '') || '';
+  const per = df.from || df.to ? 'من ' + (df.from ? fdt(df.from) : 'البداية') + ' إلى ' + (df.to ? fdt(df.to) : 'اليوم') : 'كل الفترات';
+  const out = [['مراجعة التحويلات'], [(co ? co + ' — ' : '') + per], [], ['التاريخ', 'الفرع', 'الاتجاه', 'النوع', 'المستند', 'الجهة', 'رقم العملية', 'المبلغ', 'الحساب', 'التأكد', 'بواسطة']];
+  rows.forEach(r => out.push([fdt(r.d), A.bName(r.bid) || '', r.dir > 0 ? 'وارد' : 'صادر', r.ty, r.no || '', r.party || '', r.txn.join(' / '), r2(r.amt), aNm[xaOf(r)] || 'لم يُحدد', r.chk ? 'تم' : '', r.chk ? (r.chk.by || '') : '']));
+  out.push([], ['وارد', r2(sum(rows.filter(r => r.dir > 0), r => r.amt))], ['صادر', r2(sum(rows.filter(r => r.dir < 0), r => r.amt))]);
+  const name = 'مراجعة-التحويلات-' + A.today() + '.xlsx';
+  if (pdf) app().asPdf(() => app().downloadXlsx(out, name, 'مراجعة التحويلات'))(); else app().downloadXlsx(out, name);
+};
+// تنبيه صغير في «الخزنة والبنوك»
+A.xrNote = () => {
+  if (!isMgr()) return '';
+  const accs = A.xaAccs(), ok = {}; accs.forEach(x => { ok[x.id] = 1; });
+  const un = items().filter(it => !(it.xa && ok[it.xa]));
+  return un.length ? `<div class="note" style="margin-bottom:12px">${un.length} تحويل لم يُحدد حسابه بعد (${fmt(sum(un, x => x.amt))}). <a class="lk" onclick="ACC.setfOn('xrev','acc','-')">مراجعة التحويلات ←</a></div>` : '';
+};
+A.setfOn = (view, k, v) => { const UI = A.ui; (UI.f[view] || (UI.f[view] = {}))[k] = v; A.go(view); };
 })();
 
 </script>
