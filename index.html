@@ -9082,10 +9082,11 @@
               <div style="font-size:11px;color:#1d3a63;background:#eef4fd;border:1px solid #d6e2f5;border-radius:8px;padding:7px 10px;margin-bottom:8px;line-height:1.7">◎ {{ edit.recordedText }}</div>
             </sc-if>
             <sc-if value="{{ editRetOn }}" hint-placeholder-val="{{ false }}">
-              <div style="background:#fffaf0;border:1px solid #ecdcb4;border-radius:9px;padding:9px 11px;margin-bottom:10px;font-size:12px;color:#7a5c14;line-height:1.75">
+              <div id="pos-edit-ret" style="background:#fffaf0;border:1px solid #ecdcb4;border-radius:9px;padding:9px 11px;margin-bottom:10px;font-size:12px;color:#7a5c14;line-height:1.75">
                 <div style="font-weight:700">{{ editRetText }}</div>
                 <div>{{ editRetHow }}</div>
                 <sc-if value="{{ editRetHasRefund }}" hint-placeholder-val="{{ false }}">
+                  <div style="{{ editRetAskStyle }}">{{ editRetAsk }}</div>
                   <div style="display:flex;gap:6px;margin-top:6px"><button sc-camel-on-click="{{ editRetCash }}" style="{{ editRetCashStyle }}">💵 رجع كاش</button><button sc-camel-on-click="{{ editRetBank }}" style="{{ editRetBankStyle }}">🏦 رجع تحويل</button></div>
                 </sc-if>
                 <button sc-camel-on-click="{{ toggleEditRetRestock }}" style="margin-top:6px;border:none;background:none;padding:0;font-family:inherit;font-size:11.5px;color:#7a5c14;cursor:pointer;text-decoration:underline">{{ editRetRestockText }}</button>
@@ -9653,7 +9654,7 @@
           </sc-for>
           <button sc-camel-on-click="{{ toggleRetRestock }}" style="width:100%;margin:12px 0 10px;padding:10px;border:1px solid #dbe2ec;background:#f8fafc;border-radius:9px;font-family:inherit;font-size:12.5px;color:#1d3a63;cursor:pointer;text-align:right">{{ retRestockText }}</button>
           <sc-if value="{{ retHasRefund }}" hint-placeholder-val="{{ false }}">
-            <div style="font-size:11.5px;color:#7d8aa0;margin-bottom:6px">الفلوس بترجع للعميل:</div>
+            <div id="pos-ret-how" style="{{ retAskStyle }}">{{ retAsk }}</div>
             <div style="display:flex;gap:9px;margin-bottom:10px">
               <button sc-camel-on-click="{{ retCash }}" style="{{ retCashStyle }}">💵 كاش</button>
               <button sc-camel-on-click="{{ retBank }}" style="{{ retBankStyle }}">⇄ تحويل</button>
@@ -9663,7 +9664,7 @@
           <div style="background:#f7f9fc;border:1px solid #e6ebf3;border-radius:10px;padding:10px 13px;font-size:12.5px;color:#3a4a63;line-height:1.9;margin-bottom:12px">
             <div style="display:flex;justify-content:space-between"><span>قيمة المرتجع</span><b style="font-family:'IBM Plex Sans',sans-serif">{{ retValue }}</b></div>
             <sc-if value="{{ retHasDebt }}" hint-placeholder-val="{{ false }}"><div style="display:flex;justify-content:space-between;color:#8a6a1e"><span>بينقص من دين العميل</span><b style="font-family:'IBM Plex Sans',sans-serif">{{ retDebt }}</b></div></sc-if>
-            <sc-if value="{{ retHasRefund }}" hint-placeholder-val="{{ false }}"><div style="display:flex;justify-content:space-between;color:#c0392b"><span>بيرجع للعميل (من درج اليوم)</span><b style="font-family:'IBM Plex Sans',sans-serif">{{ retRefund }}</b></div></sc-if>
+            <sc-if value="{{ retHasRefund }}" hint-placeholder-val="{{ false }}"><div style="display:flex;justify-content:space-between;color:#c0392b"><span>{{ retRefundLabel }}</span><b style="font-family:'IBM Plex Sans',sans-serif">{{ retRefund }}</b></div></sc-if>
           </div>
           <div style="display:flex;gap:9px">
             <button sc-camel-on-click="{{ confirmReturn }}" style="flex:1;padding:12px;border:none;border-radius:10px;background:#1d3a63;color:#fff;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer">↩ سجّل المرتجع</button>
@@ -18186,26 +18187,28 @@ class Component extends DCLogic {
     // المدفوع بقى مكتوب في الشاشة بدل ما النظام يخمّنه. قبل كدا كان بياخد
     // «المدفوع القديم أو الإجمالي كله»، فإضافة صنف لفاتورة مدفوعة كانت
     // بتقلبها دين من غير ما حد يقرر، وحذف صنف كان بينقّص المدفوع بالساكت.
-    let paid = this.editPaidOf(E);
     const isQuote = E.status === 'quote';
     // السداد المتسجّل (تحصيل بعد البيع + دفعة مقدمة اتخصمت) فلوس دخلت فعلاً،
-    // فالمدفوع ما بينزل تحتها بمجرد الكتابة — وإلا الأمانة بتختفي من الدفتر.
-    // ولو الفاتورة نزلت تحت المبلغ ده، الفرق يرجع أمانة للعميل.
-    const payRows = isQuote ? [] : this.payList(E);
-    const recorded = payRows.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    // وبيفضل في سجل السداد زي ما هو. editMoney هو الحساب الواحد للنافذة وللحفظ:
+    // لو التعديل شال صنف، الفرق مرتجع (للأمانة لو اتدفع منها، والباقي للعميل
+    // بالطريقة اللي يختارها) — مش «امسح السداد واعملو تاني».
+    const M = this.editMoney(E, etotal);
     let advBack = null;
-    if (recorded > etotal) advBack = this.trimAdvancePays(E, recorded - etotal);
-    const kept = recorded - (advBack ? advBack.cut : 0);
-    if (advBack && paid >= recorded) paid = Math.max(0, paid - advBack.cut);
-    if (paid < kept) {
-      this.toast('المدفوع ما بينزل تحت ' + this.money(kept) + ' — دي فلوس متسجّلة في سجل السداد. امسح السداد أو رجّع الدفعة المقدمة الأول.', 'err');
+    if (M.advCut > 0) advBack = this.trimAdvancePays(E, M.recorded - etotal);
+    if (M.low) {
+      this.toast('المدفوع ما بينزل تحت ' + this.money(M.kept) + ' — دي فلوس متسجّلة في سجل السداد وبتفضل زي ما هي. لو العميل رجّع صنف، شيلو من الفاتورة أو نقّص كميتو (أو استعمل «↩ مرتجع») والنظام بيسألك رجّعت القروش كيف.', 'err');
       this.focusPanel('pos-edit-paid');
       return;
     }
     if (advBack) ch.push('رجعت أمانة: ' + advBack.names.join('، '));
-    // ↩ الفاتورة معتمدة: اللي اتشال أو نقص مرتجع — الزيادة في المدفوع بترجع للعميل من درج اليوم
-    const retPlan = isQuote ? null : this.editRetPlan(E, paid, etotal);
-    if (retPlan) paid -= retPlan.refund;
+    // ↩ الفاتورة معتمدة: اللي اتشال أو نقص مرتجع — واللي بيرجع للعميل لازم يختار طريقتو
+    const retPlan = M.ret;
+    if (retPlan && retPlan.refund > 0 && !retPlan.method) {
+      this.toast('العميل حيستلم ' + this.money(retPlan.refund) + ' — اختار رجّعتها ليهو كيف: كاش ولا تحويل', 'err');
+      this.focusPanel('pos-edit-ret');
+      return;
+    }
+    let paid = M.paid;
     const remaining = etotal - paid;
     const due = this.cleanIso(E.dueDate);
     if (!isQuote && remaining > 0 && !due) {
@@ -18287,9 +18290,12 @@ class Component extends DCLogic {
     let retRec = null;
     if (retPlan) {
       const units = retPlan.picked.reduce((s, r) => s + r.qty, 0);
+      // اللي اتدفع من أمانة بيرجع ليها (trimAdvancePays) — ما بيتكتب «من حساب الفاتورة»
+      const retToAdv = Math.min(M.advCut, Math.max(0, retPlan.debtCut));
       if (!confirm('الفاتورة دي معتمدة — ' + units + ' قطعة اتشالت أو نقصت، وحتتسجّل مرتجع بقيمة ' + this.money(retPlan.value) + ':\n'
         + retPlan.picked.map(r => '• ' + r.ar + ' ×' + r.qty).join('\n') + '\n'
-        + (retPlan.debtCut ? '• بيتخصم من حساب الفاتورة: ' + this.money(retPlan.debtCut) + '\n' : '')
+        + (retToAdv ? '• بيرجع لأمانة العميل (الدفعة المقدمة): ' + this.money(retToAdv) + '\n' : '')
+        + (retPlan.debtCut - retToAdv > 0 ? '• بيتخصم من حساب الفاتورة: ' + this.money(retPlan.debtCut - retToAdv) + '\n' : '')
         + (retPlan.refund ? '• بيرجع للعميل ' + retPlan.method + ': ' + this.money(retPlan.refund) + (retPlan.method === 'تحويل' ? '' : ' (من درج اليوم)') + '\n' : '')
         + (retPlan.restock ? '• القطع بترجع للمخزون' : '• القطع ما بترجع للمخزون (تالفة)') + '\n\nتواصل؟')) return;
       const nowR = new Date();
@@ -19167,7 +19173,7 @@ class Component extends DCLogic {
     if (!inv || inv.status === 'quote') return;
     if (!this.can('editInvoice')) return this.toast('المرتجع محتاج صلاحية «تعديل الفواتير»', 'err');
     if (!(inv.rows || []).length) return this.toast('الفاتورة دي ما فيها أصناف', 'err');
-    this.setState({ retForm: { invId: inv.id, qty: {}, restock: true, method: 'كاش', note: '' } });
+    this.setState({ retForm: { invId: inv.id, qty: {}, restock: true, method: '', note: '' } });
   };
   closeReturn = () => this.setState({ retForm: null });
   // =====================================================================
@@ -19384,7 +19390,7 @@ class Component extends DCLogic {
     if (!inv || inv.status === 'quote') return;
     if (!this.can('editInvoice')) return this.toast('المرتجع محتاج صلاحية «تعديل الفواتير»', 'err');
     if (!(inv.rows || []).length) return this.toast('الفاتورة دي ما فيها أصناف', 'err');
-    this.setState({ retForm: { invId: inv.id, qty: {}, restock: true, method: inv.payment === 'تحويل' ? 'تحويل' : 'كاش', note: '' }, retInvQ: '' });
+    this.setState({ retForm: { invId: inv.id, qty: {}, restock: true, method: '', note: '' }, retInvQ: '' });
   }
   retFindInv(raw) {
     const s = String(raw || '').trim(), S = this.state;
@@ -19427,8 +19433,36 @@ class Component extends DCLogic {
     const c = this.retCalc(o, { qty });
     if (!c.picked.length) return null;
     const refund = Math.min(c.value, Math.max(0, Math.round(Number(paid) || 0) - etotal));
-    const method = E.retMethod === 'تحويل' || E.retMethod === 'كاش' ? E.retMethod : (o.payment === 'تحويل' ? 'تحويل' : 'كاش');
+    const method = E.retMethod === 'تحويل' || E.retMethod === 'كاش' ? E.retMethod : '';
     return { picked: c.picked, value: c.value, refund, debtCut: c.value - refund, method, restock: E.retRestock !== false };
+  }
+  // اللي رجع للعميل كاش أو تحويل في مرتجعات الفاتورة دي قبل كدا
+  invRefundSum(v) { return this.invReturns(v).reduce((s, r) => s + (Number(r && r.refund) || 0), 0); }
+  // ↩ فلوس نافذة التعديل (2026-12-08، «لمن اجي اخصم من فاتوره صنف مرتجع… بقولو لي
+  // اخصم السداد واحذفو واعملو تاني — لا خليهو يكون قاعد، والخصم دا تسالني رجعت بي
+  // ياتو طريقة»). السداد المتسجّل ما بيتمسح. لو التعديل شال صنف أو نقّص كميتو في
+  // فاتورة معتمدة، اللي العميل دفعو قبل التعديل ما بينقص بالكتابة (حتى «دفع الكل»)
+  // — الفرق مرتجع: جزء بيرجع للدفعة المقدمة لو اتدفع منها، والباقي للعميل بالطريقة
+  // اللي يختارها. «المتسجّل» صافي من اللي اترد في مرتجعات قبل كدا، وإلا أي تعديل
+  // لفاتورة فيها مرتجع اترد كاش كان بيتقفل، والأمانة كانت بترجع مرتين.
+  // نفس الحساب للنافذة ولـsaveEdit — ما يختلفوا.
+  editMoney(E, etotal) {
+    const typed = this.editPaidOf(E);
+    if (!E || E.status === 'quote') return { typed, paid: typed, recorded: 0, advCut: 0, kept: 0, ret: null, low: false };
+    const pays = this.payList(E);
+    const gross = pays.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const recorded = Math.max(0, gross - this.invRefundSum(E));
+    const advPaid = pays.filter(p => p.advanceId).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const advCut = recorded > etotal ? Math.min(recorded - etotal, advPaid) : 0;
+    const kept = recorded - advCut;
+    let paid = typed;
+    if (advCut && paid >= recorded) paid = Math.max(0, paid - advCut);
+    const probe = this.editRetPlan(E, 0, etotal);
+    let low = false;
+    if (probe) paid = Math.max(paid, kept, Math.max(0, (Number(E._orig && E._orig.paid) || 0) - advCut));
+    else if (paid < kept) low = true;
+    const ret = probe ? this.editRetPlan(E, paid, etotal) : null;
+    return { typed, paid: ret ? paid - ret.refund : paid, recorded, advCut, kept, ret, low };
   }
   setRetQty = (i) => (e) => { const v = String(e.target.value).replace(/[^0-9]/g, ''); this.setState(s => (s.retForm ? { retForm: { ...s.retForm, qty: { ...s.retForm.qty, [i]: v } } } : null)); };
   retAllOf = (i) => () => this.setState(s => {
@@ -19465,10 +19499,14 @@ class Component extends DCLogic {
     if (!inv) return this.setState({ retForm: null });
     const c = this.retCalc(inv, f);
     if (!c.picked.length) return this.toast('اكتب كم قطعة رجعت من الصنف', 'err');
+    if (c.refund > 0 && f.method !== 'كاش' && f.method !== 'تحويل') {
+      this.toast('العميل حيستلم ' + this.money(c.refund) + ' — اختار رجّعتها ليهو كيف: كاش ولا تحويل', 'err');
+      return this.focusPanel('pos-ret-how');
+    }
     const units = c.picked.reduce((s, r) => s + r.qty, 0);
     if (!confirm('تسجيل مرتجع ' + units + ' قطعة من ' + this.invLabel(inv) + ' بقيمة ' + this.money(c.value) + '؟\n'
       + (c.debtCut ? '• بينقص من دين العميل: ' + this.money(c.debtCut) + '\n' : '')
-      + (c.refund ? '• بيرجع للعميل ' + f.method + ': ' + this.money(c.refund) + ' (من درج اليوم)\n' : '')
+      + (c.refund ? '• بيرجع للعميل ' + f.method + ': ' + this.money(c.refund) + (f.method === 'كاش' ? ' (من درج اليوم)' : '') + '\n' : '')
       + (f.restock ? '• القطع بترجع للمخزون' : '• القطع ما بترجع للمخزون'))) return;
     const now = new Date();
     const rec = { id: 'rt' + now.getTime().toString(36) + Math.random().toString(36).slice(2, 5),
@@ -36752,11 +36790,14 @@ class Component extends DCLogic {
         out.retValue = this.money(c.value);
         out.retDebt = this.money(c.debtCut); out.retHasDebt = c.debtCut > 0;
         out.retRefund = this.money(c.refund); out.retHasRefund = c.refund > 0;
+        out.retRefundLabel = f.method === 'تحويل' ? 'بيرجع للعميل (تحويل)' : (f.method === 'كاش' ? 'بيرجع للعميل (كاش من درج اليوم)' : 'بيرجع للعميل');
+        out.retAsk = f.method === 'كاش' || f.method === 'تحويل' ? ('✔ رجّعتها للعميل ' + f.method) : 'رجّعت القروش للعميل كيف؟ اختار:';
+        out.retAskStyle = 'font-size:12px;font-weight:700;margin-bottom:6px;color:' + (f.method === 'كاش' || f.method === 'تحويل' ? '#1d6f42' : '#c0392b');
         out.retNone = c.value <= 0;
         out.retRestock = !!f.restock; out.toggleRetRestock = this.toggleRetRestock;
         out.retRestockText = f.restock ? '✔ القطع بترجع لمخزون الفرع' : '✖ القطع ما بترجع للمخزون (تالفة / ما صالحة للبيع)';
         const mb = (on) => 'flex:1;padding:10px;border-radius:9px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;border:2px solid ' + (on ? '#1d3a63' : '#e2e8f1') + ';background:' + (on ? '#eef4fd' : '#fff') + ';color:' + (on ? '#1d3a63' : '#7d8aa0');
-        out.retCashStyle = mb(f.method !== 'تحويل'); out.retBankStyle = mb(f.method === 'تحويل');
+        out.retCashStyle = mb(f.method === 'كاش'); out.retBankStyle = mb(f.method === 'تحويل');
         out.retCash = this.setRetMethod('كاش'); out.retBank = this.setRetMethod('تحويل');
         out.retNote = f.note || ''; out.onRetNote = this.setRetNote;
         out.confirmReturn = this.confirmReturn; out.closeReturn = this.closeReturn;
@@ -37027,7 +37068,9 @@ class Component extends DCLogic {
       const etotal = esub - edisc + etax;
       // المدفوع والمتبقي بقوا ظاهرين هنا — إضافة صنف لفاتورة مدفوعة كانت
       // بتعمل دين في الخفاء، ودلوقتي بتشوف الرقم وتقرر قبل ما تحفظ
-      const epaid = this.editPaidOf(E);
+      // editMoney: المدفوع بعد المرتجع (لو في) — نفس رقم saveEdit بالظبط
+      const EM = this.editMoney(E, etotal);
+      const epaid = EM.paid;
       const erem = etotal - epaid;
       const eIsQuote = E.status === 'quote';
       const eDueMissing = !eIsQuote && erem > 0 && !this.cleanIso(E.dueDate);
@@ -37153,9 +37196,10 @@ class Component extends DCLogic {
         paidPlaceholder: String(etotal),
         hasRecorded: eRecorded > 0,
         recordedText: eRecorded > 0
-          ? ('من المدفوع ده ' + this.money(eRecorded) + ' فلوس متسجّلة في سجل السداد'
+          ? ('سجل السداد فيهو ' + this.money(eRecorded)
             + (eAdvPaid > 0 ? ' — منها ' + this.money(eAdvPaid) + ' دفعة مقدمة' : '')
-            + '، فما بينزل تحتها. لو عايز ترجّعها، امسح السداد أو رجّع الدفعة من شاشة «الدفعات المقدمة».')
+            + (this.invRefundSum(E) > 0 ? ' — ورجع للعميل ' + this.money(this.invRefundSum(E)) + ' في مرتجع' : '')
+            + ' — وبيفضل زي ما هو. لو العميل رجّع صنف، شيلو أو نقّص كميتو هنا: النظام بيسجّلو مرتجع ويسألك رجّعت القروش كيف.')
           : '',
         remaining: this.money(Math.abs(erem)),
         remainLabel: erem > 0 ? 'المتبقي (مديونية)' : (erem < 0 ? 'الباقي للعميل' : 'مسدّدة بالكامل'),
@@ -37209,7 +37253,7 @@ class Component extends DCLogic {
         payXfer: E.payXfer == null ? '' : String(E.payXfer),
         mixText: eMix ? ('نقدي ' + this.money(Number(E.payCash) || 0) + ' + تحويل ' + this.money(Number(E.payXfer) || 0)
           + (this.editMixBase(E) ? ' + متسجّل قبل كدا ' + this.money(this.editMixBase(E)) : '')
-          + ' = مدفوع ' + this.money(epaid)) : '',
+          + ' = مدفوع ' + this.money(EM.typed)) : '',
         txnRef: E.txnRef || '',
         txnPanelStyle: 'margin-bottom:10px' + (eTxnMissing ? ';background:#fbecea;border:1px solid #e6b4ad;border-radius:8px;padding:9px 11px'
           : (eTxnLater ? ';background:#fff8e9;border:1px solid #f0e2bf;border-radius:8px;padding:9px 11px' : '')),
@@ -37306,15 +37350,23 @@ class Component extends DCLogic {
       out.saveEditApprove = this.saveEditApprove;
       out.saveEdit = this.saveEdit; out.cancelEdit = () => this.setState({ editingInvoice: null });
       {
-        const rp = this.editRetPlan(E, epaid, etotal);
+        const rp = EM.ret;
         out.editRetOn = !!rp;
         if (rp) {
           out.editRetText = '↩ الفاتورة معتمدة — ' + rp.picked.map(r => r.ar + ' ×' + r.qty).join('، ') + ' حيتسجّل مرتجع بقيمة ' + this.money(rp.value);
-          out.editRetHow = [rp.debtCut ? 'بيتخصم من حساب الفاتورة ' + this.money(rp.debtCut) : '',
-            rp.refund ? 'بيرجع للعميل ' + this.money(rp.refund) + (rp.method === 'تحويل' ? ' تحويل' : ' كاش من درج اليوم') : ''].filter(Boolean).join(' • ');
+          // قيمة المرتجع = اللي رجع للأمانة + اللي نقص من الدين + اللي بيرجع للعميل في إيدو
+          const toAdv = Math.min(EM.advCut, Math.max(0, rp.debtCut));
+          const cutDebt = Math.max(0, rp.debtCut - toAdv);
+          out.editRetHow = [toAdv ? 'بيرجع لأمانة العميل (الدفعة المقدمة) ' + this.money(toAdv) : '',
+            cutDebt ? 'بيتخصم من حساب الفاتورة ' + this.money(cutDebt) : '',
+            rp.refund ? 'بيرجع للعميل ' + this.money(rp.refund) + (rp.method === 'تحويل' ? ' تحويل' : (rp.method === 'كاش' ? ' كاش من درج اليوم' : '')) : '',
+            EM.recorded > 0 ? 'سجل السداد بيفضل زي ما هو' : ''].filter(Boolean).join(' • ');
           out.editRetHasRefund = rp.refund > 0;
+          out.editRetAsk = rp.method ? ('✔ رجّعت ' + this.money(rp.refund) + ' للعميل ' + (rp.method === 'تحويل' ? 'تحويل' : 'كاش'))
+            : ('رجّعت ' + this.money(rp.refund) + ' للعميل كيف؟ اختار:');
+          out.editRetAskStyle = 'font-weight:700;margin-top:6px;color:' + (rp.method ? '#1d6f42' : '#c0392b');
           const mb = (on) => 'flex:1;padding:7px;border-radius:8px;font-family:inherit;font-weight:700;font-size:12px;cursor:pointer;border:2px solid ' + (on ? '#1d3a63' : '#e2e8f1') + ';background:' + (on ? '#eef4fd' : '#fff') + ';color:' + (on ? '#1d3a63' : '#7d8aa0');
-          out.editRetCashStyle = mb(rp.method !== 'تحويل'); out.editRetBankStyle = mb(rp.method === 'تحويل');
+          out.editRetCashStyle = mb(rp.method === 'كاش'); out.editRetBankStyle = mb(rp.method === 'تحويل');
           out.editRetCash = () => this.editField('retMethod', 'كاش');
           out.editRetBank = () => this.editField('retMethod', 'تحويل');
           out.editRetRestockText = rp.restock ? '✔ القطع بترجع لمخزون الفرع — اضغط لو تالفة' : '✖ القطع ما بترجع للمخزون (تالفة) — اضغط عشان ترجع';
@@ -41205,8 +41257,8 @@ A.xrBulkChk = on => { const n = A.xaSet([...SEL], { chk: !!on }); if (n) { A.toa
 // حساب تحويل جديد: حساب «بنك» في الدليل (رقم 102x)
 A.xrAcc = () => {
   if (!isMgr()) return A.toast('إضافة الحسابات للمدير فقط', 'err');
-  const ov = A.modal({ title: 'حساب تحويل جديد', body: `<div class="fg"><div class="wa"><label class="f">اسم الحساب *</label><input id="xa-n" placeholder="مثلاً: بنكك — طارق موسى" autofocus></div>
-    <div class="wa"><label class="f">رقم الحساب أو اسم صاحبه (اختياري)</label><input id="xa-d" placeholder="مثلاً: 1234567 — باسم طارق موسى"></div></div>
+  const ov = A.modal({ title: 'حساب تحويل جديد', body: `<div class="fg"><div class="wa"><label class="f">اسم الحساب *</label><input id="xa-n" placeholder="مثلاً: بنكك — صاحب المحل" autofocus></div>
+    <div class="wa"><label class="f">رقم الحساب أو اسم صاحبه (اختياري)</label><input id="xa-d" placeholder="مثلاً: 1234567 — باسم صاحب المحل"></div></div>
     <p class="sm mut" style="line-height:1.8">يظهر الحساب للكاشير عند البيع بالتحويل، وفي هذه الشاشة، وفي «الخزنة والبنوك» برصيده وحركته وتسويته مع الكشف.</p>`,
     foot: `<button class="ab pri" id="xa-s">حفظ</button><button class="ab" onclick="ACC.close()">إلغاء</button>` });
   ov.querySelector('#xa-s').onclick = () => {
