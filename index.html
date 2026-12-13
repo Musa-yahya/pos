@@ -778,6 +778,28 @@
         </div>
       </sc-if>
 
+      <!-- الحماية من الضياع (2026-12-13): حذف كثير ينتظر التأكيد + الحفظ في المتصفح فشل — في كل الشاشات -->
+      <sc-if value="{{ syHoldOn }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;align-items:flex-start;gap:12px;background:#fff7e9;border:1px solid #f0dcb4;border-radius:12px;padding:12px 16px;margin-bottom:16px;flex-wrap:wrap">
+          <span class="ic ic-alert ic-18" style="color:#b9822a;margin-top:3px"></span>
+          <div style="flex:1;min-width:240px;font-size:13.5px;color:#6b4a12;line-height:1.8">{{ syHoldText }}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button sc-camel-on-click="{{ syHoldNo }}" style="border:none;background:#1f8a5b;color:#fff;border-radius:8px;padding:7px 14px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer">لا، أعِدها</button>
+            <button sc-camel-on-click="{{ syHoldYes }}" style="border:1px solid #e6b4ad;background:#fff;color:#c0392b;border-radius:8px;padding:7px 14px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer">نعم، احذفها</button>
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ saveFailOn }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;align-items:flex-start;gap:12px;background:#fbecea;border:1px solid #f0c8c2;border-radius:12px;padding:12px 16px;margin-bottom:16px;flex-wrap:wrap">
+          <span class="ic ic-alert ic-18" style="color:#c0392b;margin-top:3px"></span>
+          <div style="flex:1;min-width:240px;font-size:13.5px;color:#7a2318;line-height:1.8">{{ saveFailText }}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button sc-camel-on-click="{{ saveFailFix }}" style="border:none;background:#c0392b;color:#fff;border-radius:8px;padding:7px 14px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer">إعادة المحاولة</button>
+            <button sc-camel-on-click="{{ saveFailExport }}" style="border:1px solid #e6b4ad;background:#fff;color:#c0392b;border-radius:8px;padding:7px 14px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer">تنزيل نسخة كاملة</button>
+          </div>
+        </div>
+      </sc-if>
+
       <!-- تنبيه المساعد الذكي بالديون المستحقة — في كل الشاشات -->
       <sc-if value="{{ debtBarOn }}" hint-placeholder-val="{{ false }}">
         <div style="background:#fff4e5;border:1px solid #f0c98a;border-radius:12px;padding:12px 16px;margin-bottom:16px">
@@ -6161,12 +6183,18 @@
                     <div style="font-size:12px;color:#1f8a5b;margin-bottom:6px">شغّالة في الجهاز ده — تعديلاتك بتترسل براها، وتعديلات الأجهزة التانية بتوصل في ثواني. لو النت قطع، الجهاز بيشتغل عادي والتعديلات بتترسل لمن يرجع.</div>
                     <div style="font-size:11.5px;color:#5a6577;margin-bottom:6px">{{ sy.line }}</div>
                     <sc-if value="{{ sy.hasErr }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:#c0392b;margin-bottom:6px">آخر خطأ: {{ sy.err }}</div></sc-if>
+                    <sc-if value="{{ sy.hasUnsent }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:#b9822a;margin-bottom:6px;line-height:1.7">{{ sy.unsentText }}</div></sc-if>
                     <sc-if value="{{ sy.hasRejected }}" hint-placeholder-val="{{ false }}">
-                      <div style="font-size:11.5px;color:#b9822a;margin-bottom:4px">السيرفر رفض التعديلات دي (غالباً صلاحية الحساب):</div>
+                      <div style="font-size:11.5px;color:#b9822a;margin-bottom:4px;line-height:1.7">رفض السيرفر هذه التعديلات (غالباً بسبب صلاحية الحساب). المستندات لا تضيع: تبقى في الجهاز ويُعاد إرسالها تلقائياً</div>
                       <sc-for list="{{ sy.rejected }}" as="r" hint-placeholder-count="2"><div style="font-size:11px;color:#7d8aa0">• {{ r.text }}</div></sc-for>
+                    </sc-if>
+                    <sc-if value="{{ sy.hasLost }}" hint-placeholder-val="{{ false }}">
+                      <div style="font-size:11.5px;color:#c0392b;margin:6px 0 4px;line-height:1.7">مستندات اختفت من هذا الجهاز دون حذف مقصود، ولم يُحذف شيء منها في القاعدة. لإعادتها إلى هذا الجهاز استخدم «استرجاع الناقص» في النسخ الاحتياطية</div>
+                      <sc-for list="{{ sy.lost }}" as="r" hint-placeholder-count="1"><div style="font-size:11px;color:#7d8aa0">• {{ r.text }}</div></sc-for>
                     </sc-if>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
                       <button sc-camel-on-click="{{ sy.now }}" style="{{ cl.btnMain }}">⇄ زامن هسع</button>
+                      <sc-if value="{{ sy.canTrash }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ sy.trash }}" style="{{ cl.btnLine }}"><span class="ic ic-trash" style="vertical-align:-3px"></span> المحذوفات</button></sc-if>
                       <button sc-camel-on-click="{{ sy.pause }}" style="{{ cl.btnLine }}">⏸ وقّف المزامنة في الجهاز ده</button>
                     </div>
                   </sc-if>
@@ -6211,6 +6239,7 @@
               <div style="display:flex;flex-wrap:wrap;gap:10px">
                 <button sc-camel-on-click="{{ exportBackup }}" style="padding:10px 16px;border:none;border-radius:9px;background:#152a4a;color:#fff;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer">⬇ تصدير نسخة احتياطية</button>
                 <label style="padding:10px 16px;border:1px solid #cfd8e6;border-radius:9px;background:#fff;color:#1d3a63;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer">⬆ استيراد نسخة<input type="file" accept="application/json,.json,.gz,application/gzip" sc-camel-on-change="{{ importBackup }}" style="display:none"></label>
+                <label title="يعيد من الملف المستندات غير الموجودة الآن فقط، ولا يغيّر الموجود" style="padding:10px 16px;border:1px solid #b9d9c6;border-radius:9px;background:#f3faf6;color:#1f8a5b;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer">استرجاع الناقص من ملف<input type="file" accept="application/json,.json,.gz,application/gzip" sc-camel-on-change="{{ bkCompareFile }}" style="display:none"></label>
                 <button sc-camel-on-click="{{ clearSales }}" style="padding:10px 16px;border:1px solid #e6d3a3;border-radius:9px;background:#fffaf0;color:#b9822a;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer">حذف المبيعات فقط</button>
                 <button sc-camel-on-click="{{ factoryReset }}" style="padding:10px 16px;border:1px solid #e6b4ad;border-radius:9px;background:#fff;color:#c0392b;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer">تفريغ كل البيانات</button>
               </div>
@@ -6236,7 +6265,7 @@
                   <div style="font-weight:700;font-size:13px;flex:1">النسخ التلقائية المحفوظة</div>
                   <button sc-camel-on-click="{{ backupNow }}" style="padding:7px 13px;border:1px solid #cfd8e6;border-radius:8px;background:#fff;color:#1d3a63;font-family:inherit;font-weight:600;font-size:12px;cursor:pointer">+ نسخة الآن</button>
                 </div>
-                <div style="font-size:11.5px;color:#9aa6ba;margin-bottom:10px;line-height:1.7">يحفظ النظام نسخة تلقائياً كل ساعة، وعند إغلاق البرنامج، وفي نهاية كل يوم.</div>
+                <div style="font-size:11.5px;color:#9aa6ba;margin-bottom:10px;line-height:1.7">يحفظ النظام نسخة تلقائياً عند فتح البرنامج، وكل ساعة، وعند إغلاقه، وفي نهاية كل يوم. تُحفظ النسخ مضغوطة في قاعدة بيانات المتصفح بعيداً عن مساحة البيانات: آخر 8 نسخ، ونسخة لكل يوم لمدة أسبوعين، والنسخ التي تسبق الاستعادة لمدة شهر. «استرجاع الناقص» يعيد المستندات غير الموجودة الآن فقط، ولا يغيّر الموجود</div>
                 <sc-if value="{{ backupsEmpty }}" hint-placeholder-val="{{ false }}">
                   <div style="font-size:12.5px;color:#9aa6ba;padding:10px 0">لا توجد نسخ محفوظة بعد — سيتم إنشاء أول نسخة تلقائياً.</div>
                 </sc-if>
@@ -6247,6 +6276,7 @@
                         <div style="font-size:12.5px;font-weight:600;color:#1d3a63">{{ b.when }}</div>
                         <div style="font-size:11px;color:#7d8aa0">{{ b.reason }} • {{ b.size }}</div>
                       </div>
+                      <button sc-camel-on-click="{{ b.compare }}" title="يعيد من هذه النسخة المستندات غير الموجودة الآن فقط" style="padding:6px 12px;border:none;border-radius:7px;background:#1f8a5b;color:#fff;font-family:inherit;font-weight:600;font-size:11.5px;cursor:pointer">استرجاع الناقص</button>
                       <button sc-camel-on-click="{{ b.restore }}" style="padding:6px 12px;border:1px solid #b9d9c6;border-radius:7px;background:#fff;color:#1f8a5b;font-family:inherit;font-weight:600;font-size:11.5px;cursor:pointer">↺ استعادة</button>
                       <button sc-camel-on-click="{{ b.del }}" style="padding:6px 9px;border:1px solid #e6b4ad;border-radius:7px;background:#fff;color:#c0392b;font-family:inherit;font-size:11.5px;cursor:pointer">🗑</button>
                     </div>
@@ -9629,6 +9659,78 @@
     </div>
   </sc-if>
 
+  <!-- استرجاع الناقص من نسخة احتياطية أو ملف (2026-12-13) -->
+  <sc-if value="{{ bkcOn }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;background:rgba(15,32,56,.6);z-index:131;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px" sc-camel-on-click="{{ bkCmpClose }}">
+      <div sc-camel-on-click="{{ stop }}" style="max-width:620px;width:100%;background:#fff;border-radius:16px;overflow:hidden;animation:posfade .2s ease">
+        <div style="background:#1d3a63;color:#fff;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <div>
+            <div style="font-weight:700;font-size:16px">استرجاع الناقص</div>
+            <div style="font-size:11.5px;color:#cfdcf0;margin-top:2px">{{ bkcLabel }}</div>
+          </div>
+          <button sc-camel-on-click="{{ bkCmpClose }}" style="background:rgba(255,255,255,.16);border:none;color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:16px;font-family:inherit">×</button>
+        </div>
+        <div style="padding:16px 20px">
+          <div style="font-size:12.5px;color:#5a6577;line-height:1.8;margin-bottom:12px">{{ bkcNote }}</div>
+          <sc-if value="{{ bkcEmpty }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:#1f8a5b;background:#eaf7f0;border:1px solid #c6e8d6;border-radius:10px;padding:12px 14px;margin-bottom:10px">لا ينقص شيء — كل ما في هذه النسخة موجود الآن</div></sc-if>
+          <sc-for list="{{ bkcGroups }}" as="g" hint-placeholder-count="2">
+            <div style="border:1px solid #e6ebf3;border-radius:10px;padding:10px 12px;margin-bottom:10px">
+              <label style="display:flex;align-items:center;gap:9px;cursor:pointer;font-weight:600;font-size:13.5px;color:#152a4a"><input type="checkbox" checked="{{ g.on }}" sc-camel-on-change="{{ g.toggle }}" style="width:16px;height:16px;accent-color:#152a4a"> {{ g.title }}</label>
+              <div style="margin-top:6px;max-height:150px;overflow:auto">
+                <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="3"><div style="font-size:12px;color:#5a6577;padding:3px 0;border-bottom:1px dashed #eef2f7">{{ r.text }}</div></sc-for>
+                <sc-if value="{{ g.hasMore }}" hint-placeholder-val="{{ false }}"><div style="font-size:11.5px;color:#9aa6ba;padding-top:4px">{{ g.more }}</div></sc-if>
+              </div>
+            </div>
+          </sc-for>
+          <div style="display:flex;gap:10px;margin-top:6px">
+            <sc-if value="{{ bkcCan }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ bkCmpApply }}" style="flex:1;padding:12px 16px;border:none;border-radius:10px;background:#1f8a5b;color:#fff;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer">{{ bkcBtn }}</button></sc-if>
+            <button sc-camel-on-click="{{ bkCmpClose }}" style="padding:12px 16px;border:1px solid #cfd8e6;border-radius:10px;background:#fff;color:#1d3a63;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer">إغلاق</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- المحذوفات من القاعدة (2026-12-13): الحذف ناعم — المستند يبقى كاملاً ويعود بضغطة -->
+  <sc-if value="{{ trOn }}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;background:rgba(15,32,56,.6);z-index:131;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px" sc-camel-on-click="{{ trashClose }}">
+      <div sc-camel-on-click="{{ stop }}" style="max-width:760px;width:100%;background:#fff;border-radius:16px;overflow:hidden;animation:posfade .2s ease">
+        <div style="background:#1d3a63;color:#fff;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <div>
+            <div style="font-weight:700;font-size:16px">المحذوفات من القاعدة</div>
+            <div style="font-size:11.5px;color:#cfdcf0;margin-top:2px">الحذف في القاعدة لا يمسح المستند — يبقى كاملاً هنا ويمكن إعادته إلى كل الأجهزة</div>
+          </div>
+          <button sc-camel-on-click="{{ trashClose }}" style="background:rgba(255,255,255,.16);border:none;color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:16px;font-family:inherit">×</button>
+        </div>
+        <div style="padding:14px 20px">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+            <sc-for list="{{ trTabs }}" as="b" hint-placeholder-count="4"><button sc-camel-on-click="{{ b.pick }}" style="{{ b.style }}">{{ b.label }}</button></sc-for>
+          </div>
+          <sc-if value="{{ trBusy }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:#7d8aa0;padding:14px 0">جارٍ التحميل…</div></sc-if>
+          <sc-if value="{{ trHasErr }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#c0392b;background:#fbecea;border:1px solid #f0c8c2;border-radius:9px;padding:10px 12px;margin-bottom:10px">{{ trErr }}</div></sc-if>
+          <sc-if value="{{ trEmpty }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:#7d8aa0;padding:14px 0">لا توجد مستندات محذوفة في هذا القسم</div></sc-if>
+          <sc-if value="{{ trHasRows }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap">
+              <div style="font-size:12px;color:#5a6577">{{ trCount }}</div>
+              <button sc-camel-on-click="{{ trashRestoreAll }}" style="padding:7px 13px;border:1px solid #b9d9c6;border-radius:8px;background:#eaf7f0;color:#1f8a5b;font-family:inherit;font-weight:600;font-size:12px;cursor:pointer">استرجاع كل المعروض</button>
+            </div>
+            <div style="max-height:55vh;overflow:auto;border:1px solid #e6ebf3;border-radius:10px">
+              <sc-for list="{{ trRows }}" as="r" hint-placeholder-count="4">
+                <div style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #eef2f7">
+                  <div style="flex:1;min-width:0">
+                    <div style="font-size:13px;font-weight:600;color:#152a4a">{{ r.label }}</div>
+                    <div style="font-size:11.5px;color:#7d8aa0;margin-top:2px">{{ r.meta }}</div>
+                  </div>
+                  <button sc-camel-on-click="{{ r.restore }}" style="padding:6px 12px;border:1px solid #b9d9c6;border-radius:7px;background:#fff;color:#1f8a5b;font-family:inherit;font-weight:600;font-size:12px;cursor:pointer;white-space:nowrap">استرجاع</button>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
   <!-- ↩ RETURN MODAL — مرتجع -->
   <sc-if value="{{ retOn }}" hint-placeholder-val="{{ false }}">
     <div style="position:fixed;inset:0;background:rgba(15,32,56,.6);z-index:129;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px" sc-camel-on-click="{{ closeReturn }}">
@@ -12225,7 +12327,7 @@ class Component extends DCLogic {
     saveState: 'idle', toast: null, recovered: '', removedPns: [],
     currentUserId: '', loginUserId: '', loginError: false,
     lockOn: false, lockUid: '', lockAlt: false, lockPin: '', lockErr: '', lockBusy: false, pinForce: null, pinDraft: {}, bkDir: null, bkNeed: false, bkBusy: false, bkTick: 0,
-    quoteQuery: '', auditQuery: '', auditFilter: 'الكل', backups: [],
+    quoteQuery: '', auditQuery: '', auditFilter: 'الكل', backups: [], trash: null, bkCmp: null, saveFail: null,
     // --- شاشة الفواتير: مراجعة كل الفواتير وأرقام اليوم ---
     invQuery: '', invPeriod: 'today', invStatus: 'all', invPay: 'all',
     invScope: 'current', invDay: '', invOpenId: '',
@@ -12478,12 +12580,16 @@ class Component extends DCLogic {
     if (!stores.length) return;
     const run = () => {
       let ok = true;
+      const bad = [];
       stores.forEach(st => {
         if (!this._dirty[st]) return;
         delete this._dirty[st];
-        if (!this.writeKey(Component.KEYS[st], this.payloadFor(st))) ok = false;
+        // ما اتحفظ؟ بيفضل «متعدّل» عشان المحاولة الجاية (أو قفل الصفحة) تكتبو — قبل كده كان بيضيع بعد أول فشل
+        if (!this.writeKey(Component.KEYS[st], this.payloadFor(st))) { ok = false; this._dirty[st] = true; bad.push(st); }
       });
       this._setSaveState(ok ? 'saved' : 'error');
+      if (bad.length) { if (!this.state.saveFail) this.setState({ saveFail: { at: Date.now(), stores: bad } }); }
+      else if (this.state.saveFail && !Object.keys(this._dirty || {}).some(k => k !== 'draft')) this.setState({ saveFail: null });
     };
     // Background write: never block typing. Falls back to a timeout so the
     // total worst case (debounce + idle) still lands well under one second.
@@ -12581,6 +12687,8 @@ class Component extends DCLogic {
         if (this._snap[fields[i]] !== this.state[fields[i]]) { this._dirty[store] = true; any = true; break; }
       }
     });
+    // ⇄ حذف مقصود (قبل ما الصورة القديمة تتحدّث): سجل اتشال من قائمتو والجهاز متزامن = المستخدم مسحو
+    if (any) { try { this.syncNoteDeletes(); } catch (e) {} }
     this.markClean();
     if (any) this.scheduleFlush();
     // ⇄ تعديل في بيانات الشغل (مش بس شاشة أو كتابة في البحث) = إرسال بعد ثواني
@@ -12893,7 +13001,8 @@ class Component extends DCLogic {
       // quote/final workflow (anything saved before this upgrade is a real sale).
       const invoices = (this.readJSON(K.invoices, []) || []).map(v => ({
         ...v,
-        id: v.id || ('v' + (v.no != null ? v.no : Math.random().toString(36).slice(2)) + '_' + (v.ts || 0)),
+        // معرّف ثابت للفاتورة القديمة اللي ما عندها: رقم عشوائي كان بيتغيّر مع كل فتحة، والمزامنة بتشوفها مستند جديد
+        id: v.id || ('v' + (v.no != null ? v.no : 'q' + this.h([v.qno, v.customer, v.total, v.createdTs, (v.rows || []).length].join('|')).toString(36)) + '_' + (v.ts || 0)),
         status: v.status === 'quote' || v.status === 'void' ? v.status : 'final',   // void = ملغية بمستند (المرحلة 2)
         branchId: v.branchId || mainBranchId          // pre-branch records belong to the main branch
       }));
@@ -12936,7 +13045,7 @@ class Component extends DCLogic {
         }));
       }
       patch.auditLog = audit.map(a => ({ ...a, branchId: a.branchId || mainBranchId }));
-      patch.backups = (this.readJSON(K.backups, []) || []).map(b => ({ at: b.at, reason: b.reason, size: b.size }));
+      patch.backups = (this.readJSON(K.backups, []) || []).map(b => ({ at: b.at, reason: b.reason, size: b.size, legacy: true }));   // بتنتقل لـIndexedDB في bkBoot
 
       // ---- crash / power-cut recovery: continue from the last point ----
       const draft = this.readJSON(K.draft, null);
@@ -13013,6 +13122,9 @@ class Component extends DCLogic {
     window.addEventListener('keydown', this._onPrintKey);
     // المرحلة 9: قفل بعد الخمول + تشفير الأرقام السرية + النسخة اليومية في مجلد
     this.secStart();
+    // النسخ التلقائية: من localStorage لـIndexedDB (مرة واحدة) + القائمة. ونسخة «فتح النظام»: نسخة الإغلاق
+    // ما مضمونة (الصفحة بتتقفل قبل ما IndexedDB تكمّل الكتابة)، والبيانات عند الفتح هي نفسها اللي كانت عند الإغلاق
+    this.bkBoot().then(() => this.makeBackup('فتح النظام', true)).catch(() => {});
     this._hourlyTimer = setInterval(() => this.makeBackup('نسخة تلقائية كل ساعة'), 3600000);
     this._dailyTimer = setInterval(() => this.checkDailyBackup(), 300000);
     this.checkDailyBackup();
@@ -13028,6 +13140,8 @@ class Component extends DCLogic {
     setTimeout(() => this.fetchUsdKrw(false), 6000);
     this._fxTimer = setInterval(() => this.fetchUsdKrw(false), 3 * 3600000 + 60000);
     // ⇄ المزامنة بين الأجهزة — لو مشغّلة في الجهاز ده
+    // بعد استعادة نسخة: صورة اللحظة دي (قبل أي تعديل) عشان المطابقة مع القاعدة تعرف الجديد
+    if (this.syncState().reconcile && !this.syncState().recHashes) { try { this.syncRecSnap(); } catch (e) {} }
     if (this.syncState().on) this.syncStart();
     if (Component.ONLINE_BUILD && this.cloudSess() && this.syncState().on) setTimeout(() => this.cloudLoadMe(), 1500);
     if (typeof window !== 'undefined' && window.innerWidth <= 820 && !this.state.navHidden) this.setState({ navHidden: true });
@@ -13542,42 +13656,146 @@ class Component extends DCLogic {
   // ---- BACKUPS ----
   // Snapshots are kept inside localStorage (ring of the most recent few) so a
   // restore is always one click away, plus the existing file export/import.
+  // (2026-12-13) النسخ بقت في IndexedDB مضغوطة: جوه localStorage مع البيانات ما كانت بتساع (المتصفح بيدي
+  // الموقع حوالي ٥ مليون حرف، والبيانات لوحدها فوق المليونين) — فكانت بتتمسح براها، ولو المساحة اتملت الحفظ نفسو بيفشل.
+  // بنحتفظ بآخر ٨ نسخ + آخر نسخة من كل يوم (أسبوعين) + أي نسخة «قبل …» (شهر). بترجّع وعد (Promise) —
+  // محتوى النسخة بيتقري هسع طوالي، فالتعديل اللي بعدها ما بيدخل فيها.
+  static get BK_STORES() {
+    return ['products', 'removed', 'invoices', 'advances', 'customers', 'settings', 'pricing', 'audit', 'stock', 'transfers', 'reserves', 'staff', 'rivals', 'purchases', 'expenses', 'writeoffs', 'swaps', 'stockReqs', 'intelReports'];
+  }
   makeBackup(reason, silent, full) {
+    let rec;
     try {
       const K = Component.KEYS;
       this.flushSaves(true);
       const data = {};
-      // every store that holds real business data — a backup that skips per-branch
-      // stock, transfers or reservations would come back missing them
-      // كشوف المنافسين المرفوعة (rivalSheets) تقيلة ومرجعية — ما بتدخل نسخ كل
-      // ساعة (٥ نسخ × كل الكشوف كانت بتاكل مساحة المتصفح)، بتدخل بس النسخة
-      // اللي بتتعمل قبل تفريغ البيانات (full) والملف اللي بيتصدّر.
-      ['products', 'removed', 'invoices', 'advances', 'customers', 'settings', 'pricing', 'audit', 'stock', 'transfers', 'reserves', 'staff', 'rivals', 'purchases', 'expenses', 'writeoffs', 'swaps', 'stockReqs', 'intelReports']
-        .concat(full ? ['rivalSheets', 'searchLog'] : []).forEach(s => {
+      // every store that holds real business data — كشوف المنافسين وسجل البحث تقال: بتدخل بس في النسخة الكاملة (full)
+      Component.BK_STORES.concat(full ? ['rivalSheets', 'searchLog'] : []).forEach(s => {
         const v = localStorage.getItem(K[s]);
         if (v != null) data[K[s]] = v;
       });
       const body = JSON.stringify(data);
+      rec = { at: Date.now(), reason, size: body.length, body, sig: body.length.toString(36) + '.' + this.h(body).toString(36) };
+    } catch (e) { return Promise.resolve(false); }
+    const p = (this._bkChain || Promise.resolve()).then(() => this.bkSave(rec)).then(ok => {
+      if (!silent) this.toast(ok ? 'تم إنشاء نسخة احتياطية' : 'تعذّر حفظ النسخة الاحتياطية', ok ? undefined : 'err');
+      return ok;
+    });
+    this._bkChain = p.catch(() => false);
+    return p;
+  }
+  async bkSave(rec) {
+    if (!this._bkNoIdb) {
+      let saved = false;
+      try {
+        const list = await this.bkListMeta();
+        const top = list[0];
+        if (top && top.sig === rec.sig) {   // ما في جديد من آخر نسخة: الوقت والسبب بس (وعلامة «قبل …» ما بتضيع)
+          const keepWhy = /^قبل/.test(top.reason || '') && !/^قبل/.test(rec.reason || '');
+          await this.bkPutMeta({ ...top, reason: keepWhy ? top.reason : rec.reason, last: rec.at });
+        } else await this.bkPutSnap(rec);
+        saved = true;
+      } catch (e) { if (!(await this.bkDb().then(() => true, () => false))) this._bkNoIdb = true; }
+      // النسخة اتحفظت: الترتيب والقائمة لو فشلو ما بيغيّرو حاجة
+      if (saved) {
+        try { await this.bkPruneSnaps(); } catch (e) {}
+        try { await this.bkRefresh(); } catch (e) {}
+        return true;
+      }
+    }
+    return this.bkSaveLegacy(rec);
+  }
+  // المتصفح ما فيهو IndexedDB (نادر): الطريقة القديمة، بس ٣ نسخ بالكتير عشان ما تاكل مساحة البيانات
+  bkSaveLegacy(rec) {
+    try {
+      const K = Component.KEYS;
       const list = this.readJSON(K.backups, []) || [];
-      // Nothing changed since the last snapshot? Just refresh its stamp.
-      if (list.length && list[0].body === body) {
-        list[0].at = Date.now(); list[0].reason = reason;
-      } else {
-        list.unshift({ at: Date.now(), reason, size: body.length, body });
-      }
-      while (list.length > 5) list.pop();
+      if (list.length && list[0].body === rec.body) { list[0].at = rec.at; list[0].reason = rec.reason; }
+      else list.unshift({ at: rec.at, reason: rec.reason, size: rec.size, body: rec.body });
+      while (list.length > 3) list.pop();
       let stored = false;
-      while (!stored && list.length) {
-        stored = this.writeKey(K.backups, list);
-        if (!stored) list.pop();
-      }
-      const meta = list.map(b => ({ at: b.at, reason: b.reason, size: b.size }));
-      this.setState({ backups: meta });
-      if (!silent) this.toast('تم إنشاء نسخة احتياطية');
+      while (!stored && list.length) { stored = this.writeKey(K.backups, list); if (!stored) list.pop(); }
+      this.setState({ backups: list.map(b => ({ at: b.at, reason: b.reason, size: b.size, legacy: true })) });
       return stored;
     } catch (e) { return false; }
   }
-  backupNow = () => { if (this.makeBackup('نسخة يدوية')) this.audit('نسخة احتياطية', 'إنشاء نسخة احتياطية يدوية'); };
+  bkDb() {
+    if (!this._bkDbP) {
+      this._bkDbP = new Promise((res, rej) => {
+        try {
+          const q = indexedDB.open('pos_bk', 1);
+          q.onupgradeneeded = () => { const d = q.result; ['meta', 'body'].forEach(n => { if (!d.objectStoreNames.contains(n)) d.createObjectStore(n, { keyPath: 'at' }); }); };
+          q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); q.onblocked = () => rej(new Error('blocked'));
+        } catch (e) { rej(e); }
+      });
+      this._bkDbP.catch(() => { this._bkDbP = null; });
+    }
+    return this._bkDbP;
+  }
+  bkReq(stores, mode, fn) {
+    return this.bkDb().then(db => new Promise((res, rej) => {
+      const tx = db.transaction(stores, mode);
+      const q = fn(tx);
+      tx.oncomplete = () => res(q && 'result' in q ? q.result : true);
+      tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('abort'));
+    }));
+  }
+  async bkPack(text) {
+    if (typeof CompressionStream === 'undefined') return text;
+    try { return await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); } catch (e) { return text; }
+  }
+  async bkUnpack(v) {
+    if (v == null || typeof v === 'string') return v;
+    return await new Response(new Blob([v]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  }
+  async bkPutSnap(rec) {
+    const packed = await this.bkPack(rec.body);
+    return this.bkReq(['meta', 'body'], 'readwrite', tx => {
+      tx.objectStore('body').put({ at: rec.at, body: packed });
+      return tx.objectStore('meta').put({ at: rec.at, reason: rec.reason, size: rec.size, sig: rec.sig, packed: typeof packed === 'string' ? packed.length : packed.byteLength });
+    });
+  }
+  bkPutMeta(m) { return this.bkReq('meta', 'readwrite', tx => tx.objectStore('meta').put(m)); }
+  async bkListMeta() { const r = await this.bkReq('meta', 'readonly', tx => tx.objectStore('meta').getAll()); return (r || []).sort((a, b) => b.at - a.at); }
+  async bkGetBody(at) {
+    if (!this._bkNoIdb) {
+      try { const r = await this.bkReq('body', 'readonly', tx => tx.objectStore('body').get(at)); if (r) return await this.bkUnpack(r.body); } catch (e) {}
+    }
+    const b = (this.readJSON(Component.KEYS.backups, []) || []).find(x => x.at === at);   // نسخة قديمة لسه في localStorage
+    return b ? b.body : null;
+  }
+  bkDelSnaps(ats) { return this.bkReq(['meta', 'body'], 'readwrite', tx => { let q = null; ats.forEach(at => { tx.objectStore('body').delete(at); q = tx.objectStore('meta').delete(at); }); return q; }); }
+  async bkPruneSnaps() {
+    const list = await this.bkListMeta(), now = Date.now(), keep = new Set(), day = {};
+    let before = 0;
+    list.forEach((b, i) => {
+      if (i < 8) keep.add(b.at);
+      const d = this.localIso(b.last || b.at);
+      if (!day[d] && now - b.at < 15 * 86400000) { day[d] = 1; keep.add(b.at); }
+      if (/^قبل/.test(b.reason || '') && now - b.at < 30 * 86400000 && before < 12) { before++; keep.add(b.at); }
+    });
+    const drop = list.filter(b => !keep.has(b.at)).map(b => b.at);
+    if (drop.length) await this.bkDelSnaps(drop);
+  }
+  bkRefresh = async () => {
+    if (this._bkNoIdb) return;
+    const list = await this.bkListMeta();
+    this.setState({ backups: list.map(b => ({ at: b.at, reason: b.reason, size: b.size, last: b.last || 0 })) });
+  };
+  // أول تشغيل بعد التحديث: النسخ القديمة بتنتقل من localStorage لـIndexedDB — والمساحة بترجع للبيانات
+  bkBoot = async () => {
+    try {
+      const K = Component.KEYS, raw = localStorage.getItem(K.backups);
+      if (raw) {
+        let list = []; try { list = JSON.parse(raw) || []; } catch (e) {}
+        for (const b of list) if (b && b.body) await this.bkPutSnap({ at: b.at, reason: b.reason, size: b.size || b.body.length, body: b.body, sig: b.body.length.toString(36) + '.' + this.h(b.body).toString(36) });
+        localStorage.removeItem(K.backups);
+      }
+      this._bkMigrated = true;
+      await this.bkRefresh();
+    } catch (e) { this._bkNoIdb = true; }
+  };
+  backupNow = async () => { if (await this.makeBackup('نسخة يدوية')) this.audit('نسخة احتياطية', 'إنشاء نسخة احتياطية يدوية'); };
   checkDailyBackup() {
     try {
       const K = Component.KEYS;
@@ -13595,35 +13813,267 @@ class Component extends DCLogic {
     } catch (e) {}
     try { this.bkDaily(); } catch (e) {}
   }
-  restoreBackup = (at) => () => {
-    if (!this.can('backup')) return this.toast('استعادة النسخ تتطلب صلاحية النسخ الاحتياطي', 'err');
-    const list = this.readJSON(Component.KEYS.backups, []) || [];
-    const b = list.find(x => x.at === at);
-    if (!b) return this.toast('النسخة غير موجودة', 'err');
-    const when = new Date(b.at).toLocaleString('ar-EG');
-    if (!confirm('استعادة النسخة الاحتياطية بتاريخ ' + when + '؟\nسيتم استبدال البيانات الحالية وإعادة تشغيل النظام.')) return;
-    try {
-      const data = JSON.parse(b.body);
-      // Record the restore into the log we are about to write, so the trail survives.
-      const now = new Date();
-      let log = [];
-      try { log = JSON.parse(data[Component.KEYS.audit] || '[]'); } catch (e) {}
-      log.unshift({ id: 'a' + now.getTime().toString(36), user: this.currentUser(), role: this.state.role,
-        action: 'استعادة نسخة احتياطية', details: 'استعادة نسخة بتاريخ ' + when, ts: now.getTime(),
-        date: now.toLocaleDateString('ar-EG'), time: now.toLocaleTimeString('ar-EG'),
-        device: this.deviceLabel(), branch: this.currentBranch() });
-      data[Component.KEYS.audit] = JSON.stringify(log);
-      Object.keys(data).forEach(k => localStorage.setItem(k, data[k]));
-      localStorage.removeItem(Component.KEYS.draft);
-      this._ready = false;
-      location.reload();
-    } catch (e) { this.toast('تعذّرت استعادة النسخة', 'err'); }
+  // قبل أي خطوة بتبدّل بيانات الجهاز (استعادة/استيراد): نحاول نرسل اللي لسه ما وصل القاعدة
+  syncTryPush = async () => {
+    const sy = this.syncState();
+    if (!sy.mode) return { total: 0 };
+    this.flushSaves(true);
+    let un = this.syncUnsent();
+    if (!un.total || !sy.on || !this.cloudSess() || sy.reconcile) return un;
+    for (let i = 0; i < 20 && this._syncBusy; i++) await new Promise(r => setTimeout(r, 300));
+    if (this._syncBusy) return un;
+    this._syncBusy = true;
+    try { await this.syncPushOnce(true); } catch (e) {} finally { this._syncBusy = false; }
+    this._unsentMemo = null;
+    return this.syncUnsent();
   };
-  deleteBackup = (at) => () => {
+  restoreBackup = (at) => async () => {
+    if (!this.can('backup')) return this.toast('استعادة النسخ تتطلب صلاحية النسخ الاحتياطي', 'err');
+    const b = (this.state.backups || []).find(x => x.at === at);
+    if (!b) return this.toast('النسخة غير موجودة', 'err');
+    const when = this.latn(new Date(b.last || b.at).toLocaleString('ar-EG'));
+    const synced = !!this.syncState().mode;
+    const un = synced ? await this.syncTryPush() : { total: 0 };
+    if (!confirm('استعادة النسخة الاحتياطية بتاريخ ' + when + '؟\n'
+      + (synced ? '\nالمزامنة تعمل: يعود الجهاز إلى هذه النسخة ثم يطابق القاعدة. لا يُحذف شيء من القاعدة ولا يعود شيء فيها إلى الوراء (عمل الأجهزة الأخرى محفوظ)، وما في النسخة وينقص القاعدة يعود إليها.\nلاسترجاع مستندات ناقصة فقط فإن «استرجاع الناقص» أسرع وأأمن'
+        : '\nسيتم استبدال البيانات الحالية وإعادة تشغيل النظام')
+      + (un.total ? '\n\nتنبيه: توجد تعديلات لم تصل إلى القاعدة بعد (' + un.text + '). لن تكون في الجهاز بعد الاستعادة، لكنها تبقى في نسخة «قبل الاستعادة»' : '')
+      + '\n\nقبل الاستعادة تُحفظ نسخة من الوضع الحالي')) return;
+    let data = null;
+    try { const body = await this.bkGetBody(at); data = body && JSON.parse(body); } catch (e) {}
+    if (!data || typeof data !== 'object') return this.toast('تعذّرت قراءة النسخة', 'err');
+    await this.makeBackup('قبل الاستعادة', true, true);
+    // Record the restore into the log we are about to write, so the trail survives.
+    const now = new Date();
+    let log = [];
+    try { log = JSON.parse(data[Component.KEYS.audit] || '[]'); } catch (e) {}
+    log.unshift({ id: 'a' + now.getTime().toString(36), user: this.currentUser(), role: this.state.role,
+      action: 'استعادة نسخة احتياطية', details: 'استعادة نسخة بتاريخ ' + when + (synced ? ' — ثم يطابق الجهاز القاعدة (لا يُحذف منها شيء)' : ''), ts: now.getTime(),
+      date: now.toLocaleDateString('ar-EG'), time: now.toLocaleTimeString('ar-EG'),
+      device: this.deviceLabel(), branch: this.currentBranch() });
+    data[Component.KEYS.audit] = JSON.stringify(log);
+    if (!this.bkWriteAll(data, false)) return;
+    if (synced) { const sy = this.syncState(); sy.reconcile = Date.now(); delete sy.recHashes; delete sy.recStock; this.syncSave(); }
+    localStorage.removeItem(Component.KEYS.draft);
+    this._ready = false;
+    location.reload();
+  };
+  // بيكتب نسخة في المتصفح — لو المساحة ما كفت في النص، بيرجّع الوضع الحالي زي ما كان (ما في نص نسخة)
+  bkWriteAll(data, parsed) {
+    try { if (this._bkMigrated && !this._bkNoIdb) localStorage.removeItem(Component.KEYS.backups); } catch (e) {}
+    const keys = Object.keys(data).filter(k => data[k] != null);
+    try {
+      keys.forEach(k => { localStorage.setItem(k, parsed ? JSON.stringify(data[k]) : data[k]); });
+      return true;
+    } catch (e) {
+      Component.SAVE_MAP.forEach(([st]) => { this._dirty[st] = true; });
+      this.flushSaves(true);
+      alert('مساحة المتصفح لا تكفي لهذه النسخة — أُعيدت البيانات الحالية كما كانت. نزّل نسخة كاملة من «تصدير نسخة احتياطية»');
+      return false;
+    }
+  }
+  deleteBackup = (at) => async () => {
     if (!this.can('backup')) return this.toast('حذف النسخ الاحتياطية يحتاج صلاحية «النسخ الاحتياطي والاستعادة»', 'err');
-    const list = (this.readJSON(Component.KEYS.backups, []) || []).filter(x => x.at !== at);
-    this.writeKey(Component.KEYS.backups, list);
-    this.setState({ backups: list.map(b => ({ at: b.at, reason: b.reason, size: b.size })) });
+    if (!confirm('حذف هذه النسخة نهائياً؟')) return;
+    if (this._bkNoIdb) {
+      const list = (this.readJSON(Component.KEYS.backups, []) || []).filter(x => x.at !== at);
+      this.writeKey(Component.KEYS.backups, list);
+      this.setState({ backups: list.map(b => ({ at: b.at, reason: b.reason, size: b.size, legacy: true })) });
+      return;
+    }
+    try { await this.bkDelSnaps([at]); await this.bkRefresh(); } catch (e) { this.toast('تعذّر حذف النسخة', 'err'); }
+  };
+
+  // ---- «استرجاع الناقص» (2026-12-13): من نسخة احتياطية أو ملف — بيرجّع بس المستندات الناقصة هسع، ما بيلمس الموجود ----
+  // [مخزن النسخة، الحقل في النظام، الاسم، جدول القاعدة]
+  static get BK_MERGE() {
+    return [['invoices', 'invoices', 'الفواتير وعروض الأسعار', 'invoices'], ['advances', 'advances', 'الدفعات المقدمة', 'advances'], ['purchases', 'purchases', 'المشتريات', 'purchases'],
+      ['expenses', 'expenses', 'المصاريف', 'expenses'], ['writeoffs', 'writeoffs', 'الصرف الداخلي', 'writeoffs'], ['swaps', 'swaps', 'البدل مع الجيران', 'swaps'],
+      ['reserves', 'reservations', 'الحجوزات', 'reservations'], ['transfers', 'transfers', 'أذونات التحويل', 'transfers'], ['stockReqs', 'stockReqs', 'طلبات البضاعة', 'stock_requests'],
+      ['customers', 'customersManual', 'كروت العملاء', 'customers']];
+  }
+  // سطر مختصر يعرّف المستند (استرجاع الناقص، المحذوفات)
+  bkDocLabel(t, o) {
+    if (!o || typeof o !== 'object') return '';
+    const num = v => v != null && v !== '' && !isNaN(Number(v));
+    let head;
+    if (t === 'invoices') head = o.status === 'quote' ? 'عرض سعر ' + (o.qno != null ? 'Q-' + o.qno : '') : 'فاتورة ' + (o.no != null ? o.no : '');
+    else if (t === 'customers') head = 'عميل ' + (o.name || '');
+    else head = o.no != null ? 'رقم ' + o.no : '';
+    const who = t === 'customers' ? (o.phone || '') : (o.customer || o.supplier || o.neighbor || o.name || o.payee || '');
+    const amt = num(o.total) ? this.money(Number(o.total)) : (num(o.amount) ? this.money(Number(o.amount)) : '');
+    const day = o.date || (o.ts ? new Date(o.ts).toLocaleDateString('ar-EG') : '');
+    return this.latn([head.trim(), who, amt, day].filter(Boolean).join(' • ')) || String(o.id || '');
+  }
+  bkCmpFrom(data, label) {
+    const K = Component.KEYS, S = this.state, groups = [];
+    // ملف من الموقع أو النسخة النظيفة: نفس المخازن بأسماء pos_
+    const val = s => {
+      let v = data[K[s]];
+      if (v == null) v = data[String(K[s]).replace(/^tm_/, 'pos_')];
+      if (v == null) return null;
+      if (typeof v !== 'string') return v;
+      try { return JSON.parse(v); } catch (e) { return null; }
+    };
+    Component.BK_MERGE.forEach(([s, f, name, t]) => {
+      let arr = val(s);
+      if (s === 'customers' && arr && !Array.isArray(arr)) arr = arr.manual;
+      if (!Array.isArray(arr)) return;
+      const have = new Set((S[f] || []).map(o => o && String(o.id)));
+      const miss = arr.filter(o => o && o.id != null && o.id !== '' && !have.has(String(o.id)));
+      if (miss.length) groups.push({ s, f, t, name, items: miss, on: true });
+    });
+    return { label, groups };
+  }
+  bkCompare = (at) => async () => {
+    if (!this.can('backup')) return this.toast('يحتاج صلاحية «النسخ الاحتياطي والاستعادة»', 'err');
+    const b = (this.state.backups || []).find(x => x.at === at);
+    let data = null;
+    try { const body = await this.bkGetBody(at); data = body && JSON.parse(body); } catch (e) {}
+    if (!data) return this.toast('تعذّرت قراءة النسخة', 'err');
+    this.setState({ bkCmp: this.bkCmpFrom(data, 'نسخة ' + this.latn(new Date((b && (b.last || b.at)) || at).toLocaleString('ar-EG'))) });
+  };
+  bkCompareFile = (e) => {
+    if (!this.can('backup')) { try { e.target.value = ''; } catch (x) {} return this.toast('يحتاج صلاحية «النسخ الاحتياطي والاستعادة»', 'err'); }
+    const file = e.target.files && e.target.files[0]; if (!file) return;
+    try { e.target.value = ''; } catch (x) {}
+    this.bkReadFile(file).then(d0 => {
+      const d = d0 && d0.kind === 'pos-backup' ? d0.local : d0;
+      if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('bad');
+      this.setState({ bkCmp: this.bkCmpFrom(d, 'الملف ' + file.name) });
+    }).catch(() => alert('ملف غير صالح'));
+  };
+  bkCmpToggle = (i) => () => this.setState(s => ({ bkCmp: s.bkCmp && !s.bkCmp.busy ? { ...s.bkCmp, groups: s.bkCmp.groups.map((g, j) => j === i ? { ...g, on: !g.on } : g) } : s.bkCmp }));
+  bkCmpClose = () => { if (!(this.state.bkCmp || {}).busy) this.setState({ bkCmp: null }); };
+  bkCmpApply = async () => {
+    const c = this.state.bkCmp;
+    if (!c || c.busy) return;
+    const gs = c.groups.filter(g => g.on && g.items.length);
+    if (!gs.length) return this.toast('لم تختر شيئاً', 'err');
+    const n = gs.reduce((s, g) => s + g.items.length, 0);
+    const synced = !!this.syncState().mode;
+    // المزامنة شغّالة: لازم نسأل القاعدة الأول — المستند ممكن يكون فيها بشكل أحدث من النسخة
+    if (synced && !this.cloudSess()) return this.toast('المزامنة تعمل: سجّل الدخول إلى القاعدة أولاً (للتأكد من أنها لا تحمل نسخة أحدث)', 'err');
+    if (!confirm('استرجاع المستندات الناقصة من «' + c.label + '»؟\n' + gs.map(g => '• ' + g.name + ': ' + g.items.length).join('\n')
+      + '\n\nالمستندات الموجودة حالياً لا تتغيّر، والمخزون لا يتأثر (لا تُخصم الكميات مرة أخرى)'
+      + (synced ? '\nإذا كان المستند موجوداً في القاعدة (أو في المحذوفات) فيعود بآخر نسخة منها وتراه كل الأجهزة' : ''))) return;
+    this.setState({ bkCmp: { ...c, busy: true } });
+    try {
+      await this.makeBackup('قبل استرجاع الناقص من نسخة', true, true);
+      const dev = this.deviceId(), fromCloud = [], undel = {}, local = {};
+      let nCloud = 0, nUndel = 0;
+      for (const g of gs) {
+        let items = g.items;
+        if (synced && g.t) {
+          const st = {}, ids = items.map(o => String(o.id));
+          for (let i = 0; i < ids.length; i += 60) {
+            const { data } = await this.cloudReq('/rest/v1/' + g.t + '?select=id,deleted,doc&id=in.(' + this.syncInList(ids.slice(i, i + 60)) + ')');
+            (data || []).forEach(r => { st[String(r.id)] = r; });
+          }
+          items = items.filter(o => {
+            const r = st[String(o.id)];
+            if (!r) return true;   // مش في القاعدة: بيرجع من النسخة (وبيترسل)
+            if (r.deleted) { (undel[g.t] || (undel[g.t] = [])).push(String(o.id)); nUndel++; } else nCloud++;
+            fromCloud.push({ t: g.t, k: String(o.id), rev: 0, deleted: false, doc: r.doc });
+            return false;
+          });
+        }
+        if (items.length) local[g.f] = items;
+      }
+      // اتمسحت في القاعدة: بترجع فيها (والأجهزة التانية بتاخدها)
+      for (const t of Object.keys(undel)) {
+        for (let i = 0; i < undel[t].length; i += 60) {
+          await this.cloudReq('/rest/v1/' + t + '?id=in.(' + this.syncInList(undel[t].slice(i, i + 60)) + ')', { method: 'PATCH', body: { deleted: false, device_id: 'restore:' + dev }, headers: { Prefer: 'return=minimal' } });
+        }
+      }
+      if (fromCloud.length) this.syncApply(fromCloud);
+      const hasTs = { invoices: 1, advances: 1, purchases: 1, expenses: 1, writeoffs: 1, swaps: 1, reservations: 1, transfers: 1, stockReqs: 1, customersManual: 1 };
+      const patch = {};
+      Object.keys(local).forEach(f => {
+        const cur = this.state[f] || [];
+        const have = new Set(cur.map(o => o && String(o.id)));
+        const add = local[f].filter(o => !have.has(String(o.id))).map(o => ({ ...o, restoredAt: Date.now() }));
+        let out = add.concat(cur);
+        if (hasTs[f]) out = out.map((o, i) => ({ o, i, ts: Number(o && (o.ts || o.createdTs)) || 0 })).sort((a, b) => (b.ts - a.ts) || (a.i - b.i)).map(x => x.o);
+        patch[f] = out;
+      });
+      if (Object.keys(patch).length) {
+        this.setState(patch);
+        this.saveNow(...Object.keys(patch).map(f => ({ customersManual: 'customers', reservations: 'reserves' }[f] || f)));
+      }
+      this.syncSave();
+      const invG = gs.find(g => g.f === 'invoices');
+      this.audit('استرجاع من نسخة احتياطية', 'استرجاع مستندات ناقصة من «' + c.label + '» (' + n + '): ' + gs.map(g => g.name + ' ' + g.items.length).join('، ')
+        + (nCloud || nUndel ? ' — ' + (nCloud ? 'بآخر نسخة من القاعدة: ' + nCloud : '') + (nCloud && nUndel ? '، ' : '') + (nUndel ? 'من المحذوفات: ' + nUndel : '') : '')
+        + (invG ? ' — الفواتير: ' + invG.items.slice(0, 30).map(v => v.status === 'quote' ? 'Q-' + (v.qno != null ? v.qno : '') : String(v.no)).join('، ') + (invG.items.length > 30 ? '…' : '') : ''));
+      this.setState({ bkCmp: null });
+      this.toast('استُرجعت المستندات (' + n + ')' + (nUndel ? '، منها ' + nUndel + ' من المحذوفات' : ''));
+      if (synced) this.syncSoon();
+    } catch (e) {
+      this.setState(s => ({ bkCmp: s.bkCmp ? { ...s.bkCmp, busy: false } : null }));
+      this.toast('لم تكتمل العملية: ' + this.cloudErr(e), 'err');
+    }
+  };
+
+  // ---- المحذوفات من القاعدة (2026-12-13) ----
+  // الحذف في القاعدة ناعم (deleted = true) — المستند بيفضل كامل. المدير بيشوف اللي اتمسح (مين ومتين) وبيرجّعو بضغطة.
+  static get TRASH_TABLES() { return ['invoices', 'advances', 'purchases', 'expenses', 'customers', 'writeoffs', 'swaps', 'reservations']; }
+  trashOpen = () => {
+    if (this.state.role !== 'manager') return this.toast('المحذوفات متاحة للمدير فقط', 'err');
+    if (!this.cloudSess()) return this.toast('سجّل الدخول إلى القاعدة أولاً', 'err');
+    this.setState(s => ({ trash: { t: 'invoices', rows: [], busy: true, err: '', names: (s.trash || {}).names || null } }));
+    this.trashLoad('invoices');
+  };
+  trashClose = () => this.setState({ trash: null });
+  trashTab = (t) => () => { this.setState(s => ({ trash: { ...(s.trash || {}), t, rows: [], busy: true, err: '' } })); this.trashLoad(t); };
+  trashLoad = async (t) => {
+    try {
+      let names = (this.state.trash || {}).names;
+      if (!names) {
+        names = {};
+        try { const { data } = await this.cloudReq('/rest/v1/profiles?select=user_id,name'); (data || []).forEach(p => { names[p.user_id] = p.name; }); } catch (e) {}
+      }
+      const { data } = await this.cloudReq('/rest/v1/' + t + '?select=id,branch_id,updated_at,updated_by,device_id,doc&deleted=is.true&order=updated_at.desc&limit=300');
+      if (!this.state.trash || this.state.trash.t !== t) return;
+      this.setState(s => ({ trash: s.trash ? { ...s.trash, t, names, rows: Array.isArray(data) ? data : [], busy: false, err: '' } : null }));
+    } catch (e) {
+      this.setState(s => ({ trash: s.trash ? { ...s.trash, busy: false, err: this.cloudErr(e) } : null }));
+    }
+  };
+  trashRestore = (ids) => async () => {
+    const tr = this.state.trash;
+    if (!tr || tr.busy) return;
+    const list = (Array.isArray(ids) ? ids : [ids]).map(String);
+    if (!list.length) return;
+    const t = tr.t, label = Component.CLOUD_TABLES[t] || t;
+    if (!confirm('استرجاع ' + (list.length === 1 ? 'هذا المستند' : 'المستندات المعروضة (' + list.length + ')') + ' من المحذوفات (' + label + ')؟\nيعود في هذا الجهاز وفي القاعدة وكل الأجهزة كما كان قبل الحذف')) return;
+    this.setState({ trash: { ...tr, busy: true } });
+    const dev = this.deviceId(), back = [];
+    try {
+      for (let i = 0; i < list.length; i += 60) {
+        const { data } = await this.cloudReq('/rest/v1/' + t + '?id=in.(' + this.syncInList(list.slice(i, i + 60)) + ')',
+          { method: 'PATCH', body: { deleted: false, device_id: 'restore:' + dev }, headers: { Prefer: 'return=representation' } });
+        (Array.isArray(data) ? data : []).forEach(r => back.push({ t, k: String(r.id), rev: Number(r.rev) || 0, deleted: false, doc: r.doc }));
+      }
+      if (back.length) this.syncApply(back);
+      this.syncSave();
+      const docs = back.map(r => r.doc || {});
+      this.audit('استرجاع من المحذوفات', '«' + label + '»: ' + back.length
+        + (t === 'invoices' ? ' — ' + docs.slice(0, 30).map(v => v.status === 'quote' ? 'Q-' + (v.qno != null ? v.qno : '') : String(v.no)).join('، ') + (docs.length > 30 ? '…' : '') : ''));
+      this.toast(back.length ? 'استُرجعت المستندات (' + back.length + ')' : 'لم يُسترجع شيء — ربما بسبب الصلاحية', back.length ? undefined : 'err');
+    } catch (e) { this.toast('تعذّر الاسترجاع: ' + this.cloudErr(e), 'err'); }
+    this.setState(s => ({ trash: s.trash ? { ...s.trash, busy: true } : null }));
+    this.trashLoad(t);
+  };
+  trashRestoreAll = () => { const tr = this.state.trash; if (tr && (tr.rows || []).length) return this.trashRestore(tr.rows.map(r => r.id))(); };
+
+  // ⚠ الحفظ في المتصفح فشل: بنفضّي المساحة اللي النسخ القديمة كانت آكلاها ونحفظ تاني
+  saveFailFix = async () => {
+    try { await this.bkBoot(); } catch (e) {}
+    Component.SAVE_MAP.forEach(([st]) => { this._dirty[st] = true; });
+    this.flushSaves(true);
+    if (this.state.saveFail) this.toast('ما زال الحفظ متعذراً — نزّل نسخة كاملة الآن (الإعدادات ← تصدير نسخة احتياطية)', 'err');
+    else this.toast('تم الحفظ');
   };
 
 
@@ -15771,9 +16221,18 @@ class Component extends DCLogic {
       // مفتاح المساعد ما بيطلع في الملفات (S6) — مفتاح الجهاز ده بيفضل
       const sk = Component.KEYS.settings, cur = this.state.settings || {};
       if (d[sk] && typeof d[sk] === 'object' && !d[sk].aiKey && cur.aiKey) d[sk] = { ...d[sk], aiKey: cur.aiKey };
-      this.makeBackup('قبل استيراد ملف', true, true);
-      Object.keys(d).forEach(k => { if (d[k] != null) localStorage.setItem(k, JSON.stringify(d[k])); });
-      localStorage.removeItem('pos_draft'); this._ready = false; location.reload();
+      // (2026-12-13) المزامنة شغّالة: الاستيراد ما بيمسح من القاعدة — الجهاز بيطابقها بعدو
+      const sy = this.syncState(), synced = !!sy.mode;
+      return (synced ? this.syncTryPush() : Promise.resolve({ total: 0 })).then(un => {
+        if (synced && !confirm('المزامنة تعمل في هذا الجهاز: بعد الاستيراد يطابق الجهاز القاعدة — لا يُحذف شيء من القاعدة ولا يعود شيء فيها إلى الوراء، وما في الملف وينقص القاعدة يعود إليها.\n(لاسترجاع مستندات ناقصة فقط فإن «استرجاع الناقص من ملف» أأمن)'
+          + (un.total ? '\n\nتنبيه: توجد تعديلات لم تصل إلى القاعدة بعد (' + un.text + '). لن تكون في الجهاز بعد الاستيراد، لكنها تبقى في نسخة «قبل استيراد ملف»' : '')
+          + '\n\nمتابعة الاستيراد؟')) return;
+        return Promise.resolve(this.makeBackup('قبل استيراد ملف', true, true)).then(() => {
+          if (!this.bkWriteAll(d, true)) return;
+          if (synced) { sy.reconcile = Date.now(); delete sy.recHashes; delete sy.recStock; this.syncSave(); }
+          localStorage.removeItem('pos_draft'); this._ready = false; location.reload();
+        });
+      });
     }).catch(() => alert('ملف غير صالح'));
   };
   clearSales = () => {
@@ -15794,7 +16253,7 @@ class Component extends DCLogic {
     this.audit('حذف فاتورة', 'حذف كل سجل المبيعات (' + n + ' سجل)'
       + (relAdv.length ? ' — رجعت ' + relAdv.length + ' دفعة مقدمة أمانة للعملاء' : ''));
   };
-  factoryReset = () => {
+  factoryReset = async () => {
     if (!this.can('clearData')) return this.toast('هذه العملية تتطلب صلاحية حذف البيانات', 'err');
     // النسخة دي: «تفريغ» معناها ما يفضل ولا شي — ولا حتى النسخ الاحتياطية جوه المتصفح.
     // بيمسح مفاتيح النسخة دي بس (البادئة من KEYS) — أي نظام تاني في نفس المتصفح ما بيتلمس.
@@ -15810,7 +16269,13 @@ class Component extends DCLogic {
     if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
     this._dirty = {};
     this._ready = false;
+    if (this._hourlyTimer) { clearInterval(this._hourlyTimer); this._hourlyTimer = null; }
     keys.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    // (2026-12-13) النسخ الاحتياطية بقت في IndexedDB — بتتمسح هي كمان
+    this._bkNoIdb = true;
+    try { const db = this._bkDbP && await this._bkDbP; if (db) db.close(); } catch (e) {}
+    this._bkDbP = null;
+    await new Promise(res => { try { const q = indexedDB.deleteDatabase('pos_bk'); q.onsuccess = q.onerror = q.onblocked = () => res(); } catch (e) { res(); } });
     location.reload();
   };
 
@@ -30481,7 +30946,7 @@ class Component extends DCLogic {
       }
       // نسخة الموقع: أول دخول = تحميل بيانات المحل كلها
       if (me && Component.ONLINE_BUILD && this.syncState().on && this.syncState().uid && this.syncState().uid !== me.user_id) {
-        this.syncStop(); this._sy = { on: false }; this.syncSave(); this.setState(this.syncEmptyPatch());
+        if (!(await this.syncUserSwitch(me))) return;
       }
       if (me && Component.ONLINE_BUILD && !this.syncState().on) { this.cloudUi({ me, meChecked: true }); this.syncJoin(true); return; }
       if (me && Component.ONLINE_BUILD) {
@@ -30492,11 +30957,26 @@ class Component extends DCLogic {
       if (me && me.role === 'manager') this.cloudLoadUsers();
     } catch (e) { this.cloudUi({ meChecked: true, err: this.cloudErr(e) }); }
   };
-  cloudSignOut = () => {
+  cloudSignOut = async () => {
     // نسخة الموقع على جهاز ممكن يكون مشترك: الخروج بيمسح بيانات المحل من الجهاز (هي في القاعدة)
+    // (2026-12-13) إلا لو في شغل لسه ما وصل القاعدة (النت قاطع؟): بنحاول نرسلو، ولو ما مشى بنخرج من غير ما نمسح — ما بيضيع
     if (Component.ONLINE_BUILD) {
-      if (!confirm('خروج من الحساب؟ بيانات المحل بتتمسح من الجهاز ده — هي محفوظة في القاعدة.')) return;
-      this.syncStop(); this._sy = { on: false }; this.syncSave(); this.setState(this.syncEmptyPatch());
+      this.flushSaves(true);
+      const sy0 = this.syncState();
+      let un = sy0.mode ? this.syncUnsent() : { total: 0 };
+      if (un.total && this.cloudSess() && !sy0.reconcile) {
+        for (let i = 0; i < 20 && this._syncBusy; i++) await new Promise(r => setTimeout(r, 300));
+        this._syncBusy = true;
+        try { await this.syncPushOnce(true); } catch (e) {} finally { this._syncBusy = false; }
+        this._unsentMemo = null; un = this.syncUnsent();
+      }
+      if (un.total) {
+        if (!confirm('توجد تعديلات لم تصل إلى القاعدة بعد (' + un.text + ').\n\nالخروج الآن لا يحذف بيانات هذا الجهاز: تبقى فيه وتُرسل عند الدخول التالي والإنترنت متصل.\n\nهل تريد الخروج؟')) return;
+        this.audit('قاعدة البيانات المركزية', 'تسجيل خروج — بقيت البيانات في الجهاز (لم يصل: ' + un.text + ')');
+      } else {
+        if (!confirm('خروج من الحساب؟ بيانات المحل بتتمسح من الجهاز ده — هي محفوظة في القاعدة.')) return;
+        this.syncStop(); this._sy = { on: false }; this.syncSave(); this.setState(this.syncEmptyPatch());
+      }
     }
     const s = this.cloudSess(), c = this.cloudCfg();
     if (s) fetch(c.url + '/auth/v1/logout', { method: 'POST', headers: { apikey: c.key, Authorization: 'Bearer ' + s.access_token } }).catch(() => {});
@@ -30609,12 +31089,15 @@ class Component extends DCLogic {
     const main = (brs[0] || {}).id;
     const skipped = {};
     const skip = (t) => { skipped[t] = (skipped[t] || 0) + 1; };
+    // سجل فرعو مش في فروع الجهاز ده: موجود — ما بيترسل، وما بيتحسب «اتمسح» (2026-12-13)
+    const skipKeys = {};
+    const skipKey = (t, k) => { (skipKeys[t] || (skipKeys[t] = [])).push(String(k)); };
     const withBranch = (t, list, kind) => {
       const out = [];
       (list || []).forEach((x, i) => {
         if (!x || typeof x !== 'object') return;
         const b = x.branchId || main;
-        if (!bset[b]) return skip(t);
+        if (!bset[b]) { if (x.id != null && x.id !== '') skipKey(t, x.id); return skip(t); }
         const row = { id: String(x.id || (t + '_' + i)), branch_id: b, doc: x, device_id: dev };
         if (kind) row.kind = kind;
         out.push(row);
@@ -30631,7 +31114,7 @@ class Component extends DCLogic {
       (list || []).forEach((x, i) => {
         if (!x || typeof x !== 'object') return;
         const b = x.branchId || empB[x.empId] || main;
-        if (!bset[b]) return skip('staff_records');
+        if (!bset[b]) { if (x.id != null && x.id !== '') skipKey('staff_records', x.id); return skip('staff_records'); }
         staffRows.push({ id: String(x.id || (kind + '_' + i)), kind, branch_id: b, doc: x, device_id: dev });
       });
     });
@@ -30696,6 +31179,8 @@ class Component extends DCLogic {
       { t: 'audit_log', pk: 'id', ignore: true, rows: withBranch('audit_log', S.auditLog) },
       { t: 'stock_movements', pk: 'id', ignore: true, rows: smRows }
     ];
+    // الجداول اللي فيها deleted: السجل بيترسل «موجود» صراحة — مستند اتمسح غلط ورجع، بيرجع في القاعدة كمان
+    tables.forEach(tb => { if (Component.SYNC_HAS_DEL[tb.t]) tb.rows.forEach(r => { r.deleted = false; }); tb.skipKeys = skipKeys[tb.t] || null; });
     const plan = { tables, skipped, total: tables.reduce((n, t) => n + t.rows.length, 0) };
     this._cloudPlan = plan; this._cloudPlanRefs = refs;
     return plan;
@@ -30713,6 +31198,8 @@ class Component extends DCLogic {
   cloudUpload = async () => {
     const ui = this.state.cloudUi || {};
     if (!ui.me || ui.me.role !== 'manager' || !ui.me.all_branches) return this.cloudUi({ err: 'الرفع لازم يكون من حساب مدير شايف كل الفروع' });
+    // بعد استعادة نسخة: الرفع كان حيكتب النسخة القديمة فوق شغل الأجهزة التانية — بعد ما الجهاز يطابق القاعدة بس
+    if (this.syncState().reconcile) return this.cloudUi({ err: 'الجهاز يطابق القاعدة بعد استعادة نسخة — اضغط «زامن هسع» وانتظر حتى تكتمل المزامنة، ثم ارفع' });
     const plan = this.cloudPlan();
     const skippedN = Object.keys(plan.skipped).reduce((n, k) => n + plan.skipped[k], 0);
     if (!confirm('رفع بيانات الجهاز ده للقاعدة المركزية؟\n\n' + plan.total + ' سجل في ' + plan.tables.length + ' جدول'
@@ -30914,6 +31401,28 @@ class Component extends DCLogic {
   static get SYNC_STAFF() { return { payroll: 'payroll', review: 'reviews', attendance: 'attendance', note: 'staffNotes', penalty: 'penalties', loan: 'loans' }; }
   // جداول ليها حد أقصى في الجهاز (بيقصّ القديم) — القص ما بيعني حذف، فما بيترسل حذف
   static get SYNC_NODELETE() { return { audit_log: 1, searches: 1, ai_reports: 1, transfers: 1, stock_requests: 1, shared_docs: 1, branches: 1, warehouses: 1 }; }
+  // ⇄ الحماية من الضياع (2026-12-13): الحذف من القاعدة بقى «مقصود» بس — سجل اتشال من قائمتو والجهاز متزامن
+  // (المستخدم مسحو). سجل اختفى من غير كده (نسخة قديمة اترجعت، الحفظ فشل، فرع ناقص…) ما بيتمسح من القاعدة أبداً: بيرجع منها.
+  // الحقل في النظام ← [الجدول، مفتاح السجل] ('' = مفاتيح الكائن)
+  static get SYNC_DEL_FIELDS() {
+    return { invoices: ['invoices', 'id'], customersManual: ['customers', 'id'], custRatings: ['customer_ratings', ''], advances: ['advances', 'id'],
+      reservations: ['reservations', 'id'], writeoffs: ['writeoffs', 'id'], swaps: ['swaps', 'id'], purchases: ['purchases', 'id'],
+      expenses: ['expenses', 'id'], employees: ['employees', 'id'], products: ['products', 'pn'],
+      payroll: ['staff_records', 'id'], reviews: ['staff_records', 'id'], attendance: ['staff_records', 'id'], staffNotes: ['staff_records', 'id'],
+      penalties: ['staff_records', 'id'], loans: ['staff_records', 'id'] };
+  }
+  // الجداول اللي فيها عمود deleted: السجل المرسل بيقول «موجود» صراحة — لو كان اتمسح غلط بيرجع
+  static get SYNC_HAS_DEL() {
+    return { products: 1, invoices: 1, customers: 1, customer_ratings: 1, advances: 1, reservations: 1, transfers: 1, stock_requests: 1,
+      writeoffs: 1, swaps: 1, purchases: 1, expenses: 1, employees: 1, staff_records: 1, searches: 1, ai_reports: 1 };
+  }
+  // مستندات الشغل: المرفوض منها ما بيتعلّم «اترسل»، والجهاز ما بيتمسح (خروج/حساب تاني) وفيهو منها حاجة ما وصلت
+  static get SYNC_KEEP() {
+    return { invoices: 1, customers: 1, advances: 1, reservations: 1, transfers: 1, stock_requests: 1, writeoffs: 1, swaps: 1,
+      purchases: 1, expenses: 1, employees: 1, staff_records: 1, products: 1 };
+  }
+  // حذف أكتر من كده في مرة واحدة (من جدول واحد) = بيستنى تأكيد — ممكن يكون غلط
+  static get SYNC_BULK_DEL() { return 20; }
   // إعدادات خاصة بالجهاز ده — ما بتتزامن (اسم البائع في الفاتورة، مقاس الطابعة، التنبيهات المكتومة: كل فرع براهو)
   static get SYNC_LOCAL_SETTINGS() { return ['users', 'deviceName', 'cloudUrl', 'employee', 'defaultInvoiceFormat', 'alertMutes']; }
   syncLocalKey(k) { return Component.SYNC_LOCAL_SETTINGS.indexOf(k) >= 0 || /pin$|key$|secret|token|password/i.test(k); }
@@ -30923,13 +31432,17 @@ class Component extends DCLogic {
       let s = null;
       try { s = JSON.parse(localStorage.getItem('pos_cloud_sync') || 'null'); } catch (e) {}
       this._sy = s && typeof s === 'object' ? s : { on: false };
-      ['base', 'stockBase', 'applied'].forEach(k => { if (!this._sy[k] || typeof this._sy[k] !== 'object') this._sy[k] = {}; });
-      if (!Array.isArray(this._sy.mvPending)) this._sy.mvPending = [];
-      if (!Array.isArray(this._sy.rejected)) this._sy.rejected = [];
     }
-    return this._sy;
+    // كل مرة (مش أول مرة بس): الحالة ممكن تتبدّل بكائن جديد ناقص (جهاز جديد، خروج)
+    const y = this._sy;
+    ['base', 'stockBase', 'applied', 'dels', 'healed', 'rejKeys', 'hold'].forEach(k => { if (!y[k] || typeof y[k] !== 'object') y[k] = {}; });
+    if (!Array.isArray(y.mvPending)) y.mvPending = [];
+    if (!Array.isArray(y.rejected)) y.rejected = [];
+    if (!Array.isArray(y.lost)) y.lost = [];
+    return y;
   }
   syncSave() {
+    this._syRev = (this._syRev || 0) + 1;
     try { localStorage.setItem('pos_cloud_sync', JSON.stringify(this._sy || { on: false })); }
     catch (e) { this.syncStatus({ state: 'err', err: 'ما قدرت أحفظ حالة المزامنة في الجهاز — المساحة مليانة؟' }); }
   }
@@ -30966,6 +31479,8 @@ class Component extends DCLogic {
   }
   syncReject(t, key, msg) {
     const sy = this.syncState();
+    // نفس السجل اترفض تاني (المحاولة المتكررة): سطر واحد بس في القائمة
+    sy.rejected = sy.rejected.filter(r => !(r.t === t && r.key === key));
     sy.rejected.unshift({ t, key, msg: String(msg || '').slice(0, 160), at: Date.now() });
     sy.rejected = sy.rejected.slice(0, 50);
   }
@@ -30979,45 +31494,91 @@ class Component extends DCLogic {
   syncFatal(e) { return !e || !e.status || e.status >= 500 || e.status === 401 || e.status === 408 || e.status === 429; }
 
   // ---------- الإرسال ----------
-  syncPushOnce = async () => {
+  syncPushOnce = async (manual) => {
     const sy = this.syncState(), dev = this.deviceId();
     this.syncCache();
     const plan = this.cloudPlan();
     let sent = 0;
-    if (plan === this._syncPushedPlan && !sy.mvPending.length && !this._syncStockDirty) return 0;   // ما في حاجة اتغيّرت من آخر إرسال
+    const now = Date.now();
+    // مستند رفضو السيرفر بنفس الشكل: بيستنى ١٠ دقايق (أو «زامن هسع») قبل ما نحاول تاني
+    const due = (x, h) => !x || x.h !== h || manual || now - (Number(x.at) || 0) > 600000;
+    const waiting = () => Object.keys(sy.dels).some(t => Object.keys(sy.dels[t] || {}).length)
+      || Object.keys(sy.rejKeys).some(t => Object.keys(sy.rejKeys[t] || {}).length);
+    if (plan === this._syncPushedPlan && !sy.mvPending.length && !this._syncStockDirty && !waiting()) return 0;   // ما في حاجة اتغيّرت من آخر إرسال
     const post = (t, pk, rows, prefer) => this.cloudReq('/rest/v1/' + t + '?on_conflict=' + pk, { body: rows, headers: { Prefer: prefer } });
+    const heal = [];
     for (const tb of plan.tables) {
       if (tb.t === 'stock_movements') continue;
       const base = sy.base[tb.t] || (sy.base[tb.t] = {});
+      const dels = sy.dels[tb.t] || {};
+      const rej = sy.rejKeys[tb.t] || (sy.rejKeys[tb.t] = {});
+      const keep = !!Component.SYNC_KEEP[tb.t];
       const seen = {}, changed = [];
-      tb.rows.forEach(r => { const key = String(r[tb.pk]); seen[key] = 1; const h = this.syncHash(r.doc); if (base[key] !== h) changed.push({ r, key, h }); });
-      const gone = Component.SYNC_NODELETE[tb.t] ? [] : Object.keys(base).filter(k => !seen[k]);
+      tb.rows.forEach(r => {
+        const key = String(r[tb.pk]); seen[key] = 1;
+        const h = this.syncHash(r.doc);
+        if (base[key] === h) { if (rej[key]) { delete rej[key]; this.syncUnreject(tb.t, key); } return; }
+        if (due(rej[key], h)) changed.push({ r, key, h });
+      });
+      (tb.skipKeys || []).forEach(k => { seen[k] = 1; });
+      // رجع للجهاز (استرجاع الناقص، المحذوفات، …): بيتشال من قائمة «اختفت»
+      if (sy.lost.length) sy.lost = sy.lost.filter(x => !(x.t === tb.t && seen[x.key]));
+      // حذف مقصود لسجل رجع، أو لسجل ما وصل القاعدة أصلاً: ما في حاجة تترسل
+      Object.keys(dels).forEach(k => { if (seen[k] || base[k] === undefined) delete dels[k]; });
+      Object.keys(rej).forEach(k => { if (!seen[k]) delete rej[k]; });
+      // ⚠ سجل اختفى من الجهاز من غير ما المستخدم يمسحو (نسخة قديمة اترجعت، الحفظ فشل، …) ما بيتمسح
+      // من القاعدة — بيرجع منها للجهاز (syncHeal). الحذف بيترسل بس للي المستخدم مسحو بنفسو.
+      const goneAll = Component.SYNC_NODELETE[tb.t] ? [] : Object.keys(base).filter(k => !seen[k]);
+      const gone = goneAll.filter(k => dels[k]);
+      const lost = goneAll.filter(k => !dels[k]);
+      if (lost.length) heal.push({ tb, keys: lost });
       if (changed.length) {
         const prefer = 'return=minimal,resolution=' + (tb.ignore ? 'ignore-duplicates' : 'merge-duplicates');
+        const ok = (c) => { base[c.key] = c.h; if (rej[c.key]) { delete rej[c.key]; this.syncUnreject(tb.t, c.key); } };
         for (const part of this.syncChunks(changed, tb.one)) {
-          try { await post(tb.t, tb.pk, part.map(c => c.r), prefer); part.forEach(c => { base[c.key] = c.h; }); sent += part.length; }
+          try { await post(tb.t, tb.pk, part.map(c => c.r), prefer); part.forEach(ok); sent += part.length; }
           catch (e) {
             if (this.syncFatal(e)) { this.syncSave(); throw e; }
             for (const c of part) {
-              try { await post(tb.t, tb.pk, [c.r], prefer); base[c.key] = c.h; sent++; }
-              catch (e2) { if (this.syncFatal(e2)) { this.syncSave(); throw e2; } base[c.key] = c.h; this.syncReject(tb.t, c.key, e2.message); }
+              try { await post(tb.t, tb.pk, [c.r], prefer); ok(c); sent++; }
+              catch (e2) {
+                if (this.syncFatal(e2)) { this.syncSave(); throw e2; }
+                this.syncReject(tb.t, c.key, e2.message);
+                // مستند شغل رفضو السيرفر: ما بيتعلّم «اترسل» (قبل كده كان بيتعلّم ويضيع) — بيفضل مستني ونحاول تاني،
+                // والجهاز ما بيتمسح وهو فيهو. الإعدادات والأسعار زي قبل (رفضها غالباً صلاحية ثابتة).
+                if (keep) rej[c.key] = { at: Date.now(), h: c.h, msg: String(e2.message || '').slice(0, 160) };
+                else base[c.key] = c.h;
+              }
             }
           }
         }
         this.syncSave();
       }
+      if (!gone.length) { if (sy.hold[tb.t]) delete sy.hold[tb.t]; continue; }
+      // حذف كتير مرة واحدة: بيستنى تأكيد (ممكن يكون غلط) — لحدي داك ما بيترسل
+      if (gone.length > Component.SYNC_BULK_DEL && !(sy.holdOk && sy.holdOk[tb.t])) {
+        sy.hold[tb.t] = gone.slice(0, 5000); this.syncSave();
+        continue;
+      }
+      if (sy.holdOk) delete sy.holdOk[tb.t];
+      delete sy.hold[tb.t];
       for (let i = 0; i < gone.length; i += 60) {
         const keys = gone.slice(i, i + 60);
-        const list = keys.map(k => '"' + String(k).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"').join(',');
         try {
-          await this.cloudReq('/rest/v1/' + tb.t + '?' + tb.pk + '=in.(' + encodeURIComponent(list) + ')', { method: 'PATCH', body: { deleted: true }, headers: { Prefer: 'return=minimal' } });
-          keys.forEach(k => { delete base[k]; }); sent += keys.length;
+          await this.cloudReq('/rest/v1/' + tb.t + '?' + tb.pk + '=in.(' + this.syncInList(keys) + ')', { method: 'PATCH', body: { deleted: true }, headers: { Prefer: 'return=minimal' } });
+          keys.forEach(k => { delete base[k]; delete dels[k]; }); sent += keys.length;
         } catch (e) {
           if (this.syncFatal(e)) { this.syncSave(); throw e; }
-          keys.forEach(k => { delete base[k]; this.syncReject(tb.t, k, 'حذف: ' + e.message); });
+          keys.forEach(k => { delete dels[k]; this.syncReject(tb.t, k, 'حذف: ' + e.message); });
+          // مستند شغل والسيرفر ما سمح بحذفو: بيرجع للجهاز من القاعدة (ما يفضل ناقص هنا وموجود هناك)
+          if (keep) heal.push({ tb, keys }); else keys.forEach(k => { delete base[k]; });
         }
         this.syncSave();
       }
+    }
+    if (heal.length) {
+      try { await this.syncHeal(heal); }
+      catch (e) { if (this.syncFatal(e)) { this.syncSave(); throw e; } }
     }
     // المخزون: الفرق بين الأرصدة دي وآخر أرصدة اتزامنت = حركات جديدة
     const S = this.state, owner = this.syncOwners(), sb = sy.stockBase, cur = S.stock || {};
@@ -31037,19 +31598,246 @@ class Component extends DCLogic {
     });
     if (sy.mvPending.length) {
       this.syncSave();   // الحركة بتتحفظ قبل ما تترسل — لو النت قطع في النص ما بتضيع ولا بتتكرر
-      for (const part of this.syncChunks(sy.mvPending.map(m => ({ r: m })), false, 300)) {
+      const ready = sy.mvPending.filter(m => manual || !m.rejAt || now - m.rejAt > 600000);
+      for (const part of this.syncChunks(ready.map(m => ({ r: m })), false, 300)) {
         const ids = {}; part.forEach(c => { ids[c.r.id] = 1; });
-        try { await post('stock_movements', 'id', part.map(c => c.r), 'return=minimal,resolution=ignore-duplicates'); sent += part.length; }
+        const rows = part.map(c => { const r = { ...c.r }; delete r.rejAt; return r; });
+        try {
+          await post('stock_movements', 'id', rows, 'return=minimal,resolution=ignore-duplicates'); sent += part.length; sy.mvPending = sy.mvPending.filter(m => !ids[m.id]);
+          // وصلت: سطر «رفضها السيرفر» بتاعها بيتشال (لو ما في حركة تانية لنفس الصنف لسه مستنية)
+          part.forEach(c => { const k = c.r.loc_id + ':' + c.r.pn; if (!sy.mvPending.some(m => m.loc_id + ':' + m.pn === k)) this.syncUnreject('stock_movements', k); });
+        }
         catch (e) {
           if (this.syncFatal(e)) { this.syncSave(); throw e; }
+          // اترفضت: بتفضل مستنية (رصيد المخزون ما بيضيع — قبل كده كانت بتتشال) وبنحاول تاني بعد شوية
+          const at = Date.now();
+          sy.mvPending.forEach(m => { if (ids[m.id]) m.rejAt = at; });
           part.forEach(c => this.syncReject('stock_movements', c.r.loc_id + ':' + c.r.pn, e.message));
         }
-        sy.mvPending = sy.mvPending.filter(m => !ids[m.id]);
         this.syncSave();
       }
     }
     this._syncPushedPlan = plan;
     return sent;
+  };
+  syncInList(keys) { return encodeURIComponent(keys.map(k => '"' + String(k).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"').join(',')); }
+  syncUnreject(t, key) { const sy = this.syncState(); sy.rejected = sy.rejected.filter(r => !(r.t === t && r.key === key)); }
+  // سطر «رفضها السيرفر» بلغة مفهومة: رقم الفاتورة بدل المعرّف الداخلي، والسبب بالعربي
+  syncKeyLabel(t, key) {
+    key = String(key);
+    if (t === 'stock_movements') {
+      const i = key.indexOf(':'), loc = key.slice(0, i), pn = key.slice(i + 1);
+      const p = (this.state.products || []).find(x => x && x.pn === pn);
+      return (p && (p.ar || p.en) ? (p.ar || p.en) + ' ' : '') + pn + ' — ' + this.branchName(loc);
+    }
+    const m = Component.BK_MERGE.find(x => x[3] === t);
+    const o = m && (this.state[m[1]] || []).find(x => x && String(x.id) === key);
+    return (o && this.bkDocLabel(m[0], o)) || key;
+  }
+  syncMsgAr(m) {
+    m = String(m || '');
+    if (/row-level security|permission denied|42501/i.test(m)) return 'الصلاحية لا تسمح (الفرع أو صلاحيات الحساب)';
+    if (/JWT|انتهت الجلسة/i.test(m)) return 'انتهت جلسة الدخول';
+    if (/duplicate key|23505/i.test(m)) return 'رقم مكرر في القاعدة';
+    return this.cloudErr(m).slice(0, 120);
+  }
+  // سجل القاعدة عارفاهو والجهاز فقدو (نسخة قديمة اترجعت، الحفظ فشل، …): بيرجع من القاعدة — ما بيتمسح منها
+  syncHeal = async (list) => {
+    const sy = this.syncState(), rows = [];
+    const tmpKey = /^(invoices|customers|advances|reservations|writeoffs|swaps|purchases|expenses|employees|audit_log|payroll|review|attendance|note|penalty|loan|xf|rq)_\d+$/;
+    for (const { tb, keys } of list) {
+      const base = sy.base[tb.t] || {};
+      const todo = [];
+      keys.forEach(k => {
+        if (tmpKey.test(k)) { delete base[k]; return; }   // رقم مؤقت لسجل من غير معرّف — ما بيتطلب
+        // رجع قبل كده واختفى تاني: ما بنلف فيهو — بيفضل في القاعدة زي ما هو
+        if (sy.healed[tb.t + ':' + k]) { delete base[k]; this.syncLost(tb.t, k, 'عاد من القاعدة ثم اختفى من هذا الجهاز مرة أخرى — ما زال محفوظاً في القاعدة'); return; }
+        todo.push(k);
+      });
+      for (let i = 0; i < todo.length; i += 60) {
+        const part = todo.slice(i, i + 60);
+        const sel = tb.pk + ',deleted,doc' + (tb.t === 'staff_records' ? ',kind' : '');
+        let data = null;
+        try { ({ data } = await this.cloudReq('/rest/v1/' + tb.t + '?select=' + sel + '&' + tb.pk + '=in.(' + this.syncInList(part) + ')')); }
+        catch (e) {
+          if (this.syncFatal(e)) throw e;
+          part.forEach(k => { delete base[k]; this.syncLost(tb.t, k, 'تعذّر السؤال عنه في القاعدة: ' + String(e.message || '').slice(0, 80)); });
+          continue;
+        }
+        const got = {};
+        (Array.isArray(data) ? data : []).forEach(r => {
+          const k = String(r[tb.pk]); got[k] = 1;
+          if (r.deleted) { delete base[k]; return; }   // اتمسح في القاعدة — خلاص
+          sy.healed[tb.t + ':' + k] = Date.now();
+          rows.push({ t: tb.t, k, rev: 0, deleted: false, doc: r.doc, x: tb.t === 'staff_records' ? { kind: r.kind } : null });
+        });
+        part.forEach(k => { if (!got[k]) { delete base[k]; this.syncLost(tb.t, k, 'غير موجود في القاعدة'); } });
+      }
+    }
+    const old = Date.now() - 30 * 86400000;
+    Object.keys(sy.healed).forEach(k => { if (sy.healed[k] < old) delete sy.healed[k]; });
+    if (rows.length) {
+      this.syncApply(rows);
+      this.audit('قاعدة البيانات المركزية', 'عادت من القاعدة مستندات كانت ناقصة في هذا الجهاز (' + rows.length + ') — لم تُحذف من القاعدة');
+    }
+    this.syncSave();
+    return rows.length;
+  };
+  syncLost(t, key, why) {
+    const sy = this.syncState();
+    sy.lost = sy.lost.filter(x => !(x.t === t && x.key === String(key)));
+    sy.lost.unshift({ t, key: String(key), why, at: Date.now() });
+    sy.lost = sy.lost.slice(0, 100);
+  }
+  // ⇄ حذف مقصود: بيتنده من componentDidUpdate قبل ما الصورة القديمة تتحدّث. سجل اتشال من قائمتو
+  // والجهاز متزامن = المستخدم مسحو (أو مسح الكل) → بيتسجّل «حذف» عشان يترسل. اللي جا من القاعدة، والتفريغ، ما بيتحسبو.
+  syncNoteDeletes() {
+    if (!this._sy || !this._sy.mode) return;
+    const sy = this.syncState();
+    const snap = this._snap || {}, M = Component.SYNC_DEL_FIELDS, pulled = this._syncPulled;
+    let any = false;
+    Object.keys(M).forEach(f => {
+      const prev = snap[f], next = this.state[f];
+      if (prev === next || !prev || !next || (pulled && pulled.has(next))) return;
+      const t = M[f][0], kf = M[f][1];
+      let removed = [];
+      if (Array.isArray(prev)) {
+        if (!Array.isArray(next)) return;
+        const keyOf = o => (o && typeof o === 'object' && o[kf] != null && o[kf] !== '') ? String(o[kf]) : '';
+        const has = new Set();
+        next.forEach(o => { const k = keyOf(o); if (k) has.add(k); });
+        prev.forEach(o => { const k = keyOf(o); if (k && !has.has(k)) removed.push(k); });
+      } else if (typeof prev === 'object' && typeof next === 'object') {
+        removed = Object.keys(prev).filter(k => !Object.prototype.hasOwnProperty.call(next, k));
+      }
+      if (!removed.length) return;
+      const d = sy.dels[t] || (sy.dels[t] = {}), at = Date.now();
+      removed.forEach(k => { d[k] = at; });
+      any = true;
+    });
+    if (any) this.syncSave();
+  }
+  // اللي في الجهاز ده ولسه ما وصل القاعدة (مستندات الشغل): جديد/متعدّل، رفضو السيرفر، حذف، وحركات مخزون
+  syncUnsent() {
+    const sy = this.syncState();
+    const out = { total: 0, inv: 0, rows: 0, rej: 0, dels: 0, moves: 0, text: '' };
+    if (!sy.mode) return out;
+    this.syncCache();
+    const plan = this.cloudPlan();
+    const m0 = this._unsentMemo;
+    if (m0 && m0.plan === plan && m0.rev === this._syRev) return m0.out;
+    plan.tables.forEach(tb => {
+      if (!Component.SYNC_KEEP[tb.t]) return;
+      const base = sy.base[tb.t] || {}, rej = sy.rejKeys[tb.t] || {};
+      tb.rows.forEach(r => {
+        const k = String(r[tb.pk]);
+        if (base[k] === this.syncHash(r.doc)) return;
+        out.rows++; if (tb.t === 'invoices') out.inv++; if (rej[k]) out.rej++;
+      });
+      out.dels += Object.keys(sy.dels[tb.t] || {}).filter(k => base[k] !== undefined).length;
+    });
+    // حركات مخزون مستنية + فرق رصيد لسه ما بقى حركات
+    out.moves = sy.mvPending.length;
+    const owner = this.syncOwners(), sb = sy.stockBase || {}, cur = this.state.stock || {};
+    Object.keys(Object.assign({}, cur, sb)).forEach(loc => {
+      if (!owner[loc]) return;
+      const a = cur[loc] || {}, b = sb[loc] || {};
+      Object.keys(Object.assign({}, a, b)).forEach(pn => { if (pn && Math.abs((Number(a[pn]) || 0) - (Number(b[pn]) || 0)) >= 1e-9) out.moves++; });
+    });
+    out.total = out.rows + out.dels + out.moves;
+    const bits = [];
+    if (out.inv) bits.push('فواتير: ' + out.inv);
+    if (out.rows - out.inv) bits.push('مستندات أخرى: ' + (out.rows - out.inv));
+    if (out.dels) bits.push('حذف: ' + out.dels);
+    if (out.moves) bits.push('حركات مخزون: ' + out.moves);
+    out.text = bits.join('، ');
+    this._unsentMemo = { plan, rev: this._syRev, out };
+    return out;
+  }
+  // بعد استعادة نسخة (والمزامنة شغّالة): بصمة كل مستند ورصيد المخزون لحظة الرجوع — عشان أي تعديل بعدها
+  // (قبل ما النت يرجع) يتعرف إنو «جديد» وما تغلبو نسخة القاعدة
+  syncRecSnap() {
+    const sy = this.syncState();
+    this.syncCache();
+    const plan = this.cloudPlan(), m = {};
+    plan.tables.forEach(tb => { if (tb.t === 'stock_movements') return; const x = m[tb.t] = {}; tb.rows.forEach(r => { x[String(r[tb.pk])] = this.syncHash(r.doc); }); });
+    sy.recHashes = m;
+    sy.recStock = JSON.parse(JSON.stringify(this.state.stock || {}));
+    this.syncSave();
+  }
+  // بعد استعادة نسخة احتياطية: الجهاز بيطابق القاعدة من غير ما يمسح فيها حاجة — المستند اللي في القاعدة
+  // بيغلب (شغل الأجهزة التانية ما بيرجع لورا)، واللي في النسخة وناقص من القاعدة (أو اتمسح منها) بيرجع ليها.
+  // المخزون بيتحسب من حركات القاعدة زي الجهاز الجديد — الرصيد القديم اللي رجع مع النسخة ما بيترسل حركات.
+  syncReconcile = async () => {
+    const sy = this.syncState();
+    const keep = { cursor: sy.cursor, recheck: sy.recheck, applied: sy.applied };
+    sy.cursor = 0; sy.recheck = null; sy.applied = {};
+    this._syncJoining = true; this._syncReconcile = true; this._syncRecDone = false;
+    let got = 0;
+    try { got = await this.syncPullOnce(); }
+    catch (e) { Object.assign(sy, keep); throw e; }
+    finally { this._syncJoining = false; this._syncReconcile = false; }
+    // القاعدة فاضية خالص: كل اللي في الجهاز حيترسل — المخزون بس بيتحسب متزامن (ما بنرسل أرصدة قديمة حركات)
+    if (!this._syncRecDone) Object.assign(sy, { base: {}, hold: {}, rejKeys: {}, stockBase: JSON.parse(JSON.stringify(this.state.stock || {})) });
+    delete sy.reconcile; delete sy.recHashes; delete sy.recStock;
+    this.syncSave();
+    this.audit('قاعدة البيانات المركزية', 'بعد استعادة نسخة: طابق الجهاز القاعدة (' + got + ' سجل) — لم يُحذف منها شيء، وما ينقصها من النسخة سيُرسل إليها');
+    return got;
+  };
+  // نسخة الموقع: حساب تاني دخل في الجهاز ده. بيانات الحساب القديم بتتمسح — بس بعد ما شغلها كلو يوصل القاعدة.
+  // في حاجة لسه ما وصلت؟ بنحاول نرسلها بالحساب الجديد (لو فروعها ضمن فروعو). لو فضل حاجة: ما بنمسح، والحساب الجديد ما بيدخل
+  // (إلا المدير بعد تأكيد — والنسخة الاحتياطية بتفضل في الجهاز).
+  syncUserSwitch = async (me) => {
+    const sy = this.syncState();
+    this.flushSaves(true);
+    let un = this.syncUnsent();
+    if (un.total && !sy.reconcile) {
+      for (let i = 0; i < 20 && this._syncBusy; i++) await new Promise(r => setTimeout(r, 300));
+      this._syncBusy = true;
+      try { await this.syncPushOnce(true); } catch (e) {} finally { this._syncBusy = false; }
+      this._unsentMemo = null; un = this.syncUnsent();
+    }
+    if (un.total) {
+      const boss = me && me.role === 'manager';
+      await this.makeBackup('قبل تغيير الحساب — لم يصل إلى القاعدة: ' + un.text, true, true);
+      if (boss && confirm('يحتوي هذا الجهاز على تعديلات من حساب آخر لم تصل إلى القاعدة (' + un.text + ').\n\nحُفظت منها نسخة احتياطية في هذا الجهاز («النسخ التلقائية المحفوظة»). المتابعة تمسح بيانات الحساب السابق من الجهاز وتحمّل بياناتك.\n\nمتابعة؟')) {
+        this.audit('قاعدة البيانات المركزية', 'المدير (' + ((me && me.name) || '') + ') دخل والجهاز يحتوي على تعديلات لم تصل (' + un.text + ') — حُفظت نسخة احتياطية ثم مُسح الجهاز');
+      } else {
+        this.audit('قاعدة البيانات المركزية', 'محاولة دخول بحساب آخر (' + ((me && me.name) || '') + ') والجهاز يحتوي على تعديلات لم تصل (' + un.text + ') — لم يُحذف شيء');
+        const s = this.cloudSess(), c = this.cloudCfg();
+        if (s) fetch(c.url + '/auth/v1/logout', { method: 'POST', headers: { apikey: c.key, Authorization: 'Bearer ' + s.access_token } }).catch(() => {});
+        this.cloudSaveSess(null);
+        this.cloudUi({ me: null, meChecked: true, busy: '', pass: '', err: 'يحتوي هذا الجهاز على تعديلات من حساب آخر لم تصل إلى القاعدة بعد (' + un.text + '). حتى لا تضيع: ليسجّل صاحب ذلك الحساب (أو المدير) الدخول والإنترنت متصل حتى تُرسل، ثم سجّل الدخول بحسابك. لم يُحذف شيء' });
+        return false;
+      }
+    } else await this.makeBackup('قبل تغيير الحساب', true, true);
+    this.syncStop(); this._sy = { on: false }; this.syncSave(); this.setState(this.syncEmptyPatch());
+    return true;
+  };
+  // حذف كتير مستني تأكيد
+  syncHoldList() {
+    const h = this.syncState().hold || {};
+    return Object.keys(h).filter(t => (h[t] || []).length).map(t => ({ t, n: h[t].length, label: Component.CLOUD_TABLES[t] || t }));
+  }
+  syncHoldYes = () => {
+    if (this.state.role !== 'manager' && !this.can('clearData')) return this.toast('تأكيد الحذف من القاعدة يحتاج المدير', 'err');
+    const sy = this.syncState(), list = this.syncHoldList();
+    if (!list.length) return;
+    const n = list.reduce((s, x) => s + x.n, 0);
+    if (!confirm('حذف المستندات التالية من القاعدة ومن كل الأجهزة؟\n' + list.map(x => '• ' + x.label + ': ' + x.n).join('\n') + '\n\nتبقى في «المحذوفات» ويمكن استرجاعها')) return;
+    sy.holdOk = {}; list.forEach(x => { sy.holdOk[x.t] = true; });
+    this.syncSave();
+    this.audit('قاعدة البيانات المركزية', 'تأكيد حذف مستندات من القاعدة (' + n + '): ' + list.map(x => x.label + ' ' + x.n).join('، '));
+    this.syncTick(true);
+  };
+  syncHoldNo = () => {
+    const sy = this.syncState(), h = sy.hold || {}, list = this.syncHoldList();
+    let n = 0;
+    list.forEach(({ t }) => { const d = sy.dels[t] || {}; h[t].forEach(k => { delete d[k]; n++; }); delete h[t]; });
+    this.syncSave();
+    this.audit('قاعدة البيانات المركزية', 'رفض حذف مستندات من القاعدة (' + n + ') — عادت إلى الجهاز من القاعدة');
+    this.toast('لم يُحذف شيء — ستعود المستندات من القاعدة');
+    this.syncTick(true);
   };
 
   // ---------- الاستلام ----------
@@ -31087,7 +31875,9 @@ class Component extends DCLogic {
     plan.tables.forEach(tb => { const m = cur[tb.t] = {}; tb.rows.forEach(r => { m[String(r[tb.pk])] = r; }); });
     // عندي تعديل محلي لسه ما اترسل؟ يبقى ما نكتب فوقو — هو حيترسل
     // جهاز جديد بياخد البيانات: كل اللي فيهو (الإعدادات الافتراضية) ما بيتحسب «تعديل ما اترسل» — القاعدة هي الأصل
-    const joining = !!this._syncJoining;
+    const joining = !!this._syncJoining, keepLocal = !!this._syncReconcile;
+    // بعد استعادة نسخة: البصمات والأرصدة بتتبني من جديد من القاعدة (حركات المخزون اللي لسه ما اترسلت وطلبات الحذف بتفضل)
+    if (keepLocal) { Object.assign(sy, { base: {}, stockBase: {}, hold: {}, rejKeys: {} }); this._syncRecDone = true; }
     const pending = (t, key) => {
       if (joining) return false;
       const r = (cur[t] || {})[key];
@@ -31097,6 +31887,7 @@ class Component extends DCLogic {
     };
     const patch = {}, ops = {};
     let stock = null, n = 0;
+    const touched = new Set();   // بعد استعادة نسخة: أماكن المخزون اللي جات حركاتها من القاعدة
     rows.forEach(r => {
       const t = r.t, key = String(r.k);
       if (t === 'stock_movements') {
@@ -31106,6 +31897,7 @@ class Component extends DCLogic {
         const q = Number(x.q) || 0;
         if (!x.loc || !x.pn || !q) return;
         if (!stock) stock = JSON.parse(JSON.stringify(S.stock || {}));
+        if (keepLocal && !touched.has(x.loc)) { touched.add(x.loc); stock[x.loc] = {}; }   // رصيد المكان = حركات القاعدة من الأول
         const s1 = stock[x.loc] || (stock[x.loc] = {});
         s1[x.pn] = (Number(s1[x.pn]) || 0) + q;
         const s2 = sy.stockBase[x.loc] || (sy.stockBase[x.loc] = {});
@@ -31114,6 +31906,17 @@ class Component extends DCLogic {
         return;
       }
       if (pending(t, key)) return;
+      if (keepLocal) {
+        const lc = (cur[t] || {})[key];
+        if (lc) {
+          // مستند اتمسح في القاعدة والجهاز عندو، أو اتعدّل في الجهاز بعد الاستعادة: نسخة الجهاز بتفضل وبتترسل
+          const rh = (sy.recHashes || {})[t];
+          if (r.deleted || (rh && rh[key] !== undefined && this.syncHash(lc.doc) !== rh[key])) { delete (sy.base[t] || {})[key]; return; }
+        } else if (!r.deleted && (sy.dels[t] || {})[key]) {
+          // المستخدم مسحو بعد الاستعادة: بيفضل ممسوح، والحذف بيترسل
+          (sy.base[t] || (sy.base[t] = {}))[key] = this.syncHash(r.doc); return;
+        }
+      }
       const base = sy.base[t] || (sy.base[t] = {});
       const h = r.deleted ? undefined : this.syncHash(r.doc);
       if (!r.deleted && base[key] === h && (cur[t] || {})[key]) return;   // نفس اللي عندي
@@ -31150,8 +31953,32 @@ class Component extends DCLogic {
       }
       patch[field] = out;
     });
+    if (keepLocal) {
+      // بعد استعادة نسخة: المكان اللي ما ليهو حركات في القاعدة بيفضل زي الجهاز ويتحسب متزامن، وحركات الجهاز اللي
+      // لسه ما اترسلت بتتضاف، والتغيير في الجهاز بعد الاستعادة (بيع مثلاً) بيتضاف للرصيد بس — فبيترسل حركات
+      if (!stock) stock = JSON.parse(JSON.stringify(S.stock || {}));
+      const rs = sy.recStock || null;
+      Object.keys(stock).forEach(loc => { if (!touched.has(loc)) sy.stockBase[loc] = { ...((rs && rs[loc]) || stock[loc] || {}) }; });
+      (sy.mvPending || []).forEach(m => {
+        const q0 = Number(m.qty_delta) || 0;
+        if (!m.loc_id || !m.pn || !q0 || !touched.has(m.loc_id)) return;
+        const a = stock[m.loc_id] || (stock[m.loc_id] = {}); a[m.pn] = (Number(a[m.pn]) || 0) + q0;
+        const b = sy.stockBase[m.loc_id] || (sy.stockBase[m.loc_id] = {}); b[m.pn] = (Number(b[m.pn]) || 0) + q0;
+      });
+      if (rs) touched.forEach(loc => {
+        const a0 = (S.stock || {})[loc] || {}, w0 = rs[loc] || {};
+        Object.keys(Object.assign({}, a0, w0)).forEach(pn => {
+          const d = (Number(a0[pn]) || 0) - (Number(w0[pn]) || 0);
+          if (!pn || Math.abs(d) < 1e-9) return;
+          const a = stock[loc] || (stock[loc] = {}); a[pn] = (Number(a[pn]) || 0) + d;
+        });
+      });
+    }
     if (stock) patch.stock = stock;
     if (patch.stock || patch.products) patch.products = this.applyBranchStock(patch.products || S.products, patch.stock || S.stock, S.branchId);
+    // اللي جا من القاعدة (حذف أو تعديل) ما بيتسجّل «حذف مقصود» من الجهاز ده
+    if (!this._syncPulled) this._syncPulled = new WeakSet();
+    Object.keys(patch).forEach(f => { const v = patch[f]; if (v && typeof v === 'object') this._syncPulled.add(v); });
     if (Object.keys(patch).length) this.setState(patch);
     return n;
   }
@@ -31182,7 +32009,9 @@ class Component extends DCLogic {
     this._syncBusy = true;
     this.syncStatus({ state: 'busy' });
     try {
-      const sent = await this.syncPushOnce();
+      // بعد استعادة نسخة احتياطية: الأول الجهاز بيطابق القاعدة — قبل أي إرسال
+      if (sy.reconcile) await this.syncReconcile();
+      const sent = await this.syncPushOnce(!!manual);
       const got = await this.syncPullOnce();
       sy.lastOk = Date.now(); sy.lastErr = '';
       this.syncSave();
@@ -31357,6 +32186,22 @@ class Component extends DCLogic {
   syncJoin = async (silent) => {
     const S = this.state, ui = S.cloudUi || {};
     if (!ui.me) return this.cloudUi({ err: 'سجّل دخول الأول' });
+    // (2026-12-13) نسخة الموقع: الجهاز فيهو شغل لسه ما وصل القاعدة؟ ما بنمسحو —
+    // نفس الحساب: المزامنة بترجع والشغل بيترسل. حساب تاني: syncUserSwitch بيقرر.
+    const sy0 = this.syncState();
+    if (silent && sy0.mode) {
+      if (sy0.uid && ui.me.user_id && sy0.uid !== ui.me.user_id) { if (!(await this.syncUserSwitch(ui.me))) return; }
+      else {
+        const un0 = this.syncUnsent();
+        if (un0.total) {
+          sy0.on = true; if (!sy0.uid && ui.me.user_id) sy0.uid = ui.me.user_id; this.syncSave();
+          this.syncAdoptUser(ui.me); this.syncStart(); this.syncTick();
+          this.cloudUi({ busy: '', msg: 'عادت المزامنة في هذا الجهاز — سيُرسل ما لم يصل إلى القاعدة (' + un0.text + ')' });
+          this.audit('قاعدة البيانات المركزية', 'استئناف المزامنة بدل التحميل من جديد — الجهاز يحتوي على تعديلات لم تصل (' + un0.text + ')');
+          return;
+        }
+      }
+    }
     const hasLocal = (S.invoices || []).length > 0;
     if (!silent && !confirm('الجهاز ده حياخد كل البيانات من القاعدة المركزية، وبتحلّ محل البيانات اللي فيهو'
       + (hasLocal ? ' (' + S.invoices.length + ' فاتورة — بتتعمل ليها نسخة احتياطية الأول)' : '') + '.\n\nمتأكد؟')) return;
@@ -31381,6 +32226,12 @@ class Component extends DCLogic {
   };
   // بيانات الشغل كلها فاضية — للجهاز الجديد قبل التحميل، وللخروج من نسخة الموقع
   syncEmptyPatch() {
+    const p = this.syncEmptyPatch0();
+    if (!this._syncPulled) this._syncPulled = new WeakSet();
+    Object.keys(p).forEach(f => { const v = p[f]; if (v && typeof v === 'object') this._syncPulled.add(v); });   // التفريغ ده ما هو «حذف»
+    return p;
+  }
+  syncEmptyPatch0() {
     return { invoices: [], products: [], stock: {}, customersManual: [], custRatings: {}, advances: [], reservations: [],
       transfers: [], stockReqs: [], writeoffs: [], swaps: [], purchases: [], expenses: [], employees: [], payroll: [], reviews: [], attendance: [],
       staffNotes: [], penalties: [], loans: [], searchLog: [], intelReports: [], auditLog: [], removedPns: [], rivals: {}, rivalSheets: [],
@@ -31426,11 +32277,20 @@ class Component extends DCLogic {
       + (su.sent || su.got ? ' • آخر مرة: اترسل ' + (su.sent || 0) + '، وصل ' + (su.got || 0) : '')) : '';
     v.err = sy.on && sy.lastErr ? sy.lastErr : '';
     v.hasErr = !!v.err;
-    v.rejected = (sy.rejected || []).slice(0, 5).map(r => ({ text: (Component.CLOUD_TABLES[r.t] || r.t) + ' — ' + r.key + ': ' + r.msg }));
+    v.rejected = (sy.rejected || []).slice(0, 5).map(r => ({ text: this.latn((Component.CLOUD_TABLES[r.t] || r.t) + ' — ' + this.syncKeyLabel(r.t, r.key) + ': ' + this.syncMsgAr(r.msg)) }));
     v.hasRejected = v.rejected.length > 0;
     v.canOrigin = !sy.on && !!sy.uploadedAt && !sy.mode;
     v.canResume = !sy.on && !!sy.mode;
     v.canJoin = !sy.on && !sy.mode;
+    // (2026-12-13) الحماية من الضياع: اللي ما وصل، المرفوض (بيتعاد)، الناقص، والمحذوفات
+    const deep = S.screen === 'settings' && !!sy.mode;
+    const un = deep ? this.syncUnsent() : null;
+    v.hasUnsent = !!(un && un.total);
+    v.unsentText = v.hasUnsent ? 'لم يصل إلى القاعدة بعد: ' + un.text + (un.rej ? ' — منها ' + un.rej + ' رفضها السيرفر، وتبقى في الجهاز ويُعاد إرسالها كل 10 دقائق أو عند «زامن هسع»' : '') : '';
+    v.lost = deep ? (sy.lost || []).slice(0, 8).map(x => ({ text: this.latn((Component.CLOUD_TABLES[x.t] || x.t) + ' — ' + x.key + ': ' + x.why + ' (' + new Date(x.at).toLocaleString('ar-EG') + ')') })) : [];
+    v.hasLost = v.lost.length > 0;
+    v.canTrash = S.role === 'manager' && !!this.cloudSess();
+    v.trash = this.trashOpen;
     v.now = this.syncNow; v.pause = this.syncPause; v.resume = this.syncResume; v.origin = this.syncEnableOrigin; v.join = () => this.syncJoin(false);
     Object.keys(v).forEach(k => { if (typeof v[k] === 'boolean') v['not_' + k] = !v[k]; });
     return v;
@@ -32049,6 +32909,17 @@ class Component extends DCLogic {
     out.hasRecovered = !!S.recovered;
     out.recoveredText = S.recovered;
     out.dismissRecovered = this.dismissRecovered;
+    // ⚠ الحماية من الضياع: حذف كتير مستني تأكيد + الحفظ في المتصفح فشل (في كل الشاشات)
+    {
+      const hl = this._sy && this._sy.mode ? this.syncHoldList() : [];
+      out.syHoldOn = hl.length > 0;
+      out.syHoldText = hl.length ? 'يريد هذا الجهاز حذف مستندات كثيرة من القاعدة ومن كل الأجهزة دفعة واحدة (' + hl.map(x => x.label + ': ' + x.n).join('، ')
+        + '). قد يكون ذلك خطأ، لذلك لم يُحذف شيء بعد. إن كنت حذفتها بنفسك (مثل «حذف المبيعات فقط») فأكّد الحذف، وإلا فاختر «لا، أعِدها» لتعود من القاعدة' : '';
+      out.syHoldYes = this.syncHoldYes; out.syHoldNo = this.syncHoldNo;
+      out.saveFailOn = !!S.saveFail;
+      out.saveFailText = 'تعذّر حفظ آخر التعديلات في المتصفح لأن المساحة ممتلئة. لا تغلق الصفحة: اضغط «إعادة المحاولة» لتفريغ مساحة النسخ القديمة، وإن لم ينجح فنزّل نسخة كاملة';
+      out.saveFailFix = this.saveFailFix; out.saveFailExport = this.exportBackup;
+    }
 
     // ---- branch bar ----
     const myBranches = this.allowedBranches();
@@ -37517,14 +38388,54 @@ class Component extends DCLogic {
     out.backupNow = this.backupNow;
     out.backupsEmpty = !(S.backups || []).length;
     out.backupRows = (S.backups || []).map(b => {
-      const d = new Date(b.at);
+      const d = new Date(b.last || b.at);
       return {
-        when: d.toLocaleDateString('ar-EG') + ' — ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+        when: this.latn(d.toLocaleDateString('ar-EG') + ' — ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })),
         reason: b.reason || 'نسخة تلقائية',
         size: Math.max(1, Math.round((b.size || 0) / 1024)) + ' ك.ب',
-        restore: this.restoreBackup(b.at), del: this.deleteBackup(b.at)
+        restore: this.restoreBackup(b.at), del: this.deleteBackup(b.at), compare: this.bkCompare(b.at)
       };
     });
+    out.bkCompareFile = this.bkCompareFile;
+    // استرجاع الناقص (2026-12-13)
+    {
+      const c = S.bkCmp, gs = c ? c.groups || [] : [];
+      out.bkcOn = !!c;
+      out.bkcLabel = c ? c.label : '';
+      out.bkcEmpty = !!c && !gs.length;
+      out.bkcNote = 'المستندات التالية موجودة في النسخة وغير موجودة الآن في هذا الجهاز. يُسترجع المحدد فقط، ولا يتغيّر أي مستند موجود';
+      out.bkcGroups = gs.map((g, i) => ({
+        title: g.name + ': ' + g.items.length, on: !!g.on, toggle: this.bkCmpToggle(i),
+        rows: g.items.slice(0, 40).map(o => ({ text: this.bkDocLabel(g.t, o) })),
+        hasMore: g.items.length > 40, more: 'وغيرها: ' + Math.max(0, g.items.length - 40)
+      }));
+      const nSel = gs.filter(g => g.on).reduce((s, g) => s + g.items.length, 0);
+      out.bkcCan = !!c && nSel > 0;
+      out.bkcBtn = c && c.busy ? 'جارٍ الاسترجاع…' : 'استرجاع المحدد (' + nSel + ')';
+      out.bkCmpClose = this.bkCmpClose; out.bkCmpApply = this.bkCmpApply;
+    }
+    // المحذوفات من القاعدة (2026-12-13)
+    {
+      const tr = S.trash;
+      out.trOn = !!tr;
+      out.trashClose = this.trashClose; out.trashRestoreAll = this.trashRestoreAll;
+      if (tr) {
+        const brN = {}; this.branches().forEach(b => { brN[b.id] = b.name || b.id; });
+        out.trTabs = Component.TRASH_TABLES.map(t => ({ label: Component.CLOUD_TABLES[t] || t, pick: this.trashTab(t),
+          style: 'padding:6px 12px;border-radius:20px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;border:1px solid ' + (tr.t === t ? '#152a4a;background:#152a4a;color:#fff' : '#cfd8e6;background:#fff;color:#1d3a63') }));
+        const rows = tr.rows || [];
+        out.trBusy = !!tr.busy; out.trErr = tr.err || ''; out.trHasErr = !!tr.err;
+        out.trEmpty = !tr.busy && !tr.err && !rows.length;
+        out.trHasRows = !tr.busy && rows.length > 0;
+        out.trCount = 'المعروض: ' + rows.length + (rows.length >= 300 ? ' (آخر 300)' : '');
+        out.trRows = rows.map(r => ({
+          label: this.bkDocLabel(tr.t, r.doc || {}) || String(r.id),
+          meta: this.latn('حُذف ' + (r.updated_at ? new Date(r.updated_at).toLocaleString('ar-EG') : '') + ' — '
+            + (((tr.names || {})[r.updated_by]) || (r.device_id ? 'جهاز ' + r.device_id : 'غير معروف')) + (r.branch_id ? ' — ' + (brN[r.branch_id] || r.branch_id) : '')),
+          restore: this.trashRestore(r.id)
+        }));
+      } else { out.trTabs = []; out.trRows = []; out.trBusy = false; out.trErr = ''; out.trHasErr = false; out.trEmpty = false; out.trHasRows = false; out.trCount = ''; }
+    }
 
     // ---- POS: quote (default) vs. immediate sale ----
     out.checkoutDirect = this.checkoutDirect;
