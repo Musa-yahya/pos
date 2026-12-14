@@ -183,6 +183,9 @@
     html:not([data-pos-copy="shop"]) #pos-print [data-print="shop"]{display:none!important}
     html[data-pos-copy="customer"] #pos-print [data-copy-label="customer"],
     html[data-pos-copy="shop"] #pos-print [data-copy-label="shop"]{display:inline-block!important}
+    /* (2026-12-14) نسخة المحل: سجل السداد المختصر جنب المجاميع بدل التوقيع والختم، والصندوق الكبير ما بيتطبع */
+    html[data-pos-copy="shop"] [data-print="shopbox"]{display:block!important}
+    html[data-pos-copy="shop"] :is([data-print="shop"],[data-sign]){display:none!important}
     #pos-print [data-screen-only]{display:none!important}
   }
 
@@ -706,6 +709,9 @@
     html:not([data-pos-copy="shop"]) #pos-print [data-print="shop"]{display:none!important}
     html[data-pos-copy="customer"] #pos-print [data-copy-label="customer"],
     html[data-pos-copy="shop"] #pos-print [data-copy-label="shop"]{display:inline-block!important}
+    /* (2026-12-14) نسخة المحل: سجل السداد المختصر جنب المجاميع بدل التوقيع والختم، والصندوق الكبير ما بيتطبع */
+    html[data-pos-copy="shop"] [data-print="shopbox"]{display:block!important}
+    html[data-pos-copy="shop"] :is([data-print="shop"],[data-sign]){display:none!important}
     #pos-print [data-screen-only]{display:none!important}
   }
 </style>
@@ -6838,7 +6844,7 @@
           <!-- المجاميع على اليمين والتوقيع على الشمال قصادها في نفس السطر (طلب صاحب المحل
                2026-09-18) — في الحراري الضيّق التوقيع بينزل تحتها لوحدو -->
           <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;margin-top:12px;break-inside:avoid;page-break-inside:avoid">
-            <div style="width:230px;font-size:12.5px">
+            <div style="width:230px;font-size:12.5px;flex-shrink:0">
               <div style="display:flex;justify-content:space-between;padding:3px 0;color:#4a5769"><span>الإجمالي</span><span style="display:inline-flex;direction:rtl;align-items:baseline;gap:4px;min-width:124px"><span style="font-family:'IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate">{{ inv.subtotalN }}</span><span style="font-size:.85em;opacity:.8">{{ invCur }}</span></span></div>
               <div style="display:flex;justify-content:space-between;padding:3px 0;color:#4a5769"><span>الخصم</span><span style="display:inline-flex;direction:rtl;align-items:baseline;gap:4px;min-width:124px"><span style="font-family:'IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate">− {{ inv.discountN }}</span><span style="font-size:.85em;opacity:.8">{{ invCur }}</span></span></div>
               <sc-if value="{{ never }}" hint-placeholder-val="{{ false }}"><div style="display:flex;justify-content:space-between;padding:3px 0;color:#4a5769"><span>الضريبة</span><span style="font-family:'IBM Plex Sans',sans-serif">{{ inv.tax }}</span></div></sc-if>
@@ -6847,9 +6853,28 @@
               <sc-if value="{{ invHasRemaining }}" hint-placeholder-val="{{ false }}"><div style="display:flex;justify-content:space-between;padding:5px 0;margin-top:3px;border-top:1px dashed #e6b4ad;font-weight:700;font-size:14px;color:#c0392b"><span>المتبقي (مديونية)</span><span style="display:inline-flex;direction:rtl;align-items:baseline;gap:4px;min-width:124px"><span style="font-family:'IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate">{{ inv.remainingN }}</span><span style="font-size:.85em;opacity:.8">{{ invCur }}</span></span></div></sc-if>
               <sc-if value="{{ invHasDue }}" hint-placeholder-val="{{ false }}"><div style="display:flex;justify-content:space-between;padding:3px 0;font-size:11.5px;color:#8a6a1e"><span>موعد السداد</span><span style="font-family:'IBM Plex Sans',sans-serif;font-weight:600">{{ invDueText }}</span></div></sc-if>
             </div>
+            <!-- (2026-12-14) «نسخة المحل» المطبوعة: سجل السداد مختصر هنا، مكان التوقيع والختم (ديل للعميل).
+                 قبل كده كان صندوق كبير تحت المجاميع جوه آخر مجموعة ما بتتقسم — فالمجموعة كلها كانت بتنط
+                 لصفحة جديدة: الأولى نصها فاضي والتانية فيها صنفين والمجاميع. هسع ورقة المحل بطول ورقة العميل.
+                 بيظهر في طباعة نسخة المحل بس (القواعد في @media print) — الشاشة زي ما هي. -->
+            <sc-if value="{{ invHasPays }}" hint-placeholder-val="{{ false }}">
+              <div data-print="shopbox" style="display:none;flex:1 1 260px;min-width:0;max-width:470px;align-self:flex-start;border:1px solid #cfe3d5;background:#f6fbf8;border-radius:8px;padding:7px 10px 6px;font-size:10.5px;color:#3a4a63;line-height:1.55">
+                <div style="font-weight:700;color:#1d6f42;font-size:11px;margin-bottom:2px">{{ invPayHeading }}</div>
+                <sc-for list="{{ invPays }}" as="p" hint-placeholder-count="1">
+                  <div style="display:flex;gap:8px;align-items:baseline;padding:2px 0;border-top:1px dashed #dbe9e0;break-inside:avoid;page-break-inside:avoid">
+                    <span style="white-space:nowrap;color:#5a6577;font-family:'IBM Plex Sans',sans-serif">{{ p.day }}</span>
+                    <span style="flex:1;min-width:0;overflow-wrap:anywhere"><b>{{ p.method }}</b><sc-if value="{{ p.hasTxn }}" hint-placeholder-val="{{ false }}"><span style="color:#5a6577"> — {{ p.txn }}</span></sc-if></span>
+                    <span style="white-space:nowrap;font-family:'IBM Plex Sans',sans-serif;font-weight:700;color:#1d6f42">{{ p.amount }}</span>
+                  </div>
+                </sc-for>
+                <sc-if value="{{ invSettled }}" hint-placeholder-val="{{ false }}">
+                  <div style="margin-top:3px;padding-top:3px;border-top:1px solid #cfe3d5;font-weight:700;color:#1d6f42;text-align:center">✔ تم سداد الفاتورة بالكامل</div>
+                </sc-if>
+              </div>
+            </sc-if>
             <!-- خانة التوقيع — توقيع المحل بس (البائع) + الختم؛ ما في توقيع عميل ولا مستلم -->
             <sc-if value="{{ invShowSign }}" hint-placeholder-val="{{ true }}">
-              <div style="{{ invSignWrap }}">
+              <div data-sign="1" style="{{ invSignWrap }}">
                 <div style="width:220px;max-width:100%">
                   <div style="color:#7d8aa0;margin-bottom:4px">البائع</div>
                   <div style="font-weight:700;min-height:18px">{{ invSignSeller }}</div>
@@ -38263,6 +38288,7 @@ class Component extends DCLogic {
         const tl = this.txnLines(p);
         return {
           when: (p.date || '') + (p.time ? ' • ' + p.time : ''),
+          day: p.date || '',
           method: p.method || 'كاش',
           byText: p.user ? (' — ' + p.user) : '',
           amount: this.money(p.amount || 0),
